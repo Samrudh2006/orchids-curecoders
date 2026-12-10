@@ -221,7 +221,15 @@ app.get("/api/ai/providers", async (req, res) => {
 
 // Real connectivity status for the data sources this app actually uses.
 // Latency is measured per request; nothing here is a fixed number.
+let statusCache = { at: 0, body: null };
+const STATUS_TTL_MS = 10 * 60 * 1000;
 app.get("/api/status", async (req, res) => {
+  // Cached for 10 minutes so page views never turn into repeated calls to the
+  // external services (keeps free quotas safe).
+  if (statusCache.body && Date.now() - statusCache.at < STATUS_TTL_MS) {
+    res.set("Cache-Control", "public, max-age=300");
+    return res.json(statusCache.body);
+  }
   const probe = async (name, url, configured) => {
     if (!configured) {
       return { name, status: "not configured", latencyMs: null };
@@ -247,8 +255,9 @@ app.get("/api/status", async (req, res) => {
     probe("PatentsView", "https://search.patentsview.org/", !!process.env.PATENTSVIEW_API_KEY),
     probe("Sarvam Speech", "https://api.sarvam.ai/", !!process.env.SARVAM_API_KEY),
   ]);
-  res.set("Cache-Control", "no-store");
-  res.json({ checkedAt: new Date().toISOString(), services: results });
+  statusCache = { at: Date.now(), body: { checkedAt: new Date().toISOString(), services: results } };
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(statusCache.body);
 });
 
 // Generic endpoint to run a request through the shared AI service.

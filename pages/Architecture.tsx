@@ -125,8 +125,7 @@ const Architecture: React.FC = () => {
       }
     };
     load();
-    const t = setInterval(load, 60000);
-    return () => { cancelled = true; clearInterval(t); };
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {

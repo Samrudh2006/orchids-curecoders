@@ -34,15 +34,11 @@ const DragDropUpload: React.FC<DragDropUploadProps> = ({
 
     const uploadFile = async (file: File) => {
         setIsUploading(true);
-        setUploadStep('Uploading Document...');
+        setUploadStep('Uploading and indexing document...');
         
         try {
             const formData = new FormData();
             formData.append('file', file);
-            
-            // Artificial delay to show UI states as requested
-            setTimeout(() => setUploadStep('Extracting Text...'), 1000);
-            setTimeout(() => setUploadStep('Generating Embeddings...'), 2500);
 
             const res = await fetch(`${getApiUrl()}/api/upload`, {
                 method: 'POST',
@@ -50,14 +46,15 @@ const DragDropUpload: React.FC<DragDropUploadProps> = ({
                 body: formData
             });
 
-            if (!res.ok) throw new Error('Upload failed');
-            
-            // Wait a moment for final state before showing success
-            await new Promise(resolve => setTimeout(resolve, 3500));
+            if (!res.ok) {
+                let detail = '';
+                try { detail = (await res.json()).error || ''; } catch { /* no body */ }
+                throw new Error(detail || `Upload failed (${res.status})`);
+            }
             onFileUpload(file);
         } catch (error) {
             console.error(error);
-            alert("Failed to upload document");
+            alert(error instanceof Error ? error.message : "Failed to upload document");
         } finally {
             setIsUploading(false);
             setUploadStep('');
