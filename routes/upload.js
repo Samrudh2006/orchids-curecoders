@@ -27,7 +27,30 @@ const upload = multer({
   limits: { fileSize: 50 * 1024 * 1024 }, // 50MB limit
 });
 
-router.post("/", upload.single("file"), async (req, res) => {
+// The token is checked before multer runs. Multer writes the upload to disk
+// first, so without this an anonymous caller could fill the server's temp
+// directory with 50 MB files and never be turned away.
+function requireToken(req, res, next) {
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.split(" ")[1];
+  if (!token) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    return res.status(503).json({
+      error: "Sign-in is not configured on this deployment: JWT_SECRET is missing.",
+      code: "JWT_NOT_CONFIGURED",
+    });
+  }
+  try {
+    req.uploadUser = jwt.verify(token, process.env.JWT_SECRET);
+    return next();
+  } catch {
+    return res.status(403).json({ error: "Invalid or expired token" });
+  }
+}
+
+router.post("/", requireToken, upload.single("file"), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded" });
