@@ -10,18 +10,17 @@ import {
   BarChart,
 } from "./Icons";
 import getApiUrl from "../services/apiConfig";
+import { getGoogleClientId } from "../services/googleAuth";
 // Google Sign-In pulls about 105 KB from accounts.google.com. It is loaded when
-// the sign-in dialog opens instead of on every page visit.
+// the sign-in dialog opens instead of on every page visit, and only when a real
+// client id is configured.
 const GoogleSignIn = React.lazy(async () => {
   const [{ GoogleOAuthProvider, GoogleLogin }] = await Promise.all([
     import("@react-oauth/google"),
   ]);
-  const clientId =
-    (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID ||
-    "placeholder-client-id.apps.googleusercontent.com";
   return {
     default: (props: any) => (
-      <GoogleOAuthProvider clientId={clientId}>
+      <GoogleOAuthProvider clientId={props.clientId}>
         <GoogleLogin {...props} />
       </GoogleOAuthProvider>
     ),
@@ -54,6 +53,7 @@ export default function LoginModal({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const googleClientId = getGoogleClientId();
 
   if (!isOpen) return null;
 
@@ -439,25 +439,30 @@ export default function LoginModal({
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="flex items-center gap-3 my-5">
-            <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-            <span className="text-xs text-slate-400 font-medium">or</span>
-            <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-          </div>
+          {googleClientId && (
+            <>
+              {/* Divider */}
+              <div className="flex items-center gap-3 my-5">
+                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
+                <span className="text-xs text-slate-400 font-medium">or</span>
+                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
+              </div>
 
-          <div className="flex justify-center mb-5 w-full">
-            <React.Suspense fallback={<div className="h-10 w-full" aria-hidden="true" />}>
-              <GoogleSignIn
-                onSuccess={handleGoogleSuccess}
-                onError={() => setError("Google Login Failed")}
-                theme="outline"
-                size="large"
-                shape="rectangular"
-                width="100%"
-              />
-            </React.Suspense>
-          </div>
+              <div className="flex justify-center mb-5 w-full">
+                <React.Suspense fallback={<div className="h-10 w-full" aria-hidden="true" />}>
+                  <GoogleSignIn
+                    clientId={googleClientId}
+                    onSuccess={handleGoogleSuccess}
+                    onError={() => setError("Google Login Failed")}
+                    theme="outline"
+                    size="large"
+                    shape="rectangular"
+                    width="100%"
+                  />
+                </React.Suspense>
+              </div>
+            </>
+          )}
 
           {/* Switch mode */}
           <div className="text-center">

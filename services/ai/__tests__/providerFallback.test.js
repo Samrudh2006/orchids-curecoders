@@ -59,6 +59,8 @@ describe('provider fallback', () => {
     expect(groq).toHaveBeenCalledTimes(1);
     expect(gemini).not.toHaveBeenCalled();
     expect(result.text).toBe('summary written by the open-weight model');
+    // The caller has to be able to say who wrote the answer.
+    expect(result.provider).toBe('groq');
   });
 
 
@@ -84,6 +86,24 @@ describe('provider fallback', () => {
     expect(primary).toHaveBeenCalledTimes(1);
     expect(backup).toHaveBeenCalledTimes(1);
     expect(result.text).toBe('synthesis from the backup provider');
+    // The provider that answered is named, not the one that was asked first.
+    expect(result.provider).toBe('backup');
+  });
+
+  it('names the model the provider used when it reports one', async () => {
+    const manager = new ProviderManager({
+      defaultProvider: 'groq',
+      fallbackOrder: ['groq'],
+      includeLegacy: false,
+    });
+
+    manager.providers = {
+      groq: { ...fakeProvider('groq', async () => ({ text: 'answer', model: 'openai/gpt-oss-120b' })), model: 'fallback-model' },
+    };
+
+    const result = await manager.generateResponse('question', {});
+    expect(result.provider).toBe('groq');
+    expect(result.model).toBe('openai/gpt-oss-120b');
   });
 
   it('raises a clear error only when every provider in the chain fails', async () => {

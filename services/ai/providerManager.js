@@ -225,7 +225,16 @@ export default class ProviderManager {
       try {
         const result = await fn(provider);
         this.lastErrors.delete(name);
-        return result;
+        // Record who actually answered. Without this the caller gets the text
+        // and no way to say which provider wrote it, which is how an answer
+        // ends up attributed to nobody.
+        const body =
+          result && typeof result === "object" ? result : { text: result };
+        return {
+          ...body,
+          provider: body.provider || name,
+          model: body.model || provider.model || null,
+        };
       } catch (error) {
         const normalized = normalizeError(error, name);
         this.lastErrors.set(name, normalized);

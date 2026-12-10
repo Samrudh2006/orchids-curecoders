@@ -297,43 +297,66 @@ app.use(
 );
 
 // Health / status endpoint for the multi-provider AI service.
-// Every health check is a real request to a real provider, and the free tiers
-// this runs on are small. One check per ten minutes serves every caller, and a
-// burst of requests shares the check that is already running.
-const PROVIDER_TTL_MS = 10 * 60 * 1000;
-let providerCache = { at: 0, body: null };
-let providerCheckInFlight = null;
+// Provider status. The default answer is cheap and truthful: which providers
+// exist, which have a key, and which one answers first. A live probe is a real
+// request to every provider, so it is opt-in, cached for ten minutes, shared
+// between concurrent callers and cut off long before the platform's 30s limit.
+const PROBE_TTL_MS = 10 * 60 * 1000;
+const PROBE_TIMEOUT_MS = 8000;
+let probeCache = { at: 0, body: null };
+let probeInFlight = null;
 
-async function providerStatusBody() {
-  if (providerCache.body && Date.now() - providerCache.at < PROVIDER_TTL_MS) {
-    return { ...providerCache.body, cached: true };
+function knownProviderState() {
+  const providers = ai.status();
+  return {
+    checkedAt: new Date().toISOString(),
+    defaultProvider: ai.providerName(),
+    fallbackOrder: ai.manager.fallbackOrder,
+    providers,
+    configured: providers.filter((p) => p.hasKey).map((p) => p.name),
+  };
+}
+
+function withTimeout(promise, ms, onTimeout) {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(onTimeout()), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+async function probeProviders() {
+  if (probeCache.body && Date.now() - probeCache.at < PROBE_TTL_MS) {
+    return { ...probeCache.body, cached: true };
   }
-  if (!providerCheckInFlight) {
-    providerCheckInFlight = (async () => {
-      const status = ai.status();
-      const health = await ai.healthCheckAll();
-      providerCache = {
+  if (!probeInFlight) {
+    probeInFlight = (async () => {
+      const health = await withTimeout(ai.healthCheckAll(), PROBE_TIMEOUT_MS, () => null);
+      probeCache = {
         at: Date.now(),
         body: {
-          checkedAt: new Date().toISOString(),
-          defaultProvider: ai.providerName(),
-          fallbackOrder: ai.manager.fallbackOrder,
-          providers: status,
+          ...knownProviderState(),
           health,
+          probeTimedOut: health === null,
         },
       };
-      return providerCache.body;
+      return probeCache.body;
     })().finally(() => {
-      providerCheckInFlight = null;
+      probeInFlight = null;
     });
   }
-  const body = await providerCheckInFlight;
+  const body = await probeInFlight;
   return { ...body, cached: false };
 }
 
 app.get("/api/ai/providers", async (req, res) => {
+  const wantsProbe = req.query.probe === "1" || req.query.probe === "true";
   try {
-    const body = await providerStatusBody();
+    if (!wantsProbe) {
+      res.set("Cache-Control", "public, max-age=60");
+      return res.json({ ...knownProviderState(), health: null, probed: false });
+    }
+    const body = await probeProviders();
     res.set("Cache-Control", "public, max-age=300");
     res.json(body);
   } catch (error) {
