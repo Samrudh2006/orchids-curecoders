@@ -31,12 +31,14 @@ export interface AgentResultData {
     topCompetitors: { name: string; share: string }[];
     insights: string;
     marketGrowth: { year: number; sizeB: number }[];
+    note?: string;
   };
   [AgentName.EXIM]?: {
     apiName: string;
     exportVolumes: { country: string; value: string }[];
     importDependency: string;
     topSourcingCountries: { country: string; share: string }[];
+    note?: string;
   };
   [AgentName.PATENTS]?: {
     patents: { title: string; url: string; expiryDate: string; owner: string; ftRisk: 'Low' | 'Medium' | 'High' }[];

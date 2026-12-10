@@ -113,6 +113,7 @@ export const MarketGrowthChart: React.FC<{ data: { year: number; sizeB: number }
 
 export const MarketDataResult: React.FC<{ data: AgentResultData[AgentName.MARKET_DATA] }> = ({ data }) => {
     if (!data) return null;
+    if (data.note) return <p className="text-sm text-slate-500 dark:text-slate-400">{data.note}</p>;
     return (
         <div className="grid md:grid-cols-2 gap-8">
             <div className="space-y-4">
@@ -339,6 +340,7 @@ export const ClinicalResult: React.FC<{ data: AgentResultData[AgentName.CLINICAL
 
 export const EximResult: React.FC<{ data: AgentResultData[AgentName.EXIM] }> = ({ data }) => {
     if (!data) return null;
+    if (data.note) return <p className="text-sm text-slate-500 dark:text-slate-400">{data.note}</p>;
     const exportVolumes = Array.isArray(data.exportVolumes) ? data.exportVolumes : [];
     const topSourcingCountries = Array.isArray(data.topSourcingCountries) ? data.topSourcingCountries : [];
     return (

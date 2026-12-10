@@ -844,70 +844,14 @@ function getFallbackPatents(query) {
 
 // 3. EXIM Sourcing data (UN Comtrade preview helper)
 async function fetchTradeData(query, aiClient) {
-  if (aiClient) {
-    try {
-      const schema = {
-        type: Type.OBJECT,
-        properties: {
-          apiName: { type: Type.STRING },
-          exportVolumes: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                country: { type: Type.STRING },
-                value: { type: Type.STRING },
-              },
-              required: ["country", "value"],
-            },
-          },
-          importDependency: { type: Type.STRING },
-          topSourcingCountries: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                country: { type: Type.STRING },
-                share: { type: Type.STRING },
-              },
-              required: ["country", "share"],
-            },
-          },
-        },
-        required: [
-          "apiName",
-          "exportVolumes",
-          "importDependency",
-          "topSourcingCountries",
-        ],
-      };
-      const response = await aiClient.models.generateContent({
-        contents: `Generate sourcing and trade data (export volumes, import dependency, top sourcing countries) for: "${query}". Return pure JSON matching schema.`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-      return JSON.parse(response.text.replace(/```json|```/g, "").trim());
-    } catch (e) {
-      console.error("AI TradeData fetch failed, using fallback:", e);
-    }
-  }
-
+  // No trade-data source is connected (UN Comtrade and the Indian EXIM portal need
+  // credentials). Return an empty, clearly labelled result instead of invented figures.
   return {
     apiName: query,
-    exportVolumes: [
-      { country: "Denmark", value: "USD 8.4B" },
-      { country: "Switzerland", value: "USD 5.1B" },
-      { country: "Germany", value: "USD 3.2B" },
-      { country: "USA", value: "USD 1.8B" },
-    ],
-    importDependency: "High Dependency",
-    topSourcingCountries: [
-      { country: "Denmark", share: "58%" },
-      { country: "Switzerland", share: "22%" },
-      { country: "India", share: "12%" },
-    ],
+    exportVolumes: [],
+    importDependency: "",
+    topSourcingCountries: [],
+    note: "No trade data source is connected, so no export or sourcing figures are shown.",
   };
 }
 
@@ -983,113 +927,17 @@ async function fetchWebSignals(query, aiClient) {
 
 // 5. Market Sizing
 async function fetchMarketData(query, aiClient) {
-  if (aiClient) {
-    try {
-      const schema = {
-        type: Type.OBJECT,
-        properties: {
-          therapy: { type: Type.STRING },
-          molecule: { type: Type.STRING },
-          marketSizeUSD: { type: Type.STRING },
-          cagr: { type: Type.STRING },
-          topCompetitors: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                name: { type: Type.STRING },
-                share: { type: Type.STRING },
-              },
-            },
-          },
-          insights: { type: Type.STRING },
-          marketGrowth: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                year: { type: Type.NUMBER },
-                sizeB: { type: Type.NUMBER },
-              },
-            },
-          },
-        },
-        required: [
-          "therapy",
-          "molecule",
-          "marketSizeUSD",
-          "cagr",
-          "topCompetitors",
-          "insights",
-          "marketGrowth",
-        ],
-      };
-      const response = await aiClient.models.generateContent({
-        model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
-        contents: `Analyze the global market size (USD), CAGR (%), top competitors, and 4 years of historical sales growth data for molecule/therapy: "${query}". Return the result in pure JSON matching the schema.`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-      const parsed = JSON.parse(
-        response.text.replace(/```json|```/g, "").trim(),
-      );
-      return {
-        therapy: parsed.therapy || query,
-        molecule: parsed.molecule || query,
-        marketSizeUSD:
-          parsed.marketSizeUSD ||
-          parsed.market_size ||
-          parsed.totalMarketSize ||
-          "35.2B",
-        cagr: parsed.cagr || parsed.growth_rate || "17.5%",
-        topCompetitors: Array.isArray(parsed.topCompetitors)
-          ? parsed.topCompetitors
-          : Array.isArray(parsed.competitors)
-            ? parsed.competitors
-            : [
-                { name: "Biogen", share: "30%" },
-                { name: "Roche", share: "25%" },
-                { name: "Novartis", share: "20%" },
-                { name: "Others", share: "25%" },
-              ],
-        insights:
-          parsed.insights ||
-          parsed.summary ||
-          parsed.description ||
-          `Market analysis for query: ${query}`,
-        marketGrowth: Array.isArray(parsed.marketGrowth)
-          ? parsed.marketGrowth
-          : [
-              { year: 2021, sizeB: 18 },
-              { year: 2022, sizeB: 22 },
-              { year: 2023, sizeB: 28 },
-              { year: 2024, sizeB: 35 },
-            ],
-      };
-    } catch (e) {
-      console.error("AI Market Generation failed, falling back:", e);
-    }
-  }
+  // No market-research data source is connected. The model is not asked to estimate
+  // market size, CAGR or competitor shares, because those would be invented figures.
   return {
     therapy: query,
-    molecule: query,
-    marketSizeUSD: "65B",
-    cagr: "13.4%",
-    topCompetitors: [
-      { name: "Novo Nordisk", share: "52%" },
-      { name: "Eli Lilly", share: "36%" },
-      { name: "Others", share: "12%" },
-    ],
-    insights:
-      "Rapidly expanding therapeutic segment driven by high consumer adoption and therapeutic label expansions.",
-    marketGrowth: [
-      { year: 2021, sizeB: 40 },
-      { year: 2022, sizeB: 47 },
-      { year: 2023, sizeB: 55 },
-      { year: 2024, sizeB: 65 },
-    ],
+    molecule: "",
+    marketSizeUSD: "",
+    cagr: "",
+    topCompetitors: [],
+    insights: "",
+    marketGrowth: [],
+    note: "No market data source is connected, so no market size, growth or competitor figures are shown.",
   };
 }
 
