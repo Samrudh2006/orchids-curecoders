@@ -103,8 +103,8 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
             </p>
           </div>
 
-          <div className="mt-14 pt-8 border-t border-[#cbd5e1] dark:border-slate-700 text-left">
-            <h3 className="text-xs font-semibold uppercase tracking-wider mb-4 text-[#475569] dark:text-slate-400">
+          <div className="mt-14 p-6 rounded-md border border-[#cbd5e1] dark:border-slate-600 bg-white dark:bg-[#0f1a24] text-left">
+            <h3 className="text-xs font-semibold uppercase tracking-wider mb-4 text-[#475569] dark:text-slate-300">
               Explore Our Platform
             </h3>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
@@ -116,10 +116,10 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
                 { to: '/journey',      label: 'Product Journey', desc: '5-Slide PPT' },
                 { to: '/reports',      label: 'Reports',        desc: 'PDF & Excel' },
               ].map((item) => (
-                <li key={item.to} className="border-b border-[#e2e8f0] dark:border-slate-800">
-                  <Link to={item.to} className="flex items-baseline justify-between py-3 text-[#1E293B] dark:text-white hover:text-[#0e7490] dark:hover:text-[#7dd3e4] transition-colors">
-                    <span className="font-semibold text-sm">{item.label}</span>
-                    <span className="text-xs text-[#64748b] dark:text-slate-400">{item.desc}</span>
+                <li key={item.to} className="border-b border-[#e2e8f0] dark:border-slate-700">
+                  <Link to={item.to} className="flex items-baseline justify-between py-3 text-[#1E293B] dark:text-slate-50 hover:text-[#0e7490] dark:hover:text-[#7dd3e4] transition-colors">
+                    <span className="font-semibold text-sm text-[#1E293B] dark:text-slate-50">{item.label}</span>
+                    <span className="text-xs text-[#475569] dark:text-slate-300">{item.desc}</span>
                   </Link>
                 </li>
               ))}
