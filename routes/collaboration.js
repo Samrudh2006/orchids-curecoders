@@ -6,7 +6,7 @@ const router = express.Router();
 // Get all shared workspaces for a user
 router.get("/shared", async (req, res) => {
   try {
-    const userId = req.headers["x-user-id"] || req.query.userId;
+    const userId = req.user && req.user.id;
     if (!userId) {
       return res.status(401).json({ error: "Unauthorized: Missing user ID" });
     }
@@ -58,7 +58,8 @@ router.post("/share", async (req, res) => {
 router.post("/:id/comments", async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId, userEmail, content } = req.body;
+    const { userEmail, content } = req.body;
+    const userId = req.user && req.user.id;
 
     if (!userId || !content) {
       return res.status(400).json({ error: "userId and content are required" });

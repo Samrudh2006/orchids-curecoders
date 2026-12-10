@@ -165,7 +165,7 @@ function requireDb(req, res, next) {
 }
 
 // Mount Modular Routes (bookmarks handled inline below with JWT auth)
-app.use("/api/collaboration", requireDb, collaborationRouter);
+app.use("/api/collaboration", requireDb, (req, res, next) => authenticateToken(req, res, next), collaborationRouter);
 app.use("/api/upload", requireDb, uploadRouter);
 app.use("/api/history", requireDb, historyRouter);
 
