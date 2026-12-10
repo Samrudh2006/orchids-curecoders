@@ -98,13 +98,15 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
               </svg>
             </button>
 
-            <p className="mt-4 text-sm text-[#334155] dark:text-slate-300">
-              No signup required • Instant access • Professional results
-            </p>
+            <div className="mt-5 flex justify-start sm:justify-center">
+              <p className="inline-flex items-center rounded-md border border-[#cbd5e1] bg-[#F8FAFC]/95 px-3 py-1.5 text-sm font-medium text-[#0f172a] dark:border-slate-600 dark:bg-[#0f1a24]/95 dark:text-slate-100">
+                No signup required • Instant access • Professional results
+              </p>
+            </div>
           </div>
 
-          <div className="mt-14 p-6 rounded-md border border-[#cbd5e1] dark:border-slate-600 bg-white dark:bg-[#0f1a24] text-left">
-            <h3 className="text-xs font-semibold uppercase tracking-wider mb-4 text-[#475569] dark:text-slate-300">
+          <div className="mt-14 p-6 rounded-md border border-[#94a3b8] bg-[#F8FAFC]/95 shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:border-slate-600 dark:bg-[#0f1a24]/95 text-left">
+            <h3 className="text-xs font-bold uppercase tracking-wider mb-4 text-[#334155] dark:text-slate-200">
               Explore Our Platform
             </h3>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
@@ -118,8 +120,8 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
               ].map((item) => (
                 <li key={item.to} className="border-b border-[#e2e8f0] dark:border-slate-700">
                   <Link to={item.to} className="flex items-baseline justify-between py-3 text-[#1E293B] dark:text-slate-50 hover:text-[#0e7490] dark:hover:text-[#7dd3e4] transition-colors">
-                    <span className="font-semibold text-sm text-[#1E293B] dark:text-slate-50">{item.label}</span>
-                    <span className="text-xs text-[#475569] dark:text-slate-300">{item.desc}</span>
+                    <span className="font-bold text-sm text-[#0f172a] dark:text-white">{item.label}</span>
+                    <span className="text-xs font-medium text-[#334155] dark:text-slate-300">{item.desc}</span>
                   </Link>
                 </li>
               ))}
