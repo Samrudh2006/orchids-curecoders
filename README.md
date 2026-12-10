@@ -222,6 +222,26 @@ See [SECURITY.md](./SECURITY.md) for responsible-disclosure details.
 
 `npm run build` emits a compiled Tailwind stylesheet (about 17 KB gzipped) and route-split chunks. The hero photograph ships as AVIF with a WebP fallback at two widths, the export libraries (html2canvas, jsPDF, Chart.js, SheetJS, PptxGenJS) load only when someone exports, and the two fonts are self-hosted and subset. Lighthouse mobile on the deployed build, 2026-12-10: Performance 90, Accessibility 100, Best Practices 96, SEO 100.
 
+### 🔦 Lighthouse CI (regression guard)
+
+`npm run lighthouse` builds nothing by itself; run `npx vite build` first, then it
+starts a preview server, audits `/`, `/architecture`, `/samples` and `/queries`,
+and fails the run if a budget is broken:
+
+| Budget | Threshold |
+|---|---|
+| Accessibility | 95, hard failure |
+| SEO | 95, hard failure |
+| Performance | 90, hard failure |
+| LCP | 2.5s, hard failure |
+| CLS | 0.1, hard failure |
+| Total Blocking Time | 300ms, warning |
+
+The `/architecture` page is an animated explainer and has its own looser
+performance budget (warning at 85, TBT warning at 600ms) rather than dragging the
+rest of the site's budget down with it. Reports are written to `.lighthouseci/`.
+Set `CHROME_PATH` if Chrome is not on the default path.
+
 ### 📈 Monitoring (open source)
 
 Both endpoints are dependency-free and need no account:

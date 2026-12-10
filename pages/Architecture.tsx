@@ -7,7 +7,7 @@ const agents = [
     id: 'iqvia',
     name: 'IQVIA Agent',
     shortName: 'IQVIA',
-    color: '#4F46E5',
+    color: '#4338CA',
     bgColor: 'bg-indigo-600',
     description: 'Market intelligence, sales data, prescription trends, competitor analysis',
     dataSource: 'None connected',
@@ -18,7 +18,7 @@ const agents = [
     id: 'exim',
     name: 'EXIM Agent',
     shortName: 'EXIM',
-    color: '#10B981',
+    color: '#047857',
     bgColor: 'bg-emerald-600',
     description: 'Import/export trade flows, API sourcing, supply chain intelligence',
     dataSource: 'EXIM Trade Database',
@@ -29,7 +29,7 @@ const agents = [
     id: 'patent',
     name: 'Patent Agent',
     shortName: 'Patent',
-    color: '#F59E0B',
+    color: '#B45309',
     bgColor: 'bg-amber-500',
     description: 'Patent landscape analysis, expiry tracking, FTF risk assessment',
     dataSource: 'PatentsView API',
@@ -40,7 +40,7 @@ const agents = [
     id: 'trials',
     name: 'Clinical Trials Agent',
     shortName: 'Trials',
-    color: '#EF4444',
+    color: '#B91C1C',
     bgColor: 'bg-red-500',
     description: 'Clinical trial intelligence, phase tracking, sponsor analysis',
     dataSource: 'ClinicalTrials.gov API',
@@ -51,7 +51,7 @@ const agents = [
     id: 'internal',
     name: 'Internal Docs Agent',
     shortName: 'Internal',
-    color: '#8B5CF6',
+    color: '#6D28D9',
     bgColor: 'bg-violet-600',
     description: 'Internal document parsing, knowledge extraction, summary generation',
     dataSource: 'Uploaded Documents',
@@ -62,7 +62,7 @@ const agents = [
     id: 'web',
     name: 'Web Intelligence Agent',
     shortName: 'Web',
-    color: '#EC4899',
+    color: '#BE185D',
     bgColor: 'bg-pink-500',
     description: 'Real-time web signals, news monitoring, sentiment analysis',
     dataSource: 'Live Web Search',
@@ -73,7 +73,7 @@ const agents = [
     id: 'report',
     name: 'Report Generator',
     shortName: 'Report',
-    color: '#06B6D4',
+    color: '#0E7490',
     bgColor: 'bg-primary',
     description: 'Synthesizes all agent outputs into comprehensive reports',
     dataSource: 'All Agent Outputs',
@@ -83,12 +83,12 @@ const agents = [
 ];
 
 const dataSources = [
-  { name: 'No market data source', icon: '📊', color: '#4F46E5' },
-  { name: 'PatentsView', icon: '📜', color: '#F59E0B' },
-  { name: 'ClinicalTrials.gov', icon: '🔬', color: '#EF4444' },
-  { name: 'EXIM Trade DB', icon: '🚢', color: '#10B981' },
-  { name: 'Web/News APIs', icon: '🌐', color: '#EC4899' },
-  { name: 'User Documents', icon: '📁', color: '#8B5CF6' },
+  { name: 'No market data source', icon: '📊', color: '#4338CA' },
+  { name: 'PatentsView', icon: '📜', color: '#B45309' },
+  { name: 'ClinicalTrials.gov', icon: '🔬', color: '#B91C1C' },
+  { name: 'EXIM Trade DB', icon: '🚢', color: '#047857' },
+  { name: 'Web/News APIs', icon: '🌐', color: '#BE185D' },
+  { name: 'User Documents', icon: '📁', color: '#6D28D9' },
 ];
 
 const competitors = [
@@ -226,7 +226,7 @@ const Architecture: React.FC = () => {
         {/* Service status: measured by the server on each check */}
         <div className="bg-slate-800/50 backdrop-blur-sm rounded-xl p-4 mb-8 border border-slate-700 print:hidden">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-white font-semibold">Service Status</h3>
+            <h2 className="text-white font-semibold">Service Status</h2>
             <span className="text-xs text-slate-400">
               {checkedAt ? `Checked at ${new Date(checkedAt).toLocaleTimeString()}` : statusError ? 'Status check failed' : 'Checking...'}
             </span>
@@ -396,7 +396,7 @@ const Architecture: React.FC = () => {
                 {['Query', 'Parse', 'Execute', 'Synthesize', 'Output'].map((step, idx) => (
                   <div
                     key={idx}
-                    className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${activeFlow === idx ? 'bg-primary text-white scale-110' : 'bg-slate-700 text-slate-400'}`}
+                    className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${activeFlow === idx ? 'bg-primary text-white scale-110' : 'bg-slate-700 text-slate-200'}`}
                   >
                     {step}
                   </div>
