@@ -57,6 +57,7 @@ export default class ProviderManager {
     };
 
     add(new GeminiProvider({ apiKey: process.env.GEMINI_API_KEY }));
+    add(new GeminiProvider({ apiKey: process.env.GEMINI_API_KEY_2, aliasName: "gemini_backup" }));
     add(new GroqProvider({ apiKey: process.env.GROQ_API_KEY }));
     add(new OpenRouterProvider({ apiKey: process.env.OPENROUTER_API_KEY }));
     add(new MistralProvider({ apiKey: process.env.MISTRAL_API_KEY }));
@@ -78,6 +79,7 @@ export default class ProviderManager {
   _resolveFallbackOrder(explicit) {
     const builtin = [
       "gemini",
+      "gemini_backup",
       "groq",
       "openrouter",
       "mistral",
