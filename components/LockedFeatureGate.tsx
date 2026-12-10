@@ -29,7 +29,7 @@ const LockedFeatureGate: React.FC<LockedFeatureGateProps> = ({
         <Lock className="w-8 h-8 text-white" />
       </div>
       <h3 className="font-bold text-2xl text-slate-800 dark:text-white mb-2">
-        Premium Feature
+        Free account feature
       </h3>
       <p className="text-slate-500 dark:text-slate-400 mb-2 max-w-xs text-sm leading-relaxed">
         {featureName} is available to registered users only.
