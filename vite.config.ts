@@ -21,10 +21,8 @@ export default defineConfig(({ mode }) => {
         setupFiles: './vitest.setup.ts',
         css: true
       },
-      define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
-      },
+      // API keys are never inlined into the client bundle; LLM calls go through server.js.
+      define: {},
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),
