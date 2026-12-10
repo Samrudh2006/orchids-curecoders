@@ -335,7 +335,7 @@ const StrategicQueries: React.FC = () => {
 
         <div className="h-full flex flex-col p-12">
           <div className="mb-8">
-            <span className="text-cyan-400 text-sm">Category {currentCategory + 1} of {strategicQueries.length}</span>
+            <span className="text-primary-light text-sm">Category {currentCategory + 1} of {strategicQueries.length}</span>
             <h1 className="text-4xl font-bold text-white mt-2">{category.category}</h1>
           </div>
 
@@ -381,7 +381,7 @@ const StrategicQueries: React.FC = () => {
                   key={idx}
                   onClick={() => setCurrentCategory(idx)}
                   className={`w-3 h-3 rounded-full transition-all ${
-                    currentCategory === idx ? 'bg-cyan-400 w-6' : 'bg-white/30'
+                    currentCategory === idx ? 'bg-primary-light w-6' : 'bg-white/30'
                   }`}
                 />
               ))}
@@ -403,7 +403,7 @@ const StrategicQueries: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400">
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-light via-blue-400 to-purple-400">
             Strategic Query Examples
           </h1>
           <p className="mt-4 text-lg text-slate-300 max-w-3xl mx-auto">
@@ -415,7 +415,7 @@ const StrategicQueries: React.FC = () => {
         <div className="flex justify-center gap-4 mb-8">
           <button
             onClick={() => setPresentationMode(true)}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-primary-dark text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />

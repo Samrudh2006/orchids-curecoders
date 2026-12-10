@@ -74,7 +74,7 @@ const agents = [
     name: 'Report Generator',
     shortName: 'Report',
     color: '#06B6D4',
-    bgColor: 'bg-cyan-500',
+    bgColor: 'bg-primary',
     description: 'Synthesizes all agent outputs into comprehensive reports',
     dataSource: 'All Agent Outputs',
     outputs: ['PDF reports', 'Excel exports', 'Executive summaries', 'Visualizations'],
@@ -183,7 +183,7 @@ const Architecture: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12 print:bg-white print:text-black">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400 print:text-indigo-600">
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-light via-blue-400 to-purple-400 print:text-indigo-600">
             System Architecture
           </h1>
           <p className="mt-4 text-lg text-slate-300 max-w-3xl mx-auto print:text-gray-600">
@@ -238,7 +238,7 @@ const Architecture: React.FC = () => {
                   <span className={`w-2 h-2 rounded-full ${svc.status === 'operational' ? 'bg-green-500' : svc.status === 'not configured' ? 'bg-slate-500' : 'bg-yellow-500'}`}></span>
                   <span className="text-xs text-slate-300 truncate">{svc.name}</span>
                 </div>
-                <div className="text-xs text-cyan-400">
+                <div className="text-xs text-primary-light">
                   {svc.latencyMs !== null ? `${svc.latencyMs} ms` : svc.status}
                 </div>
               </div>
@@ -276,34 +276,34 @@ const Architecture: React.FC = () => {
               <div className="flex items-start justify-between gap-8 relative" style={{ zIndex: 1 }}>
                 {/* User Query */}
                 <div className="flex flex-col items-center gap-4 w-[180px]">
-                  <div className={`w-full bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl p-4 shadow-lg shadow-blue-900/50 border border-blue-500/30 transition-all duration-500 ${activeFlow === 0 ? 'ring-2 ring-cyan-400 scale-105' : ''}`}>
+                  <div className={`w-full bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl p-4 shadow-lg shadow-blue-900/50 border border-blue-500/30 transition-all duration-500 ${activeFlow === 0 ? 'ring-2 ring-primary-light scale-105' : ''}`}>
                     <div className="text-3xl text-center mb-2">👤</div>
                     <h3 className="text-white font-bold text-center text-sm">User Query</h3>
                     <p className="text-blue-200 text-xs text-center mt-1">"Analyze GLP-1 market in obesity"</p>
                   </div>
 
-                  <div className={`h-8 w-1 rounded-full transition-all duration-500 ${activeFlow >= 1 ? 'bg-gradient-to-b from-cyan-400 to-cyan-600 animate-pulse' : 'bg-slate-600'}`}></div>
-                  <div className={`text-xl transition-all duration-500 ${activeFlow >= 1 ? 'text-cyan-400' : 'text-slate-600'}`}>↓</div>
+                  <div className={`h-8 w-1 rounded-full transition-all duration-500 ${activeFlow >= 1 ? 'bg-gradient-to-b from-primary-light to-primary-dark animate-pulse' : 'bg-slate-600'}`}></div>
+                  <div className={`text-xl transition-all duration-500 ${activeFlow >= 1 ? 'text-primary-light' : 'text-slate-600'}`}>↓</div>
                 </div>
 
                 {/* Master Orchestrator */}
                 <div className="flex flex-col items-center gap-4 w-[200px]">
-                  <div className={`w-full bg-gradient-to-br from-indigo-600 via-purple-600 to-cyan-600 rounded-xl p-5 shadow-xl shadow-purple-900/50 border border-purple-400/30 relative overflow-hidden transition-all duration-500 ${activeFlow === 1 ? 'ring-2 ring-cyan-400 scale-105' : ''}`}>
+                  <div className={`w-full bg-gradient-to-br from-indigo-600 via-purple-600 to-primary-dark rounded-xl p-5 shadow-xl shadow-purple-900/50 border border-purple-400/30 relative overflow-hidden transition-all duration-500 ${activeFlow === 1 ? 'ring-2 ring-primary-light scale-105' : ''}`}>
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse"></div>
                     <div className="relative">
                       <div className="text-3xl text-center mb-2">🧠</div>
                       <h3 className="text-white font-bold text-center">Master Orchestrator</h3>
                       <div className="mt-3 space-y-1">
                         <div className="flex items-center gap-2 text-xs text-purple-100">
-                          <span className={`w-2 h-2 rounded-full transition-all ${activeFlow >= 1 ? 'bg-cyan-400 animate-ping' : 'bg-slate-500'}`}></span>
+                          <span className={`w-2 h-2 rounded-full transition-all ${activeFlow >= 1 ? 'bg-primary-light animate-ping' : 'bg-slate-500'}`}></span>
                           Query Decomposition
                         </div>
                         <div className="flex items-center gap-2 text-xs text-purple-100">
-                          <span className={`w-2 h-2 rounded-full transition-all ${activeFlow >= 2 ? 'bg-cyan-400 animate-ping' : 'bg-slate-500'}`} style={{ animationDelay: '0.2s' }}></span>
+                          <span className={`w-2 h-2 rounded-full transition-all ${activeFlow >= 2 ? 'bg-primary-light animate-ping' : 'bg-slate-500'}`} style={{ animationDelay: '0.2s' }}></span>
                           Agent Selection
                         </div>
                         <div className="flex items-center gap-2 text-xs text-purple-100">
-                          <span className={`w-2 h-2 rounded-full transition-all ${activeFlow >= 3 ? 'bg-cyan-400 animate-ping' : 'bg-slate-500'}`} style={{ animationDelay: '0.4s' }}></span>
+                          <span className={`w-2 h-2 rounded-full transition-all ${activeFlow >= 3 ? 'bg-primary-light animate-ping' : 'bg-slate-500'}`} style={{ animationDelay: '0.4s' }}></span>
                           Result Synthesis
                         </div>
                       </div>
@@ -319,9 +319,9 @@ const Architecture: React.FC = () => {
                 {/* Worker Agents */}
                 <div className="flex-1">
                   <div className="relative">
-                    <div className={`absolute left-0 top-1/2 w-8 h-1 rounded-full -translate-y-1/2 transition-all duration-500 ${activeFlow >= 2 ? 'bg-gradient-to-r from-purple-500 to-cyan-500 animate-pulse' : 'bg-slate-600'}`}></div>
+                    <div className={`absolute left-0 top-1/2 w-8 h-1 rounded-full -translate-y-1/2 transition-all duration-500 ${activeFlow >= 2 ? 'bg-gradient-to-r from-purple-500 to-primary animate-pulse' : 'bg-slate-600'}`}></div>
 
-                    <div className={`bg-slate-900/60 rounded-xl p-4 border transition-all duration-500 ml-8 ${activeFlow === 2 ? 'border-cyan-500 ring-1 ring-cyan-400' : 'border-slate-600'}`}>
+                    <div className={`bg-slate-900/60 rounded-xl p-4 border transition-all duration-500 ml-8 ${activeFlow === 2 ? 'border-primary ring-1 ring-primary-light' : 'border-slate-600'}`}>
                       <div className="flex items-center justify-between mb-4">
                         <h4 className="text-white font-semibold text-sm">7 Worker Agents (Parallel Execution)</h4>
                         
@@ -370,8 +370,8 @@ const Architecture: React.FC = () => {
 
                 {/* Final Output */}
                 <div className="flex flex-col items-center gap-4 w-[180px]">
-                  <div className={`text-xl transition-all duration-500 ${activeFlow >= 3 ? 'text-cyan-400' : 'text-slate-600'}`}>→</div>
-                  <div className={`h-8 w-1 rounded-full transition-all duration-500 ${activeFlow >= 3 ? 'bg-gradient-to-b from-cyan-500 to-emerald-500 animate-pulse' : 'bg-slate-600'}`}></div>
+                  <div className={`text-xl transition-all duration-500 ${activeFlow >= 3 ? 'text-primary-light' : 'text-slate-600'}`}>→</div>
+                  <div className={`h-8 w-1 rounded-full transition-all duration-500 ${activeFlow >= 3 ? 'bg-gradient-to-b from-primary to-emerald-500 animate-pulse' : 'bg-slate-600'}`}></div>
 
                   <div className={`w-full bg-gradient-to-br from-emerald-600 to-emerald-800 rounded-xl p-4 shadow-lg shadow-emerald-900/50 border border-emerald-500/30 transition-all duration-500 ${activeFlow >= 4 ? 'ring-2 ring-emerald-400 scale-105' : ''}`}>
                     <div className="text-3xl text-center mb-2">📄</div>
@@ -396,7 +396,7 @@ const Architecture: React.FC = () => {
                 {['Query', 'Parse', 'Execute', 'Synthesize', 'Output'].map((step, idx) => (
                   <div
                     key={idx}
-                    className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${activeFlow === idx ? 'bg-cyan-500 text-white scale-110' : 'bg-slate-700 text-slate-400'}`}
+                    className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${activeFlow === idx ? 'bg-primary text-white scale-110' : 'bg-slate-700 text-slate-400'}`}
                   >
                     {step}
                   </div>
@@ -550,7 +550,7 @@ const Architecture: React.FC = () => {
               <tbody>
                 {competitors.map((comp, idx) => (
                   <tr key={idx} className={`border-b border-slate-700/50 ${idx === 0 ? 'bg-indigo-900/30' : 'hover:bg-slate-700/30'}`}>
-                    <td className={`p-3 font-semibold ${idx === 0 ? 'text-cyan-400' : 'text-white'}`}>
+                    <td className={`p-3 font-semibold ${idx === 0 ? 'text-primary-light' : 'text-white'}`}>
                       {idx === 0 && <span className="mr-2">🏆</span>}
                       {comp.name}
                     </td>

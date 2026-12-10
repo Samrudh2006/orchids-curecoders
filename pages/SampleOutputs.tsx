@@ -83,7 +83,7 @@ const SampleOutputs: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12 print:bg-white print:text-black">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-10">
-          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400 pb-1">
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-light via-blue-400 to-purple-400 pb-1">
             Agent Outputs
           </h1>
           <p className="mt-4 text-lg text-slate-300 max-w-3xl mx-auto print:text-gray-600">
@@ -103,12 +103,12 @@ const SampleOutputs: React.FC = () => {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g. semaglutide obesity"
             aria-label="Question for the agent"
-            className="flex-1 px-4 py-3 rounded-lg bg-slate-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500"
+            className="flex-1 px-4 py-3 rounded-lg bg-slate-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:border-primary"
           />
           <button
             type="submit"
             disabled={loading || !query.trim()}
-            className="px-6 py-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-semibold transition"
+            className="px-6 py-3 rounded-lg bg-primary-dark hover:bg-primary disabled:opacity-50 text-white font-semibold transition"
           >
             {loading ? 'Running...' : 'Run agent'}
           </button>
@@ -123,7 +123,7 @@ const SampleOutputs: React.FC = () => {
                   onClick={() => { setActiveTab(tab.id); setError(null); }}
                   className={`flex-1 min-w-[140px] px-6 py-4 text-sm font-medium transition-colors ${
                     activeTab === tab.id
-                      ? 'text-cyan-400 border-b-2 border-cyan-400 bg-cyan-900/20'
+                      ? 'text-primary-light border-b-2 border-primary-light bg-cyan-900/20'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >

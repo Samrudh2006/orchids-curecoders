@@ -347,7 +347,7 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
                       chatMessages.map(msg => (
                         <div key={msg.id} className={`flex gap-3 ${msg.userEmail === user?.email ? 'justify-end' : ''}`}>
                           <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 ${
-                            msg.userEmail === user?.email ? 'bg-cyan-500 order-last' : 'bg-indigo-500'
+                            msg.userEmail === user?.email ? 'bg-primary order-last' : 'bg-indigo-500'
                           }`}>
                             {msg.userName ? msg.userName.slice(0, 2).toUpperCase() : 'AN'}
                           </div>

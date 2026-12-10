@@ -137,7 +137,7 @@ const DocumentManager: React.FC<DocumentManagerProps> = ({ isOpen, onClose, onSe
             <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
                 <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
                     {/* Header */}
-                    <div className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white p-6">
+                    <div className="bg-gradient-to-r from-primary to-blue-600 text-white p-6">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center space-x-3">
                                 <FileText className="w-8 h-8" />
@@ -181,7 +181,7 @@ const DocumentManager: React.FC<DocumentManagerProps> = ({ isOpen, onClose, onSe
                                 {documents.map((doc) => (
                                     <div key={doc.id} className="border border-slate-200 rounded-lg p-4 hover:shadow-md transition-shadow">
                                         <div className="flex items-start space-x-3">
-                                            <div className="text-cyan-500 mt-1">
+                                            <div className="text-primary mt-1">
                                                 {getFileIcon(doc.type)}
                                             </div>
                                             <div className="flex-1 min-w-0">
@@ -201,7 +201,7 @@ const DocumentManager: React.FC<DocumentManagerProps> = ({ isOpen, onClose, onSe
                                             {canPreview(doc.type) && (
                                                 <button
                                                     onClick={() => previewDoc(doc)}
-                                                    className="flex-1 flex items-center justify-center space-x-1 bg-cyan-50 text-cyan-600 px-3 py-2 rounded-lg hover:bg-cyan-100 transition-colors text-sm"
+                                                    className="flex-1 flex items-center justify-center space-x-1 bg-cyan-50 text-primary-dark px-3 py-2 rounded-lg hover:bg-cyan-100 transition-colors text-sm"
                                                 >
                                                     <Eye className="w-4 h-4" />
                                                     <span>Preview</span>

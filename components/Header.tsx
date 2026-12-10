@@ -125,7 +125,7 @@ function ProfilePanel({ onClose }: { onClose: () => void }) {
       <style>{`@keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }`}</style>
 
       {/* Profile header */}
-      <div className="bg-gradient-to-br from-primary/90 to-cyan-500/90 p-5 text-white">
+      <div className="bg-primary p-5 text-white">
         <div className="flex items-center gap-3">
           <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur flex items-center justify-center text-2xl font-bold border-2 border-white/40 shadow-lg">
             {avatarInitials}
@@ -400,7 +400,7 @@ const Header: React.FC<HeaderProps> = ({
           {/* Collaboration */}
           <button
             onClick={onOpenCollaboration}
-            className="group relative flex items-center justify-center w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/40 text-slate-500 dark:text-slate-400 hover:text-cyan-500 dark:hover:text-cyan-400 hover:bg-cyan-50/50 dark:hover:bg-cyan-950/20 hover:border-cyan-200 dark:hover:border-cyan-800/50 transition-all duration-200 hover:scale-105 shadow-sm hover:shadow-md hover:shadow-cyan-500/5 hidden sm:flex"
+            className="group relative flex items-center justify-center w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/40 text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary-light hover:bg-cyan-50/50 dark:hover:bg-cyan-950/20 hover:border-cyan-200 dark:hover:border-cyan-800/50 transition-all duration-200 hover:scale-105 shadow-sm hover:shadow-md hover:shadow-primary/5 hidden sm:flex"
             title="Team Collaboration"
           >
             <Users className="w-5 h-5 transition-transform duration-200 group-hover:scale-110" />
@@ -440,7 +440,7 @@ const Header: React.FC<HeaderProps> = ({
 
           <Link
             to="/payment"
-            className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm font-medium rounded-lg transition-all mr-1"
+            className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-lg transition-all mr-1"
           >
             <Crown className="w-4 h-4" />
             <span>Upgrade</span>
@@ -454,7 +454,7 @@ const Header: React.FC<HeaderProps> = ({
                 className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group"
                 title="Profile & Settings"
               >
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-cyan-500 text-white font-bold flex items-center justify-center text-xs shadow-md group-hover:shadow-primary/30 transition-shadow">
+                <div className="w-8 h-8 rounded-full bg-primary text-white font-bold flex items-center justify-center text-xs shadow-md group-hover:shadow-primary/30 transition-shadow">
                   {user.email.split('@')[0].substring(0, 2).toUpperCase()}
                 </div>
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${showProfile ? 'rotate-180' : ''}`} />

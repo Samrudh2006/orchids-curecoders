@@ -219,7 +219,7 @@ const AIChatbot: React.FC = () => {
       {/* Inline Button - Always visible in position */}
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center justify-center gap-3 w-full py-4 px-6 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-600 hover:via-teal-600 hover:to-cyan-600 text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02] group"
+        className="flex items-center justify-center gap-3 w-full py-4 px-6 bg-gradient-to-r from-emerald-500 via-teal-500 to-primary hover:from-emerald-600 hover:via-teal-600 hover:to-primary-dark text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02] group"
       >
         <div className="relative flex-shrink-0">
           <div className="w-8 h-8 rounded-full overflow-hidden border border-white/50 bg-white">
@@ -306,7 +306,7 @@ const AIChatbot: React.FC = () => {
                   className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[85%] ${message.sender === "user" ? "bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white" : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-md border border-slate-100 dark:border-slate-700"} rounded-2xl px-4 py-3`}
+                    className={`max-w-[85%] ${message.sender === "user" ? "bg-gradient-to-r from-emerald-500 via-teal-500 to-primary text-white" : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-md border border-slate-100 dark:border-slate-700"} rounded-2xl px-4 py-3`}
                   >
                     <div className="flex items-start space-x-3">
                       {message.sender === "bot" && (
@@ -457,7 +457,7 @@ const AIChatbot: React.FC = () => {
                 <button
                   onClick={handleSendMessage}
                   disabled={!inputValue.trim() || isLoading}
-                  className="flex-shrink-0 p-3.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-600 hover:via-teal-600 hover:to-cyan-600 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-600 dark:disabled:to-slate-700 text-white rounded-xl transition-all duration-200 disabled:cursor-not-allowed shadow-lg hover:shadow-xl disabled:shadow-none transform hover:scale-105 disabled:scale-100"
+                  className="flex-shrink-0 p-3.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-primary hover:from-emerald-600 hover:via-teal-600 hover:to-primary-dark disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-600 dark:disabled:to-slate-700 text-white rounded-xl transition-all duration-200 disabled:cursor-not-allowed shadow-lg hover:shadow-xl disabled:shadow-none transform hover:scale-105 disabled:scale-100"
                   title="Send message"
                 >
                   <Send className="w-5 h-5" />

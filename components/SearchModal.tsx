@@ -74,8 +74,8 @@ export default function SearchModal({ isOpen, onClose, onSearch }: SearchModalPr
                 onClick={() => handleSearch(query)}
                 className="w-full flex items-center gap-3 p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors text-left"
               >
-                <Sparkles className="w-5 h-5 text-cyan-500" />
-                <span className="text-slate-800 dark:text-white">Run AI analysis for: <span className="font-semibold text-cyan-600 dark:text-cyan-400">{query}</span></span>
+                <Sparkles className="w-5 h-5 text-primary" />
+                <span className="text-slate-800 dark:text-white">Run AI analysis for: <span className="font-semibold text-primary-dark dark:text-primary-light">{query}</span></span>
               </button>
             </div>
           ) : (
@@ -89,7 +89,7 @@ export default function SearchModal({ isOpen, onClose, onSearch }: SearchModalPr
                       onClick={action.action}
                       className="flex flex-col items-center gap-2 p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                     >
-                      <action.icon className="w-5 h-5 text-cyan-500" />
+                      <action.icon className="w-5 h-5 text-primary" />
                       <span className="text-sm text-slate-600 dark:text-slate-300">{action.label}</span>
                     </button>
                   ))}

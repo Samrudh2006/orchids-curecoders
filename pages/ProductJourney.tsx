@@ -5,7 +5,7 @@ const slides = [
     id: 1,
     title: 'Molecule Discovery',
     subtitle: 'From Target to Candidate',
-    color: 'from-blue-600 to-cyan-500',
+    color: 'from-blue-600 to-primary',
     icon: '🔬',
     content: {
       description: 'Identify promising molecules through AI-driven analysis of existing research, patent landscapes, and clinical data.',
@@ -412,7 +412,7 @@ const ProductJourney: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400">
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-light via-blue-400 to-purple-400">
             End-to-End Product Journey
           </h1>
           <p className="mt-4 text-lg text-slate-300 max-w-3xl mx-auto">
@@ -424,7 +424,7 @@ const ProductJourney: React.FC = () => {
         <div className="flex justify-center gap-4 mb-8">
           <button
             onClick={() => setIsFullscreen(true)}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-primary-dark text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
@@ -581,7 +581,7 @@ const ProductJourney: React.FC = () => {
             <div 
               key={slide.id}
               className={`relative bg-slate-800/50 rounded-xl p-4 cursor-pointer transition-all hover:shadow-lg border ${
-                activeSlide === idx ? 'border-cyan-500 ring-2 ring-cyan-500/50' : 'border-slate-700'
+                activeSlide === idx ? 'border-primary ring-2 ring-primary/50' : 'border-slate-700'
               }`}
               onClick={() => setActiveSlide(idx)}
             >

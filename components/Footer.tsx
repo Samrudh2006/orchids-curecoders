@@ -30,15 +30,15 @@ const Footer = () => {
             </p>
             <div className="flex items-center space-x-4 mt-6">
               <div className="flex items-center space-x-2 text-xs text-slate-400">
-                <BrainCircuit className="w-4 h-4 text-cyan-400" />
+                <BrainCircuit className="w-4 h-4 text-primary-light" />
                 <span>AI-Powered</span>
               </div>
               <div className="flex items-center space-x-2 text-xs text-slate-400">
-                <Microscope className="w-4 h-4 text-cyan-400" />
+                <Microscope className="w-4 h-4 text-primary-light" />
                 <span>Research Grade</span>
               </div>
               <div className="flex items-center space-x-2 text-xs text-slate-400">
-                <Globe className="w-4 h-4 text-cyan-400" />
+                <Globe className="w-4 h-4 text-primary-light" />
                 <span>Global Data</span>
               </div>
             </div>
@@ -121,7 +121,7 @@ const Footer = () => {
               </p>
               <p className="text-xs">
                 <span className="inline-flex items-center space-x-1">
-                  <span className="w-2 h-2 bg-amber-400 rounded-full animate-pulse"></span>
+                  <span className="w-2 h-2 bg-amber-400 rounded-full"></span>
                   <span className="text-amber-300 font-medium">Research Platform</span>
                 </span>
                 <span className="mx-2">•</span>

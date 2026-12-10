@@ -39,7 +39,7 @@ const LockedFeatureGate: React.FC<LockedFeatureGateProps> = ({
       </p>
       <button
         onClick={() => window.dispatchEvent(new CustomEvent('open-login'))}
-        className="px-6 py-3 font-semibold text-white bg-gradient-to-r from-cyan-500 to-blue-600 rounded-xl shadow-lg hover:shadow-cyan-500/30 hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2"
+        className="px-6 py-3 font-semibold text-white bg-gradient-to-r from-primary to-blue-600 rounded-xl shadow-lg hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2"
       >
         <Lock className="w-4 h-4" />
         Log In / Create Account

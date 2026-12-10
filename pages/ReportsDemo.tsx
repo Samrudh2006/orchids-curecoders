@@ -25,7 +25,7 @@ const ReportsDemo: React.FC = () => (
   <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12">
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
       <div className="text-center mb-12">
-        <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400 pb-1">
+        <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-light via-blue-400 to-purple-400 pb-1">
           Reports
         </h1>
         <p className="mt-4 text-lg text-slate-300 max-w-3xl mx-auto">
@@ -51,7 +51,7 @@ const ReportsDemo: React.FC = () => (
       </ol>
 
       <div className="text-center">
-        <Link to="/" className="inline-block px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold hover:opacity-90 transition">
+        <Link to="/" className="inline-block px-6 py-3 rounded-xl bg-gradient-to-r from-primary to-blue-600 text-white font-semibold hover:opacity-90 transition">
           Start a research query
         </Link>
       </div>

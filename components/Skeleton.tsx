@@ -100,7 +100,7 @@ export const AgentCardSkeleton: React.FC = () => (
     </div>
     <div className="mt-4">
       <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
-        <div className="h-full bg-gradient-to-r from-cyan-500 via-teal-500 to-cyan-500 animate-loading-bar"></div>
+        <div className="h-full bg-gradient-to-r from-primary via-teal-500 to-primary animate-loading-bar"></div>
       </div>
     </div>
   </div>
@@ -154,7 +154,7 @@ export const ChatSkeleton: React.FC = () => (
       </div>
     </div>
     <div className="flex justify-end">
-      <div className="max-w-[80%] bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 rounded-2xl px-4 py-3">
+      <div className="max-w-[80%] bg-gradient-to-r from-emerald-500/20 to-primary/20 rounded-2xl px-4 py-3">
         <Skeleton variant="rectangular" width={180} height={14} className="rounded" />
       </div>
     </div>

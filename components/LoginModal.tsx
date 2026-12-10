@@ -200,8 +200,8 @@ export default function LoginModal({
             <div className="space-y-3">
               {FEATURES.map(({ icon: Icon, text }) => (
                 <div key={text} className="flex items-center gap-2.5">
-                  <div className="w-6 h-6 rounded-lg bg-cyan-500/20 flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-3.5 h-3.5 text-cyan-400" />
+                  <div className="w-6 h-6 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
+                    <Icon className="w-3.5 h-3.5 text-primary-light" />
                   </div>
                   <span className="text-slate-300 text-xs">{text}</span>
                 </div>

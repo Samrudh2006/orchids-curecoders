@@ -88,7 +88,7 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                         {TIMELINE.slice(0, -1).map((_, idx) => (
                             <div
                                 key={idx}
-                                className={`w-16 h-1.5 rounded-full transition-all duration-700 ${phase >= idx ? 'bg-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.5)]' : 'bg-slate-800'}`}
+                                className={`w-16 h-1.5 rounded-full transition-all duration-700 ${phase >= idx ? 'bg-primary shadow-[0_0_10px_rgba(6,182,212,0.5)]' : 'bg-slate-800'}`}
                             />
                         ))}
                     </div>
@@ -97,7 +97,7 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                 {/* Live Console */}
                 <div className="hidden md:flex flex-col items-end w-96">
                     <div className="font-mono text-[10px] text-slate-500 mb-1 uppercase tracking-wider">System Logs</div>
-                    <div className="font-mono text-xs text-cyan-400/80 text-right w-full whitespace-nowrap overflow-hidden">
+                    <div className="font-mono text-xs text-primary-light/80 text-right w-full whitespace-nowrap overflow-hidden">
                         {logs.slice(-1)[0] || "Ready..."}
                     </div>
                 </div>
@@ -189,7 +189,7 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                         { id: 'Tr', name: 'Trials', color: 'text-red-400', border: 'border-red-500/30', icon: '🔬' },
                         { id: 'In', name: 'Internal', color: 'text-violet-400', border: 'border-violet-500/30', icon: '📁' },
                         { id: 'We', name: 'Web', color: 'text-pink-400', border: 'border-pink-500/30', icon: '🌐' },
-                        { id: 'Re', name: 'Report', color: 'text-cyan-400', border: 'border-cyan-500/30', icon: '📝' }
+                        { id: 'Re', name: 'Report', color: 'text-primary-light', border: 'border-primary/30', icon: '📝' }
                     ].map((agent, i) => (
                         <div key={agent.id}
                             className={`bg-slate-900/80 backdrop-blur rounded-lg p-3 border ${agent.border} flex flex-col items-center gap-2 transition-all duration-500 relative overflow-hidden group hover:bg-slate-800`}
@@ -247,12 +247,12 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                         </svg>
                     </div>
 
-                    <div className="bg-slate-900/90 backdrop-blur-xl rounded-2xl p-8 border border-cyan-500/50 shadow-[0_0_60px_rgba(6,182,212,0.15)] flex items-center gap-10 min-w-[600px] relative overflow-hidden">
+                    <div className="bg-slate-900/90 backdrop-blur-xl rounded-2xl p-8 border border-primary/50 shadow-[0_0_60px_rgba(6,182,212,0.15)] flex items-center gap-10 min-w-[600px] relative overflow-hidden">
                         {/* Shimmer border */}
-                        <div className="absolute inset-0 border-2 border-transparent rounded-2xl bg-gradient-to-r from-transparent via-cyan-500/20 to-transparent w-[200%] animate-shimmer pointer-events-none"></div>
+                        <div className="absolute inset-0 border-2 border-transparent rounded-2xl bg-gradient-to-r from-transparent via-primary/20 to-transparent w-[200%] animate-shimmer pointer-events-none"></div>
 
                         <div className="flex flex-col items-center gap-3 relative z-10">
-                            <div className="w-20 h-20 bg-gradient-to-br from-cyan-600 to-blue-700 rounded-2xl flex items-center justify-center text-4xl shadow-lg ring-4 ring-cyan-500/20">
+                            <div className="w-20 h-20 bg-gradient-to-br from-primary-dark to-blue-700 rounded-2xl flex items-center justify-center text-4xl shadow-lg ring-4 ring-primary/20">
                                 📄
                             </div>
                             <div className="text-white font-bold text-lg">Final Output</div>
@@ -270,7 +270,7 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                                     <div className="bg-slate-800 p-3 rounded-xl text-2xl shadow-inner border border-slate-700">{item.icon}</div>
                                     <div className="text-center">
                                         <div className="text-sm text-cyan-100 font-bold">{item.label}</div>
-                                        <div className="text-[10px] text-cyan-400/60 uppercase tracking-wide">{item.sub}</div>
+                                        <div className="text-[10px] text-primary-light/60 uppercase tracking-wide">{item.sub}</div>
                                     </div>
                                 </div>
                             ))}
@@ -291,7 +291,7 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                 {!isPlaying ? (
                     <button
                         onClick={handleReplay}
-                        className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-lg font-bold transition-all shadow-lg shadow-cyan-500/20 active:scale-95"
+                        className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-primary-dark to-blue-600 hover:from-primary hover:to-blue-500 text-white rounded-lg font-bold transition-all shadow-lg shadow-primary/20 active:scale-95"
                     >
                         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
                         Replay Walkthrough

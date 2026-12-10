@@ -157,13 +157,13 @@ const DragDropUpload: React.FC<DragDropUploadProps> = ({
                 {isUploading ? (
                     <div className="space-y-4">
                         <div className="w-16 h-16 mx-auto bg-cyan-100 dark:bg-cyan-800 rounded-full flex items-center justify-center">
-                            <div className="w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+                            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
                         </div>
                         <div>
                             <h3 className="text-lg font-semibold text-cyan-700 dark:text-cyan-300">
                                 {uploadStep || 'Processing...'}
                             </h3>
-                            <p className="text-sm text-cyan-600 dark:text-cyan-400 mt-1">
+                            <p className="text-sm text-primary-dark dark:text-primary-light mt-1">
                                 Please wait while we process your file
                             </p>
                         </div>

@@ -69,7 +69,7 @@ const VoiceChatWidget: React.FC = () => {
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-cyan-900/30 dark:to-blue-900/30 border-b border-slate-200 dark:border-slate-700">
             <div className="flex items-center space-x-2">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 flex items-center justify-center text-white">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-r from-primary to-blue-600 flex items-center justify-center text-white">
                 <Mic className="w-5 h-5" />
               </div>
               <div>
@@ -142,7 +142,7 @@ const VoiceChatWidget: React.FC = () => {
                         step.done
                           ? "bg-green-500 text-white"
                           : step.active
-                            ? "bg-cyan-500 text-white animate-pulse"
+                            ? "bg-primary text-white animate-pulse"
                             : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
                       }`}
                     >
@@ -201,7 +201,7 @@ const VoiceChatWidget: React.FC = () => {
         {/* Expand / collapse toggle */}
         <button
           onClick={() => setIsExpanded((v) => !v)}
-          className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors"
+          className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-primary-dark dark:hover:text-primary-light transition-colors"
           title={isExpanded ? "Hide details" : "Show details"}
         >
           <Sparkles className="w-5 h-5" />
@@ -216,7 +216,7 @@ const VoiceChatWidget: React.FC = () => {
               : isProcessing
                 ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white"
                 : isEnabled
-                  ? "bg-gradient-to-r from-cyan-500 to-blue-600 text-white"
+                  ? "bg-gradient-to-r from-primary to-blue-600 text-white"
                   : "bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
           }`}
           title={statusLabel()}

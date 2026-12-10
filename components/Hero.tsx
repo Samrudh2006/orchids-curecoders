@@ -8,13 +8,13 @@ interface HeroProps {
 
 const MoleculeParticles = () => (
     <div className="absolute inset-0 z-10 pointer-events-none" aria-hidden="true">
-        <div className="absolute top-[20%] left-[10%] w-2 h-2 bg-cyan-400/60 rounded-full animate-float" style={{ animationDelay: '0s', animationDuration: '10s' }}></div>
+        <div className="absolute top-[20%] left-[10%] w-2 h-2 bg-primary-light/60 rounded-full animate-float" style={{ animationDelay: '0s', animationDuration: '10s' }}></div>
         <div className="absolute top-[80%] left-[5%] w-3 h-3 bg-purple-400/60 rounded-full animate-float" style={{ animationDelay: '1.5s', animationDuration: '12s' }}></div>
-        <div className="absolute top-[15%] left-[30%] w-1 h-1 bg-cyan-400/50 rounded-full animate-float" style={{ animationDelay: '3s', animationDuration: '8s' }}></div>
+        <div className="absolute top-[15%] left-[30%] w-1 h-1 bg-primary-light/50 rounded-full animate-float" style={{ animationDelay: '3s', animationDuration: '8s' }}></div>
         <div className="absolute top-[50%] left-[45%] w-3 h-3 bg-blue-400/50 rounded-full animate-float" style={{ animationDelay: '0.5s', animationDuration: '11s' }}></div>
-        <div className="absolute top-[5%] left-[60%] w-2 h-2 bg-cyan-400/60 rounded-full animate-float" style={{ animationDelay: '2s', animationDuration: '9s' }}></div>
+        <div className="absolute top-[5%] left-[60%] w-2 h-2 bg-primary-light/60 rounded-full animate-float" style={{ animationDelay: '2s', animationDuration: '9s' }}></div>
         <div className="absolute top-[70%] left-[75%] w-4 h-4 bg-purple-400/40 rounded-full animate-float" style={{ animationDelay: '1s', animationDuration: '13s' }}></div>
-        <div className="absolute top-[30%] left-[90%] w-2 h-2 bg-cyan-400/60 rounded-full animate-float" style={{ animationDelay: '2.5s', animationDuration: '10s' }}></div>
+        <div className="absolute top-[30%] left-[90%] w-2 h-2 bg-primary-light/60 rounded-full animate-float" style={{ animationDelay: '2.5s', animationDuration: '10s' }}></div>
         <div className="absolute top-[90%] left-[50%] w-1 h-1 bg-blue-400/40 rounded-full animate-float" style={{ animationDelay: '4s', animationDuration: '7s' }}></div>
     </div>
 );
