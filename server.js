@@ -219,6 +219,37 @@ app.get("/api/ai/providers", async (req, res) => {
   }
 });
 
+// Real connectivity status for the data sources this app actually uses.
+// Latency is measured per request; nothing here is a fixed number.
+app.get("/api/status", async (req, res) => {
+  const probe = async (name, url, configured) => {
+    if (!configured) {
+      return { name, status: "not configured", latencyMs: null };
+    }
+    const started = Date.now();
+    try {
+      const r = await fetch(url, { method: "GET", signal: AbortSignal.timeout(5000) });
+      // Any HTTP answer proves the service is reachable; 5xx means it is unhealthy.
+      return {
+        name,
+        status: r.status >= 500 ? "degraded" : "operational",
+        latencyMs: Date.now() - started,
+      };
+    } catch (e) {
+      return { name, status: "unreachable", latencyMs: null };
+    }
+  };
+  const hasGemini = !!(process.env.GEMINI_API_KEY || process.env.DEFAULT_AI_API_KEY);
+  const results = await Promise.all([
+    probe("ClinicalTrials.gov", "https://clinicaltrials.gov/api/v2/version", true),
+    probe("Gemini API", "https://generativelanguage.googleapis.com/", hasGemini),
+    probe("Tavily Search", "https://api.tavily.com/", !!process.env.TAVILY_API_KEY),
+    probe("Sarvam Speech", "https://api.sarvam.ai/", !!process.env.SARVAM_API_KEY),
+  ]);
+  res.set("Cache-Control", "no-store");
+  res.json({ checkedAt: new Date().toISOString(), services: results });
+});
+
 // Generic endpoint to run a request through the shared AI service.
 app.post("/api/ai/generate", async (req, res) => {
   try {

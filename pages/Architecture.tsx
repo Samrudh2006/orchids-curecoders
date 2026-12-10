@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AnimatedArchitectureVideo from '../components/AnimatedArchitectureVideo';
+import getApiUrl from '../services/apiConfig';
 
 const agents = [
   {
@@ -98,18 +99,35 @@ const competitors = [
   { name: 'Generic BI Tools', multiAgent: false, realtime: false, pharmaSpecific: false, customReports: true, voiceQuery: false, pricing: '$20K+/yr', score: 45 },
 ];
 
-const apiStatuses = [
-  { name: 'IQVIA API', status: 'operational', latency: '120ms' },
-  { name: 'USPTO API', status: 'operational', latency: '85ms' },
-  { name: 'ClinicalTrials.gov', status: 'operational', latency: '150ms' },
-  { name: 'EXIM Database', status: 'operational', latency: '95ms' },
-  { name: 'Tavily Search', status: 'operational', latency: '200ms' },
-  { name: 'Gemini 1.5 Pro', status: 'operational', latency: '450ms' },
-];
+interface ServiceStatus { name: string; status: string; latencyMs: number | null }
+
 
 const Architecture: React.FC = () => {
   const [activeFlow, setActiveFlow] = useState(0);
   const [showVideo, setShowVideo] = useState(false);
+  const [services, setServices] = useState<ServiceStatus[] | null>(null);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch(`${getApiUrl()}/api/status`);
+        if (!res.ok) throw new Error(String(res.status));
+        const json = await res.json();
+        if (cancelled) return;
+        setServices(json.services);
+        setCheckedAt(json.checkedAt);
+        setStatusError(false);
+      } catch {
+        if (!cancelled) setStatusError(true);
+      }
+    };
+    load();
+    const t = setInterval(load, 60000);
+    return () => { cancelled = true; clearInterval(t); };
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -144,7 +162,7 @@ const Architecture: React.FC = () => {
   ${agents.map(a => `<div class="agent"><strong>${a.name}</strong><br/>${a.description}<br/>Data: ${a.dataSource}</div>`).join('')}
   <h2>Technical Highlights</h2>
   <ul>
-    <li>Parallel Processing: ~2.5s average response time</li>
+    <li>Parallel Processing: worker agents run concurrently</li>
     <li>Intelligent Routing: NLP-based agent selection</li>
     <li>Context Synthesis: RAG-powered result merging</li>
     <li>Multi-Format Export: PDF, Excel, Dashboard</li>
@@ -201,28 +219,29 @@ const Architecture: React.FC = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              Watch Demo
+              Watch Walkthrough
             </button>
           </div>
         </div>
 
-        {/* Live API Status Indicators */}
+        {/* Service status: measured by the server on each check */}
         <div className="bg-slate-800/50 backdrop-blur-sm rounded-xl p-4 mb-8 border border-slate-700 print:hidden">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-white font-semibold flex items-center gap-2">
-              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-              Live API Status
-            </h3>
-            <span className="text-xs text-slate-400">Updated: Just now</span>
+            <h3 className="text-white font-semibold">Service Status</h3>
+            <span className="text-xs text-slate-400">
+              {checkedAt ? `Checked at ${new Date(checkedAt).toLocaleTimeString()}` : statusError ? 'Status check failed' : 'Checking...'}
+            </span>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-            {apiStatuses.map((api) => (
-              <div key={api.name} className="bg-slate-900/50 rounded-lg p-3 border border-slate-600">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {(services || []).map((svc) => (
+              <div key={svc.name} className="bg-slate-900/50 rounded-lg p-3 border border-slate-600">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className={`w-2 h-2 rounded-full ${api.status === 'operational' ? 'bg-green-500' : 'bg-yellow-500'} animate-pulse`}></span>
-                  <span className="text-xs text-slate-300 truncate">{api.name}</span>
+                  <span className={`w-2 h-2 rounded-full ${svc.status === 'operational' ? 'bg-green-500' : svc.status === 'not configured' ? 'bg-slate-500' : 'bg-yellow-500'}`}></span>
+                  <span className="text-xs text-slate-300 truncate">{svc.name}</span>
                 </div>
-                <div className="text-xs text-cyan-400">{api.latency}</div>
+                <div className="text-xs text-cyan-400">
+                  {svc.latencyMs !== null ? `${svc.latencyMs} ms` : svc.status}
+                </div>
               </div>
             ))}
           </div>
@@ -306,7 +325,7 @@ const Architecture: React.FC = () => {
                     <div className={`bg-slate-900/60 rounded-xl p-4 border transition-all duration-500 ml-8 ${activeFlow === 2 ? 'border-cyan-500 ring-1 ring-cyan-400' : 'border-slate-600'}`}>
                       <div className="flex items-center justify-between mb-4">
                         <h4 className="text-white font-semibold text-sm">7 Worker Agents (Parallel Execution)</h4>
-                        <span className={`text-xs px-2 py-1 rounded transition-all ${activeFlow === 2 ? 'bg-cyan-500 text-white animate-pulse' : 'text-cyan-400 bg-cyan-900/50'}`}>~2.5s avg response</span>
+                        
                       </div>
 
                       <div className="grid grid-cols-4 gap-3">
@@ -462,7 +481,7 @@ const Architecture: React.FC = () => {
             <div className="bg-white/5 rounded-xl p-5 border border-white/10 backdrop-blur-sm">
               <div className="text-3xl mb-3">⚡</div>
               <h3 className="font-bold text-white mb-2">Parallel Processing</h3>
-              <p className="text-sm text-slate-300">All 7 agents execute concurrently, reducing response time from minutes to ~2.5 seconds.</p>
+              <p className="text-sm text-slate-300">All 7 agents execute concurrently, so a query waits for the slowest agent rather than the sum of all of them.</p>
             </div>
             <div className="bg-white/5 rounded-xl p-5 border border-white/10 backdrop-blur-sm">
               <div className="text-3xl mb-3">🧭</div>
@@ -491,26 +510,22 @@ const Architecture: React.FC = () => {
                   <th className="p-3 text-left text-slate-400">Agent</th>
                   <th className="p-3 text-center text-slate-400">Input From</th>
                   <th className="p-3 text-center text-slate-400">Output To</th>
-                  <th className="p-3 text-center text-slate-400">Avg Time</th>
-                  <th className="p-3 text-center text-slate-400">API Calls</th>
                 </tr>
               </thead>
               <tbody>
                 {[
-                  { agent: 'IQVIA', input: 'Master', output: 'Synthesis', time: '1.2s', calls: '3-5' },
-                  { agent: 'EXIM', input: 'Master', output: 'Synthesis', time: '0.8s', calls: '2-3' },
-                  { agent: 'Patent', input: 'Master', output: 'Synthesis', time: '1.5s', calls: '4-6' },
-                  { agent: 'Clinical', input: 'Master', output: 'Synthesis', time: '1.8s', calls: '5-8' },
-                  { agent: 'Internal', input: 'Master + User Docs', output: 'Synthesis', time: '2.0s', calls: '1-2' },
-                  { agent: 'Web', input: 'Master', output: 'Synthesis', time: '2.5s', calls: '8-12' },
-                  { agent: 'Report', input: 'Synthesis', output: 'User', time: '1.0s', calls: '0' },
+                  { agent: 'IQVIA', input: 'Master', output: 'Synthesis' },
+                  { agent: 'EXIM', input: 'Master', output: 'Synthesis' },
+                  { agent: 'Patent', input: 'Master', output: 'Synthesis' },
+                  { agent: 'Clinical', input: 'Master', output: 'Synthesis' },
+                  { agent: 'Internal', input: 'Master + User Docs', output: 'Synthesis' },
+                  { agent: 'Web', input: 'Master', output: 'Synthesis' },
+                  { agent: 'Report', input: 'Synthesis', output: 'User' },
                 ].map((row, idx) => (
                   <tr key={idx} className="border-b border-slate-700/50 hover:bg-slate-700/30">
                     <td className="p-3 font-semibold text-white">{row.agent}</td>
                     <td className="p-3 text-center text-slate-300">{row.input}</td>
                     <td className="p-3 text-center text-slate-300">{row.output}</td>
-                    <td className="p-3 text-center text-cyan-400">{row.time}</td>
-                    <td className="p-3 text-center text-slate-300">{row.calls}</td>
                   </tr>
                 ))}
               </tbody>
@@ -531,8 +546,6 @@ const Architecture: React.FC = () => {
                   <th className="p-3 text-center text-slate-400">Pharma-Specific</th>
                   <th className="p-3 text-center text-slate-400">Custom Reports</th>
                   <th className="p-3 text-center text-slate-400">Voice Query</th>
-                  <th className="p-3 text-center text-slate-400">Pricing</th>
-                  <th className="p-3 text-center text-slate-400">Score</th>
                 </tr>
               </thead>
               <tbody>
@@ -547,24 +560,12 @@ const Architecture: React.FC = () => {
                     <td className="p-3 text-center">{comp.pharmaSpecific ? '✅' : '❌'}</td>
                     <td className="p-3 text-center">{comp.customReports ? '✅' : '❌'}</td>
                     <td className="p-3 text-center">{comp.voiceQuery ? '✅' : '❌'}</td>
-                    <td className="p-3 text-center text-slate-300">{comp.pricing}</td>
-                    <td className="p-3 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        <div className="w-16 h-2 bg-slate-700 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${idx === 0 ? 'bg-gradient-to-r from-cyan-500 to-emerald-500' : 'bg-slate-500'}`}
-                            style={{ width: `${comp.score}%` }}
-                          ></div>
-                        </div>
-                        <span className={`text-xs ${idx === 0 ? 'text-cyan-400 font-bold' : 'text-slate-400'}`}>{comp.score}</span>
-                      </div>
-                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="text-center text-slate-500 text-xs mt-4">*Comparison based on publicly available features. Scores are illustrative.</p>
+          
         </div>
       </div>
 
