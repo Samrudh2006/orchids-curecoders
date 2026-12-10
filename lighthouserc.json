@@ -9,7 +9,7 @@
         "http://localhost:4173/samples",
         "http://localhost:4173/queries"
       ],
-      "numberOfRuns": 1,
+      "numberOfRuns": 3,
       "settings": {
         "chromeFlags": "--headless --no-sandbox --disable-dev-shm-usage"
       }

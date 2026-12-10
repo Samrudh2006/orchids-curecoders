@@ -226,7 +226,7 @@ See [SECURITY.md](./SECURITY.md) for responsible-disclosure details.
 
 `npm run lighthouse` builds nothing by itself; run `npx vite build` first, then it
 starts a preview server, audits `/`, `/architecture`, `/samples` and `/queries`,
-and fails the run if a budget is broken:
+runs each page three times and asserts against the median, so a single noisy run cannot fail the build, and fails the run if a budget is broken:
 
 | Budget | Threshold |
 |---|---|
