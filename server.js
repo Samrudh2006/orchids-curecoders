@@ -23,6 +23,7 @@ import { generateEmbedding } from "./services/embeddingService.js";
 import prisma from "./services/prismaClient.js";
 import { canDownloadReport, isGuestOwner } from "./services/exportAccess.js";
 import { buildFallbackSummary } from "./services/synthesisFallback.js";
+import { normaliseEmail, emailProblem, passwordProblem } from "./services/authInput.js";
 
 // Shared Multi-LLM provider service (Phase 3).
 import AIService from "./services/ai/aiService.js";
@@ -522,15 +523,25 @@ const authenticateToken = async (req, res, next) => {
 };
 
 // User Registration
+// One shape for every email that reaches the database. Without this, registering
+// as Alice@Example.com and logging in as alice@example.com are different
+// accounts, and the second one cannot get in.
+function findUserByEmail(email) {
+  return prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+    include: { workspaces: true },
+  });
+}
+
 app.post("/api/auth/register", async (req, res) => {
   try {
     if (!JWT_READY) return res.status(503).json(JWT_NOT_CONFIGURED);
-    const { email, password } = req.body;
-    if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required" });
-    }
+    const email = normaliseEmail(req.body && req.body.email);
+    const password = typeof (req.body && req.body.password) === "string" ? req.body.password : "";
+    const problem = emailProblem(email) || passwordProblem(password);
+    if (problem) return res.status(400).json({ error: problem });
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingUser = await findUserByEmail(email);
     if (existingUser) {
       return res
         .status(400)
@@ -571,15 +582,13 @@ app.post("/api/auth/register", async (req, res) => {
 app.post("/api/auth/login", async (req, res) => {
   try {
     if (!JWT_READY) return res.status(503).json(JWT_NOT_CONFIGURED);
-    const { email, password } = req.body;
+    const email = normaliseEmail(req.body && req.body.email);
+    const password = typeof (req.body && req.body.password) === "string" ? req.body.password : "";
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required" });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-      include: { workspaces: true },
-    });
+    const user = await findUserByEmail(email);
     if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
