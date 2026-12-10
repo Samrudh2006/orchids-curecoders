@@ -30,6 +30,31 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
   return (
     <div className="relative overflow-hidden min-h-[85vh] flex items-center bg-[#F8FAFC] dark:bg-[#0f1a24]">
 
+      {/* Original texture: blueprint grid plus a hand-drawn molecule outline. CSS/SVG only, no external images. */}
+      <div
+        className="absolute inset-0 z-0 pointer-events-none opacity-60 dark:opacity-30"
+        aria-hidden="true"
+        style={{
+          backgroundImage:
+            'repeating-linear-gradient(0deg, rgba(14,116,144,0.10) 0 1px, transparent 1px 48px), repeating-linear-gradient(90deg, rgba(14,116,144,0.10) 0 1px, transparent 1px 48px)',
+        }}
+      />
+      <svg className="absolute right-[-60px] top-10 z-0 w-[520px] h-[520px] pointer-events-none text-[#0e7490] opacity-[0.16] dark:opacity-[0.22] hidden md:block" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+        <polygon points="100,20 160,55 160,125 100,160 40,125 40,55" />
+        <polygon points="160,55 200,78 200,140 160,125" />
+        <polygon points="40,125 40,55 0,78 0,140 " />
+        <line x1="100" y1="160" x2="100" y2="195" />
+        <line x1="100" y1="20" x2="100" y2="0" />
+        <circle cx="100" cy="20" r="4" fill="currentColor" />
+        <circle cx="160" cy="55" r="4" fill="currentColor" />
+        <circle cx="160" cy="125" r="4" fill="currentColor" />
+        <circle cx="100" cy="160" r="4" fill="currentColor" />
+        <circle cx="40" cy="125" r="4" fill="currentColor" />
+        <circle cx="40" cy="55" r="4" fill="currentColor" />
+        <circle cx="200" cy="78" r="3" fill="currentColor" />
+        <circle cx="100" cy="195" r="3" fill="currentColor" />
+      </svg>
+
       <div className="relative z-20 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
         <div className="max-w-4xl mx-auto text-left sm:text-center animate-fade-in">
 
