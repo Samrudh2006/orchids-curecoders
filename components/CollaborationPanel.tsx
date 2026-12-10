@@ -9,16 +9,20 @@ interface TeamMember {
   name: string;
   email: string;
   avatar: string;
-  status: 'online' | 'offline' | 'busy';
-  lastSeen?: string;
+  role: string;
+  joinedAt: string;
 }
 
 interface SharedQuery {
   id: string;
   query: string;
   sharedBy: string;
+  isOwner: boolean;
+  permission: string;
+  sharedWith: string[];
   timestamp: string;
   comments: number;
+  canComment: boolean;
 }
 
 interface CollaborationPanelProps {
@@ -29,7 +33,6 @@ interface CollaborationPanelProps {
 export default function CollaborationPanel({ isOpen, onClose }: CollaborationPanelProps) {
   const { user } = useAppContext();
   const [activeTab, setActiveTab] = useState<'team' | 'shared' | 'chat'>('team');
-  const [shareEmail, setShareEmail] = useState('');
   const [chatMessage, setChatMessage] = useState('');
   const [sharedQueries, setSharedQueries] = useState<SharedQuery[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
@@ -62,12 +65,6 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
       .then(data => setChatMessages(Array.isArray(data) ? data : []))
       .catch(err => console.error('Error fetching chat:', err));
   }, [isOpen, user]);
-
-  const handleShare = () => {
-    if (!shareEmail) return;
-    alert('Email invitations are not set up yet. Ask your teammate to register; they will then appear in the team list.');
-    setShareEmail('');
-  };
 
   const handleSendChat = () => {
     if (!chatMessage.trim()) return;
@@ -144,60 +141,31 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
             <div className="flex-1 overflow-auto p-6">
               {activeTab === 'team' && (
                 <div className="space-y-6">
-                  <div>
-                    <h3 className="font-semibold text-slate-700 dark:text-slate-200 mb-3">Invite Team Members</h3>
-                    <div className="flex gap-2">
-                      <input
-                        type="email"
-                        value={shareEmail}
-                        onChange={(e) => setShareEmail(e.target.value)}
-                        placeholder="Enter email address"
-                        className="flex-1 px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                      />
-                      <button
-                        onClick={handleShare}
-                        className="px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white font-medium rounded-lg transition-colors"
-                      >
-                        Invite
-                      </button>
-                    </div>
+                  <div className="rounded-lg bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-900/40 p-4">
+                    <h3 className="font-semibold text-slate-700 dark:text-slate-200 mb-1">Sharing a result</h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-300">
+                      Open a finished result and press Share to Team. Enter your teammate's email and pick Viewer,
+                      Commenter or Editor. They need a free CureCoders account with that email to see it.
+                    </p>
                   </div>
 
                   <div>
-                    <h3 className="font-semibold text-slate-700 dark:text-slate-200 mb-3">Team Members ({teamMembersList.length})</h3>
+                    <h3 className="font-semibold text-slate-700 dark:text-slate-200 mb-3">Registered users ({teamMembersList.length})</h3>
                     <div className="space-y-2">
                       {teamMembersList.map(member => (
                         <div key={member.id} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
                           <div className="flex items-center gap-3">
-                            <div className="relative">
-                              <div className="w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center text-white font-medium">
-                                {member.avatar}
-                              </div>
-                              <div className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-800 ${
-                                member.status === 'online' ? 'bg-green-500' :
-                                member.status === 'busy' ? 'bg-orange-500' : 'bg-slate-400'
-                              }`}></div>
+                            <div className="w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center text-white font-medium">
+                              {member.avatar}
                             </div>
                             <div>
                               <p className="font-medium text-slate-800 dark:text-white">{member.name}</p>
                               <p className="text-xs text-slate-500">{member.email}</p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            {member.status === 'offline' && member.lastSeen && (
-                              <span className="text-xs text-slate-400 flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                {member.lastSeen}
-                              </span>
-                            )}
-                            <span className={`text-xs px-2 py-1 rounded-full ${
-                              member.status === 'online' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
-                              member.status === 'busy' ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' :
-                              'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400'
-                            }`}>
-                              {member.status}
-                            </span>
-                          </div>
+                          <span className="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                            {member.role}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -210,17 +178,20 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
                   {sharedQueries.length === 0 ? (
                     <div className="text-center py-12">
                       <Share2 className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
-                      <p className="text-slate-500 dark:text-slate-400">No shared queries yet</p>
-                      <p className="text-sm text-slate-400 dark:text-slate-500 mt-1">Run queries and share them with your team</p>
+                      <p className="text-slate-500 dark:text-slate-400">Nothing shared yet</p>
+                      <p className="text-sm text-slate-400 dark:text-slate-500 mt-1">Run a query, then press Share to Team on the result</p>
                     </div>
                   ) : (
                     sharedQueries.map(query => (
                       <div key={query.id} className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
                         <p className="font-medium text-slate-800 dark:text-white">{query.query}</p>
-                        <div className="flex items-center gap-4 mt-2 text-xs text-slate-500">
+                        <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-slate-500">
                           <span className="flex items-center gap-1">
                             <User className="w-3 h-3" />
-                            {query.sharedBy}
+                            {query.isOwner ? 'Shared by you' : `Shared by ${query.sharedBy}`}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                            {query.isOwner ? 'Owner' : query.permission}
                           </span>
                           <span className="flex items-center gap-1">
                             <Clock className="w-3 h-3" />
@@ -244,21 +215,21 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
                       <p className="text-center text-slate-400 py-8 text-sm">No messages yet. Send a message to start collaboration!</p>
                     ) : (
                       chatMessages.map(msg => (
-                        <div key={msg.id} className={`flex gap-3 ${msg.userEmail === 'guest@curecoders.com' ? 'justify-end' : ''}`}>
+                        <div key={msg.id} className={`flex gap-3 ${msg.userEmail === user?.email ? 'justify-end' : ''}`}>
                           <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 ${
-                            msg.userEmail === 'guest@curecoders.com' ? 'bg-cyan-500 order-last' : 'bg-indigo-500'
+                            msg.userEmail === user?.email ? 'bg-cyan-500 order-last' : 'bg-indigo-500'
                           }`}>
                             {msg.userName ? msg.userName.slice(0, 2).toUpperCase() : 'AN'}
                           </div>
                           <div className={`rounded-lg px-4 py-2 max-w-[80%] ${
-                            msg.userEmail === 'guest@curecoders.com' ? 'bg-indigo-500 text-white' : 'bg-slate-100 dark:bg-slate-800'
+                            msg.userEmail === user?.email ? 'bg-indigo-500 text-white' : 'bg-slate-100 dark:bg-slate-800'
                           }`}>
                             <p className={`text-[10px] font-bold mb-0.5 ${
-                              msg.userEmail === 'guest@curecoders.com' ? 'text-indigo-200' : 'text-slate-500'
+                              msg.userEmail === user?.email ? 'text-indigo-200' : 'text-slate-500'
                             }`}>{msg.userName}</p>
                             <p className="text-sm">{msg.content}</p>
                             <p className={`text-[9px] mt-1 ${
-                              msg.userEmail === 'guest@curecoders.com' ? 'text-indigo-300' : 'text-slate-400'
+                              msg.userEmail === user?.email ? 'text-indigo-300' : 'text-slate-400'
                             }`}>
                               {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </p>

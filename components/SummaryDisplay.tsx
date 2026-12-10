@@ -34,6 +34,11 @@ const SummaryDisplay: React.FC<SummaryDisplayProps> = ({ summary, onDownloadPdf,
     const [isBookmarked, setIsBookmarked] = useState(false);
     const [isSharing, setIsSharing] = useState(false);
     const [isShared, setIsShared] = useState(false);
+    const [showShareDialog, setShowShareDialog] = useState(false);
+    const [shareEmail, setShareEmail] = useState('');
+    const [sharePermission, setSharePermission] = useState<'Viewer' | 'Commenter' | 'Editor'>('Viewer');
+    const [shareError, setShareError] = useState<string | null>(null);
+    const [shareResult, setShareResult] = useState<string | null>(null);
 
     const isLoading = isDownloadingPdf || isExportingExcel || isExportingPpt;
 
@@ -72,30 +77,39 @@ const SummaryDisplay: React.FC<SummaryDisplayProps> = ({ summary, onDownloadPdf,
     };
 
     const handleShare = async () => {
-        if (!queryId) return;
+        if (!currentRunPrompt) return;
+        setShareError(null);
+        setShareResult(null);
         setIsSharing(true);
         try {
             const agentResults = agents.map(a => ({ name: a.name, result: a.data || a.error }));
 
             const response = await fetch(`${getApiUrl()}/api/collaboration/share`, {
                 method: 'POST',
-                headers: { 
+                headers: {
                     'Content-Type': 'application/json',
                     ...getAuthHeaders()
                 },
-                body: JSON.stringify({ 
-                    ownerId: user?.id || 'temp-id', 
-                    sharedWith: [],
-                    permission: 'Viewer',
+                body: JSON.stringify({
+                    sharedWith: shareEmail,
+                    permission: sharePermission,
                     query: currentRunPrompt,
                     result: { synthesis: contextSummary, agentResults }
                 })
             });
-            if (response.ok) {
-                setIsShared(true);
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.error || `Sharing failed (${response.status})`);
             }
+            setIsShared(true);
+            setShareResult(
+                data.sharedWith && data.sharedWith.length
+                    ? `Shared with ${data.sharedWith.join(', ')} as ${data.permission}.`
+                    : 'Shared with your team.'
+            );
+            setShareEmail('');
         } catch (err) {
-            console.error("Error sharing:", err);
+            setShareError(err instanceof Error ? err.message : 'Sharing failed');
         } finally {
             setIsSharing(false);
         }
@@ -130,7 +144,7 @@ const SummaryDisplay: React.FC<SummaryDisplayProps> = ({ summary, onDownloadPdf,
                 .then(res => res.json())
                 .then(shared => {
                     if (Array.isArray(shared)) {
-                        setIsShared(shared.some(s => s.queryId === queryId));
+                        setIsShared(shared.some(s => s.query === currentRunPrompt));
                     }
                 })
                 .catch(err => console.error("Error checking shared status:", err));
@@ -141,8 +155,61 @@ const SummaryDisplay: React.FC<SummaryDisplayProps> = ({ summary, onDownloadPdf,
     }, [queryId, user]);
 
 
+    const shareDialog = showShareDialog ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6">
+                <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-1">Share this result</h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                    Enter the email your teammate registered with. They see this result in Team, Shared Queries.
+                </p>
+                <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" htmlFor="share-email">
+                    Teammate email
+                </label>
+                <input
+                    id="share-email"
+                    type="email"
+                    value={shareEmail}
+                    onChange={(e) => setShareEmail(e.target.value)}
+                    placeholder="teammate@example.com"
+                    className="w-full px-3 py-2 mb-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+                />
+                <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" htmlFor="share-permission">
+                    What they can do
+                </label>
+                <select
+                    id="share-permission"
+                    value={sharePermission}
+                    onChange={(e) => setSharePermission(e.target.value as 'Viewer' | 'Commenter' | 'Editor')}
+                    className="w-full px-3 py-2 mb-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white"
+                >
+                    <option value="Viewer">Viewer - can read it</option>
+                    <option value="Commenter">Commenter - can read and comment</option>
+                    <option value="Editor">Editor - can read, comment and change it</option>
+                </select>
+                {shareError && <p className="text-sm text-red-500 mb-3">{shareError}</p>}
+                {shareResult && <p className="text-sm text-emerald-600 dark:text-emerald-400 mb-3">{shareResult}</p>}
+                <div className="flex justify-end gap-2">
+                    <button
+                        onClick={() => setShowShareDialog(false)}
+                        className="px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                    >
+                        Close
+                    </button>
+                    <button
+                        onClick={handleShare}
+                        disabled={isSharing || !shareEmail.trim()}
+                        className="px-4 py-2 text-sm font-semibold text-white bg-cyan-600 rounded-lg hover:bg-cyan-500 disabled:opacity-50 transition-colors"
+                    >
+                        {isSharing ? 'Sharing...' : 'Share'}
+                    </button>
+                </div>
+            </div>
+        </div>
+    ) : null;
+
     return (
         <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-md border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg">
+            {shareDialog}
             <div className="p-4 flex justify-between items-center border-b border-slate-200 dark:border-slate-700">
                 <h3 className="font-display text-xl font-bold">Synthesis & AI Recommendations</h3>
                 <div className="flex items-center gap-2">
@@ -166,12 +233,15 @@ const SummaryDisplay: React.FC<SummaryDisplayProps> = ({ summary, onDownloadPdf,
                                         </button>
                                     )}
                                     {isShared ? (
-                                        <button className="flex items-center space-x-1.5 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2 py-1 rounded">
-                                            <span className="text-sm font-medium">Link Generated</span>
+                                        <button
+                                            onClick={() => { setShareResult(null); setShareError(null); setShowShareDialog(true); }}
+                                            className="flex items-center space-x-1.5 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2 py-1 rounded"
+                                        >
+                                            <span className="text-sm font-medium">Shared - change who sees it</span>
                                         </button>
                                     ) : (
                                         <button 
-                                            onClick={handleShare}
+                                            onClick={() => { setShareError(null); setShareResult(null); setShowShareDialog(true); }}
                                             disabled={isSharing}
                                             className="flex items-center space-x-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors disabled:opacity-50"
                                         >

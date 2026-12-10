@@ -10,7 +10,7 @@ import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 const pptxgen = require("pptxgenjs");
 
-import collaborationRouter from "./routes/collaboration.js";
+import collaborationRouter, { accessFor, canComment } from "./routes/collaboration.js";
 import uploadRouter from "./routes/upload.js";
 import historyRouter from "./routes/history.js";
 import createChatRouter from "./routes/chat.js";
@@ -1946,98 +1946,30 @@ app.put("/api/bookmarks/:id/tags", requireDb, authenticateToken, async (req, res
 // 👥 TEAM COLLABORATION API ENDPOINTS
 // ==========================================
 
-// Get all shared queries
-app.get("/api/collaboration/shared", authenticateToken, async (req, res) => {
-  try {
-    const shared = await prisma.sharedQuery.findMany({
-      include: {
-        query: true,
-        comments: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
+// Note: GET /api/collaboration/shared and POST /api/collaboration/share are
+// served by routes/collaboration.js, which is mounted earlier on the same path.
+// The copies that used to live here referenced a sharedQuery model that does not
+// exist in prisma/schema.prisma, so they could only ever answer 500.
 
-    const users = await prisma.user.findMany();
-    const userMap = new Map(users.map((u) => [u.id, u.email]));
-
-    const formatted = shared.map((s) => ({
-      id: s.id,
-      queryId: s.queryId,
-      query: s.query.prompt,
-      sharedBy: userMap.get(s.sharedById) || "Unknown Analyst",
-      timestamp: s.createdAt.toLocaleString(),
-      comments: s.comments.length,
-    }));
-
-    res.json(formatted);
-  } catch (error) {
-    console.error("Fetch Shared Queries Error:", error);
-    res.status(500).json({ error: "Failed to fetch shared queries" });
-  }
-});
-
-// Share a query with the team
-app.post("/api/collaboration/share", authenticateToken, async (req, res) => {
-  try {
-    const { queryId } = req.body;
-    if (!queryId) return res.status(400).json({ error: "queryId is required" });
-
-    const query = await prisma.searchQuery.findUnique({
-      where: { id: queryId },
-    });
-    if (!query) return res.status(404).json({ error: "Query not found" });
-
-    const existing = await prisma.sharedQuery.findFirst({ where: { queryId } });
-    if (existing) {
-      const users = await prisma.user.findMany();
-      const userMap = new Map(users.map((u) => [u.id, u.email]));
-      const commentsCount = await prisma.comment.count({
-        where: { sharedQueryId: existing.id },
-      });
-
-      return res.json({
-        id: existing.id,
-        queryId: existing.queryId,
-        query: query.prompt,
-        sharedBy: userMap.get(existing.sharedById) || "Unknown Analyst",
-        timestamp: existing.createdAt.toLocaleString(),
-        comments: commentsCount,
-      });
-    }
-
-    const shared = await prisma.sharedQuery.create({
-      data: {
-        queryId,
-        sharedById: req.user.id,
-      },
-      include: {
-        query: true,
-      },
-    });
-
-    res.status(201).json({
-      id: shared.id,
-      queryId: shared.queryId,
-      query: shared.query.prompt,
-      sharedBy: req.user.email,
-      timestamp: shared.createdAt.toLocaleString(),
-      comments: 0,
-    });
-  } catch (error) {
-    console.error("Share Query Error:", error);
-    res.status(500).json({ error: "Failed to share query" });
-  }
-});
-
-// Get comments for shared query
+// Comments for a shared result. The id is the shared workspace id.
 app.get(
   "/api/collaboration/comments/:sharedQueryId",
   authenticateToken,
   async (req, res) => {
     try {
       const { sharedQueryId } = req.params;
+      const workspace = await prisma.sharedWorkspace.findUnique({
+        where: { id: sharedQueryId },
+      });
+      if (!workspace) {
+        return res.status(404).json({ error: "That shared result no longer exists." });
+      }
+      const access = accessFor(workspace, req.user.id, req.user.email);
+      if (!access) {
+        return res.status(403).json({ error: "You do not have access to this result." });
+      }
       const comments = await prisma.comment.findMany({
-        where: { sharedQueryId },
+        where: { sharedWorkspaceId: sharedQueryId },
         orderBy: { createdAt: "asc" },
       });
       res.json(comments);
@@ -2048,19 +1980,37 @@ app.get(
   },
 );
 
-// Add a comment to a shared query
+// Add a comment to a shared result. The id is the shared workspace id.
 app.post("/api/collaboration/comments", authenticateToken, async (req, res) => {
   try {
-    const { sharedQueryId, content } = req.body;
+    const sharedQueryId = req.body.sharedQueryId || req.body.sharedWorkspaceId;
+    const content = String(req.body.content || "").trim();
     if (!sharedQueryId || !content) {
+      return res.status(400).json({ error: "A shared result and a comment are required." });
+    }
+    if (content.length > 2000) {
+      return res.status(400).json({ error: "Comments are limited to 2000 characters." });
+    }
+
+    const workspace = await prisma.sharedWorkspace.findUnique({
+      where: { id: sharedQueryId },
+    });
+    if (!workspace) {
+      return res.status(404).json({ error: "That shared result no longer exists." });
+    }
+    const access = accessFor(workspace, req.user.id, req.user.email);
+    if (!access) {
+      return res.status(403).json({ error: "You do not have access to this result." });
+    }
+    if (!canComment(access)) {
       return res
-        .status(400)
-        .json({ error: "sharedQueryId and content are required" });
+        .status(403)
+        .json({ error: "You have view-only access to this result, so you cannot comment." });
     }
 
     const comment = await prisma.comment.create({
       data: {
-        sharedQueryId,
+        sharedWorkspaceId: sharedQueryId,
         userId: req.user.id,
         userEmail: req.user.email,
         content,
@@ -2090,8 +2040,11 @@ app.get("/api/collaboration/chat", authenticateToken, async (req, res) => {
 // Send team chat message
 app.post("/api/collaboration/chat", authenticateToken, async (req, res) => {
   try {
-    const { content } = req.body;
-    if (!content) return res.status(400).json({ error: "content is required" });
+    const content = String(req.body.content || "").trim();
+    if (!content) return res.status(400).json({ error: "A message is required." });
+    if (content.length > 2000) {
+      return res.status(400).json({ error: "Messages are limited to 2000 characters." });
+    }
 
     const namePart = req.user.email.split("@")[0];
     const userName = namePart.charAt(0).toUpperCase() + namePart.slice(1);
@@ -2134,8 +2087,8 @@ app.get("/api/collaboration/members", authenticateToken, async (req, res) => {
         name,
         email: u.email.replace(/^(.{2}).*(@.*)$/, "$1***$2"),
         avatar: initials,
-        status: "online",
         role: u.role,
+        joinedAt: u.createdAt,
       };
     });
 
