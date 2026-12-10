@@ -297,16 +297,45 @@ app.use(
 );
 
 // Health / status endpoint for the multi-provider AI service.
+// Every health check is a real request to a real provider, and the free tiers
+// this runs on are small. One check per ten minutes serves every caller, and a
+// burst of requests shares the check that is already running.
+const PROVIDER_TTL_MS = 10 * 60 * 1000;
+let providerCache = { at: 0, body: null };
+let providerCheckInFlight = null;
+
+async function providerStatusBody() {
+  if (providerCache.body && Date.now() - providerCache.at < PROVIDER_TTL_MS) {
+    return { ...providerCache.body, cached: true };
+  }
+  if (!providerCheckInFlight) {
+    providerCheckInFlight = (async () => {
+      const status = ai.status();
+      const health = await ai.healthCheckAll();
+      providerCache = {
+        at: Date.now(),
+        body: {
+          checkedAt: new Date().toISOString(),
+          defaultProvider: ai.providerName(),
+          fallbackOrder: ai.manager.fallbackOrder,
+          providers: status,
+          health,
+        },
+      };
+      return providerCache.body;
+    })().finally(() => {
+      providerCheckInFlight = null;
+    });
+  }
+  const body = await providerCheckInFlight;
+  return { ...body, cached: false };
+}
+
 app.get("/api/ai/providers", async (req, res) => {
   try {
-    const status = ai.status();
-    const health = await ai.healthCheckAll();
-    res.json({
-      defaultProvider: ai.providerName(),
-      fallbackOrder: ai.manager.fallbackOrder,
-      providers: status,
-      health,
-    });
+    const body = await providerStatusBody();
+    res.set("Cache-Control", "public, max-age=300");
+    res.json(body);
   } catch (error) {
     console.error("AI provider status error:", error);
     res.status(500).json({ error: error.message || "Failed to get AI status" });
