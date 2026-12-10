@@ -2058,8 +2058,24 @@ app.post("/api/bookmarks", requireDb, authenticateToken, async (req, res) => {
 
     const query = await prisma.searchQuery.findUnique({
       where: { id: queryId },
+      include: { workspace: { include: { user: true } }, results: true },
     });
     if (!query) return res.status(404).json({ error: "Query not found" });
+
+    // A bookmark list returns the saved query and its results, so being able to
+    // bookmark an id was the same as being able to read it. Only the query's own
+    // account (or a guest-workspace query, which is shared by design) may do this.
+    const access = await reportAccess(req, query);
+    if (!access.ok) {
+      return res
+        .status(access.status)
+        .json({
+          error:
+            access.status === 401
+              ? "Sign in to bookmark this report."
+              : "This report belongs to another account.",
+        });
+    }
 
     const existing = await prisma.bookmark.findFirst({
       where: { userId: req.user.id, queryId },
@@ -2075,10 +2091,16 @@ app.post("/api/bookmarks", requireDb, authenticateToken, async (req, res) => {
     }
 
     const tagsString = JSON.stringify(tags || []);
+    // title, summary and agentResults are required columns with no defaults, so a
+    // new bookmark has to carry them; without this the create failed and the
+    // Bookmark button returned 500 for every report that was not already saved.
     const bookmark = await prisma.bookmark.create({
       data: {
         userId: req.user.id,
         queryId,
+        title: (query.prompt || "Untitled Research").slice(0, 120),
+        summary: query.synthesis || "",
+        agentResults: JSON.stringify(query.results || []),
         tags: tagsString,
       },
     });
