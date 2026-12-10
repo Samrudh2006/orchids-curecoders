@@ -13,7 +13,7 @@ const navItems = [
   { path: '/apis', label: 'Data Source APIs', icon: '🔌' },
   { path: '/queries', label: 'Strategic Queries', icon: '🔍' },
   { path: '/journey', label: 'Product Journey', icon: '🚀' },
-  { path: '/reports', label: 'Reports Demo', icon: '📄' },
+  { path: '/reports', label: 'Reports', icon: '📄' },
 ];
 
 interface HeaderProps {

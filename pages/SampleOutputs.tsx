@@ -89,7 +89,7 @@ const SampleOutputs: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const tabs = [
-    { id: 'upload', label: 'File Upload Demo', icon: '📤' },
+    { id: 'upload', label: 'File Upload', icon: '📤' },
     { id: 'market', label: 'Market Data', icon: '📊' },
     { id: 'patents', label: 'Patents', icon: '📄' },
     { id: 'trials', label: 'Clinical Trials', icon: '🔬' },
@@ -237,7 +237,7 @@ const SampleOutputs: React.FC = () => {
             {activeTab === 'upload' && (
               <div className="space-y-6">
                 <div className="bg-gradient-to-r from-violet-600 to-purple-700 rounded-xl p-6 text-white">
-                  <h3 className="text-xl font-bold mb-2">Internal Docs Agent - File Upload Demo</h3>
+                  <h3 className="text-xl font-bold mb-2">Internal Docs Agent - File Upload</h3>
                   <p className="opacity-90">Upload any document (PDF, DOCX, TXT) to see AI-powered summarization</p>
                 </div>
 
