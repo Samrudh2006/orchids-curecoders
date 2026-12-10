@@ -89,8 +89,8 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
               {[
                 { to: '/architecture', label: 'Architecture', desc: '7 AI Agents' },
-                { to: '/samples',      label: 'Sample Outputs', desc: 'Live Demos' },
-                { to: '/apis',         label: 'Mock APIs',      desc: 'Data Sources' },
+                { to: '/samples',      label: 'Example Reports', desc: 'Worked Examples' },
+                { to: '/apis',         label: 'Data Source APIs',      desc: 'Data Sources' },
                 { to: '/queries',      label: 'Queries',        desc: '10+ Examples' },
                 { to: '/journey',      label: 'Product Journey', desc: '5-Slide PPT' },
                 { to: '/reports',      label: 'Reports',        desc: 'PDF & Excel' },

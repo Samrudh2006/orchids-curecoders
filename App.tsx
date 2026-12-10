@@ -127,7 +127,7 @@ function AppContent() {
           <Route
             path="/samples"
             element={
-              <LockedFeatureGate featureName="Sample Outputs" isFullPage>
+              <LockedFeatureGate featureName="Example Reports" isFullPage>
                 <SampleOutputs />
               </LockedFeatureGate>
             }

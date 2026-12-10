@@ -131,7 +131,7 @@ const SampleOutputs: React.FC = () => {
 <!DOCTYPE html>
 <html>
 <head>
-  <title>CureCoders Sample Outputs</title>
+  <title>CureCoders Example Reports</title>
   <style>
     body { font-family: Arial, sans-serif; padding: 40px; }
     h1 { color: #4F46E5; }

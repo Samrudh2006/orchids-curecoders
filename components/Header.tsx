@@ -9,8 +9,8 @@ import getApiUrl, { getAuthHeaders } from '../services/apiConfig';
 
 const navItems = [
   { path: '/architecture', label: 'Architecture', icon: '🏗️' },
-  { path: '/samples', label: 'Sample Outputs', icon: '📊' },
-  { path: '/apis', label: 'Mock APIs', icon: '🔌' },
+  { path: '/samples', label: 'Example Reports', icon: '📊' },
+  { path: '/apis', label: 'Data Source APIs', icon: '🔌' },
   { path: '/queries', label: 'Strategic Queries', icon: '🔍' },
   { path: '/journey', label: 'Product Journey', icon: '🚀' },
   { path: '/reports', label: 'Reports Demo', icon: '📄' },
