@@ -2,51 +2,68 @@
  * Export libraries are only needed when the user exports. Loading them at page
  * load cost about two seconds of main-thread work on a mid-range phone, so they
  * are fetched on first use instead and cached for the rest of the session.
+ *
+ * They are imported from the npm packages in package.json and bundled by Vite
+ * into their own lazy chunks, so an export never reaches a third-party CDN. The
+ * browser only ever loads code this site built and serves itself.
  */
 const pending = new Map<string, Promise<void>>();
 
-export const EXPORT_LIBS = {
-  html2canvas: "https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js",
-  jsPDF: "https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js",
-  chart: "https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js",
-  chartDates: "https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js",
-  xlsx: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
-  pptxgen: "https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",
-} as const;
-
-export function loadScript(src: string): Promise<void> {
-  const existing = pending.get(src);
+function once(key: string, load: () => Promise<void>): Promise<void> {
+  const existing = pending.get(key);
   if (existing) return existing;
-  const promise = new Promise<void>((resolve, reject) => {
-    const el = document.createElement("script");
-    el.src = src;
-    el.async = true;
-    el.onload = () => resolve();
-    el.onerror = () => {
-      pending.delete(src);
-      reject(new Error(`Failed to load ${src}`));
-    };
-    document.head.appendChild(el);
+  const promise = load().catch((error) => {
+    // Let a failed load be retried on the next click.
+    pending.delete(key);
+    throw error;
   });
-  pending.set(src, promise);
+  pending.set(key, promise);
   return promise;
 }
 
-/** Chart.js with its date adapter, plus the pharmaceutical defaults the PDF uses. */
+type ChartCtor = typeof import("chart.js/auto").default;
+
+/** The window globals are declared in types/global.d.ts; this module fills them in. */
+const setWindow = (name: string, value: unknown) => {
+  (window as unknown as Record<string, unknown>)[name] = value;
+};
+
+/** Chart.js (auto-registering build) with its date adapter, plus the report's defaults. */
 export async function loadCharts(): Promise<void> {
-  await loadScript(EXPORT_LIBS.chart);
-  await loadScript(EXPORT_LIBS.chartDates);
-  const Chart = (window as any).Chart;
-  if (Chart) {
+  await once("charts", async () => {
+    const [{ default: Chart }] = await Promise.all([
+      import("chart.js/auto"),
+      import("chartjs-adapter-date-fns"),
+    ]);
     Chart.defaults.font.family = "Inter, sans-serif";
     Chart.defaults.color = "#334155";
     Chart.defaults.backgroundColor = "#f8fafc";
-  }
+    setWindow("Chart", Chart as ChartCtor);
+  });
 }
 
 export async function loadPdfLibs(): Promise<void> {
-  await Promise.all([loadScript(EXPORT_LIBS.html2canvas), loadScript(EXPORT_LIBS.jsPDF), loadCharts()]);
+  await Promise.all([
+    once("html2canvas", async () => {
+      const { default: html2canvas } = await import("html2canvas");
+      setWindow("html2canvas", html2canvas);
+    }),
+    once("jspdf", async () => {
+      const { jsPDF } = await import("jspdf");
+      setWindow("jspdf", { jsPDF });
+    }),
+    loadCharts(),
+  ]);
 }
 
-export const loadExcelLib = () => loadScript(EXPORT_LIBS.xlsx);
-export const loadPptxLib = () => loadScript(EXPORT_LIBS.pptxgen);
+export const loadExcelLib = () =>
+  once("xlsx", async () => {
+    const XLSX = await import("xlsx");
+    setWindow("XLSX", XLSX);
+  });
+
+export const loadPptxLib = () =>
+  once("pptxgenjs", async () => {
+    const { default: PptxGenJS } = await import("pptxgenjs");
+    setWindow("PptxGenJS", PptxGenJS);
+  });

@@ -46,7 +46,7 @@ const Footer = () => {
 
           {/* Platform Features */}
           <div>
-            <h3 className="text-lg font-semibold text-white mb-6">Platform Features</h3>
+            <h2 className="text-lg font-semibold text-white mb-6">Platform Features</h2>
             <ul className="space-y-3 text-sm text-slate-400">
               <li className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200">Market Intelligence</li>
               <li className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200">Patent Analysis</li>
@@ -59,7 +59,7 @@ const Footer = () => {
 
           {/* Resources */}
           <div>
-            <h3 className="text-lg font-semibold text-white mb-6">Resources</h3>
+            <h2 className="text-lg font-semibold text-white mb-6">Resources</h2>
             <ul className="space-y-3 text-sm text-slate-400">
               <li 
                 onClick={() => openModal('api-docs')}

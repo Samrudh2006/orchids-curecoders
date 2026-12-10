@@ -108,6 +108,11 @@ model SharedWorkspace {
   result     String    // JSON string of synthesis + agent results
   createdAt  DateTime  @default(now())
   comments   Comment[]
+
+  // /api/collaboration/shared lists newest first, and sharing the same result
+  // again looks the row up by owner and question.
+  @@index([createdAt])
+  @@index([ownerId, query])
 }
 
 model Comment {
@@ -129,6 +134,9 @@ model TeamChatMessage {
   userName  String
   content   String
   createdAt DateTime @default(now())
+
+  // The chat feed reads the newest 50 messages by time.
+  @@index([createdAt])
 }
 
 // Paid-plan waitlist. Additive table; created by hand in Supabase (see commit message).

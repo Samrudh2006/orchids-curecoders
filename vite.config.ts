@@ -35,14 +35,16 @@ export default defineConfig(({ mode }) => {
         rollupOptions: {
           output: {
             manualChunks: (id) => {
-              if (id.includes('node_modules')) {
-                if (id.includes('react')) {
-                  return 'vendor';
-                }
-                if (id.includes('chart')) {
-                  return 'charts';
-                }
+              if (!id.includes('node_modules')) return;
+              // Only the framework goes in the chunk the first paint downloads.
+              // Everything else stays in the chunk that imports it, so libraries
+              // used by one lazy route or one export button are not pulled into
+              // the initial download.
+              if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) {
                 return 'vendor';
+              }
+              if (id.includes('chart.js') || id.includes('chartjs-adapter')) {
+                return 'charts';
               }
             }
           }
