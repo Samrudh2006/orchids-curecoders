@@ -60,7 +60,7 @@ export default function SearchModal({ isOpen, onClose, onSearch }: SearchModalPr
             onChange={(e) => setQuery(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSearch(query)}
             placeholder="Search queries, reports, or type a new research question..."
-            className="flex-1 bg-transparent text-lg text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none"
+            className="flex-1 bg-transparent text-lg text-slate-800 dark:text-white placeholder-slate-500 focus:outline-none"
           />
           <kbd className="hidden sm:block px-2 py-1 text-xs font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
             ESC

@@ -442,7 +442,7 @@ const Header: React.FC<HeaderProps> = ({
 
           <Link
             to="/payment"
-            className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-lg transition-all mr-1"
+            className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-sm font-medium rounded-lg transition-all mr-1"
           >
             <Crown className="w-4 h-4" />
             <span>Upgrade</span>

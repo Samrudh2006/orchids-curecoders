@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import NotFound from './components/NotFound';
 import {
   BrowserRouter as Router,
   Routes,
@@ -174,6 +175,7 @@ function AppContent() {
             }
           />
           <Route path="/payment" element={<Payment />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </React.Suspense>
       </main>
