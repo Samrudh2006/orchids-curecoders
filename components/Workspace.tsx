@@ -37,6 +37,7 @@ const Workspace = () => {
         runMasterAgent,
         searchHistory,
         queryId,
+        token,
     } = useAppContext();
 
     const {
@@ -597,9 +598,34 @@ const Workspace = () => {
         }
     };
 
+    // Downloads a server-rendered report with the token in the Authorization
+    // header, so a signed-in user's token never ends up in a URL or an access log.
+    const downloadServerReport = async (kind: 'excel' | 'pptx') => {
+        try {
+            const res = await fetch(`${getApiUrl()}/api/reports/${kind}?queryId=${queryId}`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            });
+            if (!res.ok) {
+                alert((await res.text()) || `Download failed (${res.status}).`);
+                return;
+            }
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `CureCoders_Report_${new Date().toISOString().split('T')[0]}.${kind === 'excel' ? 'xlsx' : 'pptx'}`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (error: any) {
+            alert(`Download failed: ${error.message || 'Unknown error'}`);
+        }
+    };
+
     const handleExportExcel = async () => {
         if (queryId) {
-            window.open(`${getApiUrl()}/api/reports/excel?queryId=${queryId}`);
+            await downloadServerReport('excel');
             return;
         }
 
@@ -753,7 +779,7 @@ const Workspace = () => {
 
     const handleExportPpt = async () => {
         if (queryId) {
-            window.open(`${getApiUrl()}/api/reports/pptx?queryId=${queryId}`);
+            await downloadServerReport('pptx');
             return;
         }
 

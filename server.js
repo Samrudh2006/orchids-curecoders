@@ -20,6 +20,7 @@ import { textToSpeech } from "./services/sarvamTts.js";
 import { searchSimilarChunks } from "./services/vectorSearch.js";
 import { generateEmbedding } from "./services/embeddingService.js";
 import prisma from "./services/prismaClient.js";
+import { canDownloadReport, isGuestOwner } from "./services/exportAccess.js";
 
 // Shared Multi-LLM provider service (Phase 3).
 import AIService from "./services/ai/aiService.js";
@@ -364,6 +365,37 @@ app.get("/api/ai/providers", async (req, res) => {
     res.status(500).json({ error: error.message || "Failed to get AI status" });
   }
 });
+
+// A saved report belongs to the workspace that holds it. Guest-workspace
+// reports stay open, because an anonymous visitor has no account to prove
+// anything with; everything else needs the owner's token.
+async function reportAccess(req, query) {
+  const workspace =
+    query.workspace ||
+    (query.workspaceId
+      ? await prisma.workspace.findUnique({
+          where: { id: query.workspaceId },
+          include: { user: true },
+        })
+      : null);
+  const owner = workspace && workspace.user ? workspace.user : null;
+  if (isGuestOwner(owner && owner.email)) return { ok: true };
+  const token =
+    (req.query && typeof req.query.token === "string" && req.query.token) ||
+    (req.headers.authorization || "").split(" ")[1];
+  if (!token || !JWT_READY) return { ok: false, status: 401 };
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const allowed = canDownloadReport({
+      ownerEmail: owner.email,
+      ownerUserId: owner.id,
+      requesterUserId: decoded.id,
+    });
+    return allowed ? { ok: true } : { ok: false, status: 403 };
+  } catch {
+    return { ok: false, status: 403 };
+  }
+}
 
 // Paid-plan waitlist: stores an email so the owner can reach people if paid plans ever exist.
 app.post("/api/waitlist", requireDb, async (req, res) => {
@@ -1784,10 +1816,21 @@ app.get("/api/reports/excel", async (req, res) => {
 
     const query = await prisma.searchQuery.findUnique({
       where: { id: queryId },
-      include: { results: true },
+      include: { results: true, workspace: { include: { user: true } } },
     });
 
     if (!query) return res.status(404).send("Query not found");
+
+    const access = await reportAccess(req, query);
+    if (!access.ok) {
+      return res
+        .status(access.status)
+        .send(
+          access.status === 401
+            ? "Sign in to download this report."
+            : "This report belongs to another account.",
+        );
+    }
 
     const workbook = new ExcelJS.Workbook();
 
@@ -1873,10 +1916,21 @@ app.get("/api/reports/pptx", async (req, res) => {
 
     const query = await prisma.searchQuery.findUnique({
       where: { id: queryId },
-      include: { results: true },
+      include: { results: true, workspace: { include: { user: true } } },
     });
 
     if (!query) return res.status(404).send("Query not found");
+
+    const access = await reportAccess(req, query);
+    if (!access.ok) {
+      return res
+        .status(access.status)
+        .send(
+          access.status === 401
+            ? "Sign in to download this report."
+            : "This report belongs to another account.",
+        );
+    }
 
     const pptx = new pptxgen();
 
