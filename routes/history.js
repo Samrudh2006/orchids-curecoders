@@ -25,16 +25,10 @@ router.get("/", async (req, res) => {
       return res.json([]);
     }
 
-    if (!userId) {
-      const guestUser = await prisma.user.findUnique({
-        where: { email: "guest@curecoders.com" },
-      });
-      if (guestUser) {
-        userId = guestUser.id;
-      } else {
-        return res.json([]);
-      }
-    }
+    // Anonymous or invalid-token callers get no server history. The shared guest
+    // account used to be returned here, which exposed one visitor's saved queries
+    // to every other anonymous visitor. Guests keep their own history in the browser.
+    if (!userId) return res.json([]);
 
     const workspace = await prisma.workspace.findFirst({
       where: { userId: userId },
