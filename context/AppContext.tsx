@@ -202,7 +202,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 geminiService.initializeChat(currentPrompt, successfulResults, finalSummary);
                 setChatHistory([{
                     sender: 'ai',
-                    text: "I've analyzed the report. Feel free to ask any follow-up questions about these findings.",
+                    text: synthesisData.degraded
+                        ? "The summary model was unavailable, so the agent results are on screen exactly as the sources returned them. You can still ask follow-up questions about those results."
+                        : "I've analyzed the report. Feel free to ask any follow-up questions about these findings.",
                     id: `ai-init-${Date.now()}`
                 }]);
 

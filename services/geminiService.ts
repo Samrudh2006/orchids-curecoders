@@ -96,7 +96,10 @@ export const generateAgentData = async (agentName: AgentName, prompt: string, fi
     }
 };
 
-export const synthesizeResults = async (results: AgentResultData[], prompt: string): Promise<string> => {
+export const synthesizeResults = async (
+    results: AgentResultData[],
+    prompt: string,
+): Promise<{ synthesis: string; voiceSummary: string; degraded: boolean }> => {
     try {
         const response = await fetch(`${BACKEND_URL}/api/synthesize`, {
             method: 'POST',
@@ -119,7 +122,10 @@ export const synthesizeResults = async (results: AgentResultData[], prompt: stri
             synthesis: provider
                 ? `${data.synthesis}\n\n---\n\nSummary produced by the ${provider} provider.`
                 : data.synthesis,
-            voiceSummary: data.voiceSummary || ""
+            voiceSummary: data.voiceSummary || "",
+            // The server marks a run it could not summarize, so the UI does not claim
+            // an analysis that never happened.
+            degraded: Boolean(data.degraded),
         };
     } catch (error) {
         console.error("Error in synthesizeResults:", error);
@@ -141,6 +147,7 @@ export const synthesizeResults = async (results: AgentResultData[], prompt: stri
         return {
             synthesis,
             voiceSummary: "The summary model was unavailable. The agent results are on screen.",
+            degraded: true,
         };
     }
 };

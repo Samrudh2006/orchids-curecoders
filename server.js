@@ -22,6 +22,7 @@ import { searchSimilarChunks } from "./services/vectorSearch.js";
 import { generateEmbedding } from "./services/embeddingService.js";
 import prisma from "./services/prismaClient.js";
 import { canDownloadReport, isGuestOwner } from "./services/exportAccess.js";
+import { buildFallbackSummary } from "./services/synthesisFallback.js";
 
 // Shared Multi-LLM provider service (Phase 3).
 import AIService from "./services/ai/aiService.js";
@@ -1699,15 +1700,7 @@ app.post("/api/synthesize", async (req, res) => {
     if (!synthesis) {
       // Every provider failed or none is configured. Say which, in plain words, and
       // still hand back what the worker agents did collect instead of a dead end.
-      const collected = Array.isArray(results)
-        ? results.filter((r) => r && (r.data || r.result)).length
-        : 0;
-      synthesis =
-        `### Summary for ${prompt}\n\n` +
-        (synthesisError
-          ? `The summary model could not be reached (${synthesisError}).`
-          : "No language model provider is configured on the server.") +
-        ` ${collected} agent${collected === 1 ? "" : "s"} returned data, shown below exactly as the sources gave it.`;
+      synthesis = buildFallbackSummary({ prompt, error: synthesisError, results });
       voiceSummary = "The summary model was unavailable. The agent results are on screen.";
       return res.status(200).json({ synthesis, voiceSummary, degraded: true, provider: "" });
     }
