@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { Clipboard, ClipboardCheck, Download, FileSpreadsheet, FilePresentation, ChevronDown, Bookmark, Share2 } from './Icons';
 import { Spinner } from './Spinner';
+import { Link } from 'react-router-dom';
 import { useAppContext } from '../hooks/useAppContext';
 import getApiUrl, { getAuthHeaders } from '../services/apiConfig';
 
@@ -44,6 +45,8 @@ const SummaryDisplay: React.FC<SummaryDisplayProps> = ({ summary, onDownloadPdf,
     const { queryId, user, currentRunPrompt, summary: contextSummary, agents } = useAppContext();
 
     const [isBookmarked, setIsBookmarked] = useState(false);
+    const [bookmarkId, setBookmarkId] = useState<string | null>(null);
+    const [isUnbookmarking, setIsUnbookmarking] = useState(false);
     const [isSharing, setIsSharing] = useState(false);
     const [isShared, setIsShared] = useState(false);
     const [showShareDialog, setShowShareDialog] = useState(false);
@@ -85,6 +88,27 @@ const SummaryDisplay: React.FC<SummaryDisplayProps> = ({ summary, onDownloadPdf,
             }
         } catch (err) {
             console.error("Error bookmarking:", err);
+        }
+    };
+
+    // Removing a bookmark: the saved row's own id is the only thing that deletes it,
+    // so the button is wired to the real DELETE route instead of sitting dead.
+    const handleUnbookmark = async () => {
+        if (!bookmarkId) return;
+        setIsUnbookmarking(true);
+        try {
+            const response = await fetch(`${getApiUrl()}/api/bookmarks/${bookmarkId}`, {
+                method: 'DELETE',
+                headers: getAuthHeaders(),
+            });
+            if (response.ok) {
+                setIsBookmarked(false);
+                setBookmarkId(null);
+            }
+        } catch (err) {
+            console.error('Error removing bookmark:', err);
+        } finally {
+            setIsUnbookmarking(false);
         }
     };
 
@@ -145,7 +169,9 @@ const SummaryDisplay: React.FC<SummaryDisplayProps> = ({ summary, onDownloadPdf,
                 .then(res => res.json())
                 .then(bookmarks => {
                     if (Array.isArray(bookmarks)) {
-                        setIsBookmarked(bookmarks.some(b => b.queryId === queryId));
+                        const match = bookmarks.find(b => b.queryId === queryId);
+                        setIsBookmarked(Boolean(match));
+                        setBookmarkId(match ? match.id : null);
                     }
                 })
                 .catch(err => console.error("Error checking bookmark status:", err));
@@ -232,8 +258,14 @@ const SummaryDisplay: React.FC<SummaryDisplayProps> = ({ summary, onDownloadPdf,
                                     {isBookmarked ? (
                                         <div className="flex items-center space-x-2">
                                             <span className="text-yellow-500 font-medium flex items-center gap-1">⭐ Saved</span>
-                                            <button className="text-xs text-blue-500 hover:underline">Open</button>
-                                            <button className="text-xs text-slate-400 hover:text-slate-600">Undo</button>
+                                            <Link to="/queries" className="text-xs text-blue-500 hover:underline">Open</Link>
+                                            <button
+                                                onClick={handleUnbookmark}
+                                                disabled={isUnbookmarking || !bookmarkId}
+                                                className="text-xs text-slate-400 hover:text-slate-600 disabled:opacity-50"
+                                            >
+                                                {isUnbookmarking ? 'Undoing...' : 'Undo'}
+                                            </button>
                                         </div>
                                     ) : (
                                         <button 

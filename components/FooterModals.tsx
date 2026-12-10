@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { X, ExternalLink, FileText, Shield, HelpCircle, Database, BookOpen, Settings } from './Icons';
 
 interface ModalData {
@@ -282,9 +283,9 @@ const modals: Record<string, ModalData> = {
             <p className="text-sm text-blue-700 dark:text-blue-300 mb-3">
               Platform issues, API questions, integration help
             </p>
-            <button className="text-sm bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 transition-colors">
-              Contact Technical Team
-            </button>
+            <Link to="/apis" className="inline-block text-sm bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 transition-colors">
+              Read the API reference
+            </Link>
           </div>
           
           <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4">
@@ -292,27 +293,27 @@ const modals: Record<string, ModalData> = {
             <p className="text-sm text-green-700 dark:text-green-300 mb-3">
               Methodology questions, data interpretation
             </p>
-            <button className="text-sm bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 transition-colors">
-              Contact Research Team
-            </button>
+            <Link to="/samples" className="inline-block text-sm bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 transition-colors">
+              Run a worked example
+            </Link>
           </div>
         </div>
         
         <div className="space-y-3">
           <h6 className="font-medium text-slate-800 dark:text-slate-200">Quick Links</h6>
           <div className="space-y-2 text-sm">
-            <a href="#" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
+            <Link to="/architecture" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
               <ExternalLink className="w-4 h-4" />
-              <span>Knowledge Base</span>
-            </a>
-            <a href="#" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
+              <span>How the agents work</span>
+            </Link>
+            <Link to="/queries" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
               <ExternalLink className="w-4 h-4" />
-              <span>Video Tutorials</span>
-            </a>
-            <a href="#" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
+              <span>Your saved queries</span>
+            </Link>
+            <Link to="/apis" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
               <ExternalLink className="w-4 h-4" />
-              <span>Community Forum</span>
-            </a>
+              <span>API reference</span>
+            </Link>
           </div>
         </div>
       </div>
