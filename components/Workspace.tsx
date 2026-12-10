@@ -419,7 +419,7 @@ const Workspace = () => {
             pdf.setFillColor(30, 41, 59); // Dark pharmaceutical theme
             pdf.rect(0, 0, pageWidth, pageHeight, 'F');
 
-            // Add CureCoders logo area (simulated)
+            // Add the CureCoders logo mark to the cover page
             pdf.setFillColor(6, 182, 212, 0.2); // Primary color with transparency
             pdf.circle(pageWidth / 2, 80, 30, 'F');
 

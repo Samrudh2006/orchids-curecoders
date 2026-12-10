@@ -34,13 +34,7 @@ export const generateEmbedding = async (text) => {
     return values;
 };
 
-// Simple pseudo-random vector generator for fallback (Length: 1536 like OpenAI)
-function simulateEmbedding(text) {
-    const vector = new Array(1536).fill(0);
-    for(let i = 0; i < text.length; i++) {
-        vector[i % 1536] += text.charCodeAt(i) / 1000;
-    }
-    // Normalize
-    const magnitude = Math.sqrt(vector.reduce((sum, val) => sum + val * val, 0));
-    return vector.map(val => val / (magnitude || 1));
-}
+// The fake-vector fallback that used to live here is gone on purpose: a made-up
+// vector looks like a successful embedding while matching nothing, so callers now
+// get the real error instead.
+

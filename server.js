@@ -1053,7 +1053,9 @@ app.post("/api/generate", async (req, res) => {
       const defaultUser = await prisma.user.create({
         data: {
           email: "system_default@curecoders.com",
-          password: "system_password",
+          // A random password nobody holds: this row only anchors the fallback
+          // workspace, so it must never be sign-in-able with a known string.
+          password: await bcrypt.hash(require("crypto").randomBytes(32).toString("hex"), 10),
         },
       });
       workspace = await prisma.workspace.create({
@@ -1374,9 +1376,6 @@ app.post("/api/decompose", async (req, res) => {
     const { prompt, fileUploaded } = req.body;
     if (!prompt) return res.status(400).json({ error: "Prompt is required" });
 
-    // Artificial delay for realism
-    await delay(1500 + Math.random() * 1000);
-
     const availableAgents = [
       "market_data",
       "patents",
@@ -1500,9 +1499,6 @@ app.post("/api/synthesize", async (req, res) => {
   try {
     const { results, prompt } = req.body;
 
-    // Artificial delay for synthesis realism
-    await delay(2000 + Math.random() * 2000);
-
     if (!prompt) return res.status(400).json({ error: "prompt is required" });
 
     let synthesis = "";
@@ -1570,7 +1566,12 @@ app.post("/api/save-query", async (req, res) => {
       });
       if (!guest) {
         guest = await prisma.user.create({
-          data: { email: "guest@curecoders.com", password: "guest_password" },
+          data: {
+            email: "guest@curecoders.com",
+            // Random and unguessable: this row only owns the shared guest
+            // workspace and must never be sign-in-able with a known string.
+            password: await bcrypt.hash(require("crypto").randomBytes(32).toString("hex"), 10),
+          },
         });
       }
       workspace = await prisma.workspace.create({
