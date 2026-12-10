@@ -17,11 +17,7 @@
       "destination": "/api/index.js"
     },
     {
-      "source": "/.well-known/(.*)",
-      "destination": "/__no_such_file"
-    },
-    {
-      "source": "/(.*)",
+      "source": "/((?!\\.well-known).*)",
       "destination": "/index.html"
     }
   ],
