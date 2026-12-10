@@ -671,37 +671,7 @@ function cosineSimilarity(vecA, vecB) {
 
 // 1. Clinical Trials API (ClinicalTrials.gov v2)
 async function fetchClinicalTrials(query, aiClient) {
-  if (aiClient) {
-    try {
-      const schema = {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          properties: {
-            id: { type: Type.STRING },
-            title: { type: Type.STRING },
-            phase: { type: Type.STRING },
-            status: { type: Type.STRING },
-            sponsor: { type: Type.STRING },
-            summary: { type: Type.STRING },
-          },
-          required: ["id", "title", "phase", "status", "sponsor", "summary"],
-        },
-      };
-      const response = await aiClient.models.generateContent({
-        contents: `Find or simulate 3 clinical trials for: "${query}". Return pure JSON matching schema.`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-      return JSON.parse(response.text.replace(/```json|```/g, "").trim());
-    } catch (e) {
-      console.error("AI ClinicalTrials fetch failed, using fallback:", e);
-    }
-  }
-
-  // Fallback logic
+  // Real data only: ClinicalTrials.gov API v2. The model is never asked to invent trials.
   try {
     const url = `https://clinicaltrials.gov/api/v2/studies?query.term=${encodeURIComponent(query)}&pageSize=5`;
     const response = await fetch(url);
@@ -709,7 +679,7 @@ async function fetchClinicalTrials(query, aiClient) {
     const json = await response.json();
 
     if (!json.studies || json.studies.length === 0) {
-      return getFallbackTrials(query);
+      return [];
     }
 
     return json.studies.map((study) => {
@@ -735,8 +705,8 @@ async function fetchClinicalTrials(query, aiClient) {
       };
     });
   } catch (error) {
-    console.error("ClinicalTrials fetch failed, using fallback:", error);
-    return getFallbackTrials(query);
+    console.error("ClinicalTrials fetch failed:", error);
+    return [];
   }
 }
 
@@ -1580,9 +1550,6 @@ app.post("/api/agent-data", async (req, res) => {
       return res
         .status(400)
         .json({ error: "agentName and prompt are required" });
-
-    // Artificial delay for realism (varies per agent to look natural)
-    await delay(2000 + Math.random() * 3000);
 
     let data = {};
     switch (agentName) {
