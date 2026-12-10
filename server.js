@@ -1053,7 +1053,7 @@ async function fetchMarketData(query, aiClient) {
         ],
       };
       const response = await aiClient.models.generateContent({
-        model: "gemini-2.0-flash",
+        model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
         contents: `Analyze the global market size (USD), CAGR (%), top competitors, and 4 years of historical sales growth data for molecule/therapy: "${query}". Return the result in pure JSON matching the schema.`,
         config: {
           responseMimeType: "application/json",
@@ -1180,7 +1180,7 @@ app.post("/api/generate", async (req, res) => {
           required: ["agents"],
         };
         const decompResponse = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
+          model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
           contents: `Based on prompt "${prompt}", identify which agents are required to answer this. Choose from: ${availableAgents.join(", ")}`,
           config: {
             responseMimeType: "application/json",
@@ -1318,7 +1318,7 @@ app.post("/api/generate", async (req, res) => {
     if (ai) {
       try {
         const response = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
+          model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
           contents: `Synthesize an executive summary based on user prompt: "${prompt}" and these agent results:\n${JSON.stringify(unifiedData, null, 2)}`,
         });
         synthesisText = response.text;
@@ -1551,7 +1551,7 @@ app.post("/api/decompose", async (req, res) => {
           required: ["agents"],
         };
         const response = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
+          model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
           contents: `Identify which of these agents are required to answer user prompt: "${prompt}". Choose from: ${availableAgents.join(", ")}`,
           config: {
             responseMimeType: "application/json",
@@ -1663,13 +1663,13 @@ app.post("/api/synthesize", async (req, res) => {
     if (ai && results) {
       try {
         const response = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
+          model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
           contents: `Synthesize a professional report based on the user's prompt "${prompt}" and these gathered results:\n${JSON.stringify(results, null, 2)}`,
         });
         synthesis = response.text;
 
         const voiceResponse = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
+          model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
           contents: `Based on this report, write a 2-3 sentence friendly summary that an AI voice assistant will speak out loud to the user. Do not use markdown or complex formatting:\n${synthesis}`,
         });
         voiceSummary = voiceResponse.text;
