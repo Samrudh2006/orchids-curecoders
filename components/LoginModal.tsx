@@ -217,20 +217,10 @@ export default function LoginModal({
                 alt=""
                 className="w-7 h-7 rounded-lg object-contain flex-shrink-0"
               />
-              <div className="flex -space-x-1.5">
-                {["SC", "MT", "EW", "JP"].map((i) => (
-                  <div
-                    key={i}
-                    className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 flex items-center justify-center text-[8px] font-bold text-white border border-white/20"
-                  >
-                    {i[0]}
-                  </div>
-                ))}
-              </div>
               <p className="text-slate-300 text-[11px]">
-                <span className="text-white font-semibold">2,400+</span> pharma
-                researchers trust CureCoders
+                Free while it is in beta. No card needed, no plan to cancel.
               </p>
+
             </div>
           </div>
         </div>

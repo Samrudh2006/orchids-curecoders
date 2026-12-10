@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import getApiUrl, { getAuthHeaders } from '../services/apiConfig';
+import { summariseLocally, localModelName } from '../services/localModel';
 
 type TabId = 'trials' | 'patents' | 'web' | 'market' | 'trade' | 'upload';
 
@@ -20,6 +21,8 @@ const SampleOutputs: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploadState, setUploadState] = useState<string | null>(null);
+  const [localSummary, setLocalSummary] = useState<string | null>(null);
+  const [localStatus, setLocalStatus] = useState<string | null>(null);
 
   const active = tabs.find((t) => t.id === activeTab)!;
 
@@ -62,6 +65,19 @@ const SampleOutputs: React.FC = () => {
     data?.trials || data?.patents || data?.webSignals || [];
 
   const handlePrint = () => window.print();
+
+  const runLocalSummary = async () => {
+    if (!data) return;
+    setLocalSummary(null);
+    setLocalStatus('Starting the open model...');
+    try {
+      const summary = await summariseLocally(query.trim(), data, setLocalStatus);
+      setLocalSummary(summary);
+      setLocalStatus(null);
+    } catch (e) {
+      setLocalStatus(e instanceof Error ? e.message : 'The open model could not run in this browser.');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12 print:bg-white print:text-black">
@@ -120,6 +136,30 @@ const SampleOutputs: React.FC = () => {
 
           <div className="p-6 space-y-4 text-slate-200">
             {error && <p className="text-red-400 text-sm">{error}</p>}
+
+            {data && activeTab !== 'upload' && (
+              <div className="rounded-lg border border-slate-700 bg-slate-900/60 p-4 print:hidden">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={runLocalSummary}
+                    disabled={localStatus !== null && localSummary === null}
+                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-sm font-semibold transition"
+                  >
+                    Summarise in this browser (open model, no API key)
+                  </button>
+                  <span className="text-xs text-slate-400">
+                    Runs {localModelName()} on your device. Nothing is sent to a server.
+                  </span>
+                </div>
+                {localStatus && <p className="mt-3 text-xs text-cyan-300">{localStatus}</p>}
+                {localSummary && (
+                  <div className="mt-3">
+                    <p className="text-xs uppercase tracking-wide text-slate-400 mb-1">Local summary</p>
+                    <p className="text-sm text-slate-200 whitespace-pre-wrap">{localSummary}</p>
+                  </div>
+                )}
+              </div>
+            )}
 
             {activeTab === 'upload' && (
               <div className="space-y-4">
