@@ -20,8 +20,8 @@ export default function NotFound() {
         This page is not part of CureCoders
       </h1>
       <p className="mb-8 max-w-md text-base leading-relaxed text-slate-600 dark:text-slate-300">
-        The address may be mistyped, or the page may have moved. The research workspace, sample
-        reports and the API reference are all one click away.
+        The address may be mistyped, or the page may have moved. The research workspace, worked
+        examples and the API reference are all one click away.
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Link
@@ -34,7 +34,7 @@ export default function NotFound() {
           to="/samples"
           className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-primary hover:text-primary dark:border-slate-700 dark:text-slate-200"
         >
-          See sample reports
+          See worked examples
         </Link>
         <Link
           to="/apis"
