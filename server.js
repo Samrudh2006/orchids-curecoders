@@ -9,6 +9,7 @@ import { OAuth2Client } from "google-auth-library";
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 const pptxgen = require("pptxgenjs");
+const ExcelJS = require("exceljs");
 
 import collaborationRouter, { accessFor, canComment } from "./routes/collaboration.js";
 import uploadRouter from "./routes/upload.js";
