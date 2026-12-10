@@ -128,12 +128,35 @@ const Architecture: React.FC = () => {
     return () => { cancelled = true; };
   }, []);
 
+  // The flow diagram sits well below the fold, and stepping it re-renders the
+  // whole diagram. Only run the steps while the diagram is on screen, never in
+  // a background tab, and not at all for people who ask for reduced motion.
+  const flowRef = React.useRef<HTMLDivElement | null>(null);
+  const [flowVisible, setFlowVisible] = useState(false);
+
   useEffect(() => {
+    const node = flowRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setFlowVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => setFlowVisible(entries.some((entry) => entry.isIntersecting)),
+      { rootMargin: '200px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!flowVisible) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const interval = setInterval(() => {
+      if (document.hidden) return;
       setActiveFlow(prev => (prev + 1) % 5);
     }, 2000);
     return () => clearInterval(interval);
-  }, []);
+  }, [flowVisible]);
 
   const handlePrint = () => {
     window.print();
@@ -247,7 +270,7 @@ const Architecture: React.FC = () => {
         </div>
 
         {/* Animated Architecture Diagram */}
-        <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl shadow-2xl border border-slate-700 p-8 mb-12">
+        <div ref={flowRef} className="bg-slate-800/50 backdrop-blur-sm rounded-2xl shadow-2xl border border-slate-700 p-8 mb-12">
           <h2 className="text-2xl font-bold text-white mb-8 text-center">Animated Data Flow Architecture</h2>
 
           <div className="relative overflow-x-auto">

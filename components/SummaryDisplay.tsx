@@ -1,6 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { Clipboard, ClipboardCheck, Download, FileSpreadsheet, FilePresentation, ChevronDown, Bookmark, Share2 } from './Icons';
 import { Spinner } from './Spinner';
 import { useAppContext } from '../hooks/useAppContext';
@@ -17,11 +15,25 @@ interface SummaryDisplayProps {
     isExportingPpt: boolean;
 }
 
+// The report body is the only place markdown is rendered, and it only exists
+// after a query finishes. Markdown plus its parser is about a third of the
+// bundle, so it is fetched when the first report appears, not on page load.
+const LazyMarkdown = lazy(async () => {
+    const [{ default: ReactMarkdown }, { default: remarkGfm }] = await Promise.all([
+        import('react-markdown'),
+        import('remark-gfm'),
+    ]);
+    const Markdown: React.FC<{ content: string }> = ({ content }) => (
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+    );
+    return { default: Markdown };
+});
+
 const MarkdownRenderer: React.FC<{ content: string }> = ({ content }) => {
     return (
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {content}
-        </ReactMarkdown>
+        <Suspense fallback={<div className="whitespace-pre-wrap">{content}</div>}>
+            <LazyMarkdown content={content} />
+        </Suspense>
     );
 };
 
