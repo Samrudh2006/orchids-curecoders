@@ -14,47 +14,64 @@ const modals: Record<string, ModalData> = {
     content: (
       <div className="space-y-6">
         <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
-          <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-2">CureCoders API v2.0</h4>
+          <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-2">CureCoders API</h4>
           <p className="text-blue-700 dark:text-blue-300 text-sm">
-            RESTful API for pharmaceutical intelligence and market data access.
+            The same endpoints this site calls. Signed-in routes take the token from
+            the sign-in response as <code>Authorization: Bearer &lt;token&gt;</code>, valid for 7 days.
           </p>
         </div>
-        
+
         <div className="space-y-4">
           <div>
-            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Authentication</h5>
+            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Sign in</h5>
             <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 font-mono text-sm">
               <div className="text-green-600">POST</div>
-              <div className="text-slate-600 dark:text-slate-400">/api/v2/auth/token</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/auth/login</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/auth/register</div>
             </div>
           </div>
-          
+
           <div>
-            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Market Intelligence</h5>
+            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Run a query</h5>
             <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 font-mono text-sm">
-              <div className="text-blue-600">GET</div>
-              <div className="text-slate-600 dark:text-slate-400">/api/v2/market/{`{molecule_id}`}</div>
+              <div className="text-green-600">POST</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/generate</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/agent-data</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/synthesize</div>
             </div>
           </div>
-          
+
           <div>
-            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Patent Analysis</h5>
+            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Status</h5>
             <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 font-mono text-sm">
               <div className="text-blue-600">GET</div>
-              <div className="text-slate-600 dark:text-slate-400">/api/v2/patents/search?q={`{query}`}</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/health</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/status</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/ai/providers</div>
+            </div>
+          </div>
+
+          <div>
+            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Exports</h5>
+            <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 font-mono text-sm">
+              <div className="text-blue-600">GET</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/reports/excel?queryId=&#123;id&#125;</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/reports/pptx?queryId=&#123;id&#125;</div>
             </div>
           </div>
         </div>
-        
+
         <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            <strong>Rate Limits:</strong> 1000 requests/hour for authenticated users
+            <strong>Rate limits:</strong> 150 requests per minute per IP across the API,
+            with tighter caps on the routes that spend AI quota: 20 per minute on
+            /api/generate, 30 on /api/ai, 12 on /api/auth.
           </p>
         </div>
       </div>
     )
   },
-  
+
   'user-guide': {
     title: 'User Guide',
     icon: BookOpen,
