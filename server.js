@@ -107,6 +107,7 @@ function rateLimit({ windowMs, max, scope }) {
 }
 
 app.use("/api/auth", rateLimit({ windowMs: 60_000, max: 12, scope: "auth" }));
+app.use("/api/waitlist", rateLimit({ windowMs: 60_000, max: 5, scope: "waitlist" }));
 app.use("/api/ai", rateLimit({ windowMs: 60_000, max: 30, scope: "ai" }));
 app.use("/api/generate", rateLimit({ windowMs: 60_000, max: 20, scope: "generate" }));
 app.use("/api/voice", rateLimit({ windowMs: 60_000, max: 30, scope: "voice" }));
@@ -216,6 +217,26 @@ app.get("/api/ai/providers", async (req, res) => {
   } catch (error) {
     console.error("AI provider status error:", error);
     res.status(500).json({ error: error.message || "Failed to get AI status" });
+  }
+});
+
+// Paid-plan waitlist: stores an email so the owner can reach people if paid plans ever exist.
+app.post("/api/waitlist", requireDb, async (req, res) => {
+  const email = String((req.body && req.body.email) || "").trim().toLowerCase();
+  const note = String((req.body && req.body.note) || "").trim().slice(0, 500);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
+    return res.status(400).json({ error: "Enter a valid email address." });
+  }
+  try {
+    await prisma.waitlist.upsert({
+      where: { email },
+      update: { note: note || undefined },
+      create: { email, note: note || null },
+    });
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    console.error("Waitlist save failed:", error);
+    res.status(503).json({ error: "The waitlist is not available right now. Please try again later." });
   }
 });
 

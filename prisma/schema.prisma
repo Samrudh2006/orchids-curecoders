@@ -130,3 +130,11 @@ model TeamChatMessage {
   content   String
   createdAt DateTime @default(now())
 }
+
+// Paid-plan waitlist. Additive table; created by hand in Supabase (see commit message).
+model Waitlist {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  note      String?
+  createdAt DateTime @default(now())
+}

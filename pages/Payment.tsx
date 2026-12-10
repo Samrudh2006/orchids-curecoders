@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import getApiUrl from '../services/apiConfig';
 import { Link } from 'react-router-dom';
 import { Check, ArrowLeft, Crown } from '../components/Icons';
 import { useAppContext } from '../hooks/useAppContext';
@@ -22,6 +23,30 @@ const withAccount = [
 
 export default function Payment() {
   const { user } = useAppContext();
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const joinWaitlist = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSending(true);
+    setStatus(null);
+    try {
+      const res = await fetch(`${getApiUrl()}/api/waitlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
+      setStatus({ ok: true, text: 'You are on the list. We will email you if paid plans are added.' });
+      setEmail('');
+    } catch (err) {
+      setStatus({ ok: false, text: err instanceof Error ? err.message : 'Request failed' });
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12">
@@ -77,9 +102,27 @@ export default function Payment() {
           </section>
         </div>
 
-        <p className="mt-8 text-center text-sm text-slate-400">
-          If paid plans are added later, they will be announced here before anything is charged.
-        </p>
+        <section className="mt-10 max-w-xl mx-auto bg-slate-800/60 border border-slate-700 rounded-2xl p-6">
+          <h2 className="text-lg font-bold text-white mb-1">Paid plans waitlist</h2>
+          <p className="text-sm text-slate-400 mb-4">
+            There are no paid plans yet. Leave your email and you will be told if that changes. Nothing is charged.
+          </p>
+          <form onSubmit={joinWaitlist} className="flex gap-3">
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              aria-label="Email address"
+              className="flex-1 px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+            />
+            <button type="submit" disabled={sending} className="px-5 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-semibold transition">
+              {sending ? 'Sending...' : 'Join'}
+            </button>
+          </form>
+          {status && <p className={`mt-3 text-sm ${status.ok ? 'text-emerald-300' : 'text-red-400'}`}>{status.text}</p>}
+        </section>
       </div>
     </div>
   );
