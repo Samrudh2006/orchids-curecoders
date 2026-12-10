@@ -1353,7 +1353,10 @@ app.post("/api/generate", async (req, res) => {
     }
 
     if (!synthesisText) {
-      synthesisText = `### Executive Summary for ${prompt}\n\nOur intelligence agents compiled market sizing, patent cliffs, clinical trials, and trade dependencies. Novo Nordisk and Eli Lilly control the competitive share. Primary patent cliffs are expected in the mid-2030s. Click on individual tabs to inspect agent data tables.`;
+      // No model answered. Say that, and point at the agent tables. Do not write a
+      // summary out of thin air: the sentence that used to sit here named two
+      // companies and a patent timeline that no agent had returned.
+      synthesisText = `### Executive Summary for ${prompt}\n\nThe summary model was unavailable, so no written summary was produced. The agent tables below are exactly what each source returned.`;
     }
 
     // Update Search Query with synthesis

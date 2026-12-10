@@ -156,16 +156,6 @@ const Footer = () => {
                 </a>
                 <span className="text-slate-600">•</span>
                 <a 
-                  href="https://ai.google.dev/gemini-api" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center space-x-1 py-1.5 min-h-9 hover:text-cyan-300 transition-colors"
-                >
-                  <span>Gemini AI</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-                <span className="text-slate-600">•</span>
-                <a 
                   href="https://www.chartjs.org" 
                   target="_blank" 
                   rel="noopener noreferrer"
