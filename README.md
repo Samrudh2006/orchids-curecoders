@@ -237,9 +237,9 @@ runs each page three times and asserts against the median, so a single noisy run
 | CLS | 0.1, hard failure |
 | Total Blocking Time | 300ms, warning |
 
-The `/architecture` page is an animated explainer and has its own looser
-performance budget (warning at 85, TBT warning at 600ms) rather than dragging the
-rest of the site's budget down with it. Reports are written to `.lighthouseci/`.
+Every page, including the animated `/architecture` explainer, is held to the same
+budgets; with three runs per page its median sits at 94 to 97. Reports are written
+to `.lighthouseci/`.
 Set `CHROME_PATH` if Chrome is not on the default path.
 
 ### 📈 Monitoring (open source)
