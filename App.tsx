@@ -119,49 +119,37 @@ function AppContent() {
           <Route
             path="/architecture"
             element={
-              <LockedFeatureGate featureName="Platform Architecture" isFullPage>
-                <Architecture />
-              </LockedFeatureGate>
+              <Architecture />
             }
           />
           <Route
             path="/samples"
             element={
-              <LockedFeatureGate featureName="Example Reports" isFullPage>
-                <SampleOutputs />
-              </LockedFeatureGate>
+              <SampleOutputs />
             }
           />
           <Route
             path="/apis"
             element={
-              <LockedFeatureGate featureName="Mock API Integrations" isFullPage>
-                <MockAPIs />
-              </LockedFeatureGate>
+              <MockAPIs />
             }
           />
           <Route
             path="/queries"
             element={
-              <LockedFeatureGate featureName="Strategic Queries" isFullPage>
-                <StrategicQueries />
-              </LockedFeatureGate>
+              <StrategicQueries />
             }
           />
           <Route
             path="/journey"
             element={
-              <LockedFeatureGate featureName="Product Journey" isFullPage>
-                <ProductJourney />
-              </LockedFeatureGate>
+              <ProductJourney />
             }
           />
           <Route
             path="/reports"
             element={
-              <LockedFeatureGate featureName="Reports Demo" isFullPage>
-                <ReportsDemo />
-              </LockedFeatureGate>
+              <ReportsDemo />
             }
           />
           <Route path="/payment" element={<Payment />} />

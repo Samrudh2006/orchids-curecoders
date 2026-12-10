@@ -279,7 +279,26 @@ const Header: React.FC<HeaderProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
 
-    const [isDocOpen, setIsDocOpen] = useState(false);
+  const [isDocOpen, setIsDocOpen] = useState(false);
+  const docMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close the Documentation menu on outside click or Escape. (The old onBlur+timeout
+  // could unmount the menu before a slow click on an item registered.)
+  useEffect(() => {
+    if (!isDocOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (docMenuRef.current && !docMenuRef.current.contains(e.target as Node)) setIsDocOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsDocOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isDocOpen]);
+
+  useEffect(() => { setIsDocOpen(false); }, [location.pathname]);
 
   return (
     <header className="sticky top-0 z-50 bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800">
@@ -289,10 +308,11 @@ const Header: React.FC<HeaderProps> = ({
         </Link>
 
         <div className="hidden lg:flex items-center gap-1">
-          <div className="relative">
+          <div className="relative" ref={docMenuRef}>
             <button
               onClick={() => setIsDocOpen(!isDocOpen)}
-              onBlur={() => setTimeout(() => setIsDocOpen(false), 200)}
+              aria-haspopup="menu"
+              aria-expanded={isDocOpen}
               className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-primary transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               Documentation
@@ -305,6 +325,7 @@ const Header: React.FC<HeaderProps> = ({
                   <Link
                     key={item.path}
                     to={item.path}
+                    onClick={() => setIsDocOpen(false)}
                     className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
                       location.pathname === item.path
                         ? 'bg-primary/10 text-primary'
