@@ -157,6 +157,30 @@ router.post("/share", async (req, res) => {
   }
 });
 
+// One shared result, for anyone it was shared with.
+router.get("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user && req.user.id;
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const workspace = await prisma.sharedWorkspace.findUnique({ where: { id } });
+    if (!workspace) return res.status(404).json({ error: "That shared result no longer exists." });
+
+    const access = accessFor(workspace, userId, req.user.email);
+    if (!access) return res.status(403).json({ error: "You do not have access to this result." });
+
+    const emails = await ownerEmails();
+    res.json({
+      ...present(workspace, access, emails.get(workspace.ownerId)),
+      result: workspace.result,
+    });
+  } catch (error) {
+    console.error("Error fetching shared workspace:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // Comments on a shared result. View-only recipients cannot write here.
 router.post("/:id/comments", async (req, res) => {
   try {

@@ -37,6 +37,11 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
   const [sharedQueries, setSharedQueries] = useState<SharedQuery[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [chatMessages, setChatMessages] = useState<any[]>([]);
+  const [openShare, setOpenShare] = useState<SharedQuery | null>(null);
+  const [comments, setComments] = useState<any[]>([]);
+  const [commentText, setCommentText] = useState('');
+  const [commentStatus, setCommentStatus] = useState<string | null>(null);
+  const [sharedDetail, setSharedDetail] = useState<any>(null);
 
   useEffect(() => {
     if (!isOpen || !user) return;
@@ -65,6 +70,49 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
       .then(data => setChatMessages(Array.isArray(data) ? data : []))
       .catch(err => console.error('Error fetching chat:', err));
   }, [isOpen, user]);
+
+  const openSharedResult = async (item: SharedQuery) => {
+    setOpenShare(item);
+    setComments([]);
+    setCommentText('');
+    setCommentStatus(null);
+    setSharedDetail(null);
+    try {
+      const detailRes = await fetch(`${getApiUrl()}/api/collaboration/${item.id}`, {
+        headers: getAuthHeaders(),
+      });
+      const detail = await detailRes.json().catch(() => ({}));
+      if (detailRes.ok) setSharedDetail(detail);
+      else setCommentStatus(detail.error || 'Could not open this result.');
+
+      const res = await fetch(`${getApiUrl()}/api/collaboration/${item.id}/comments`, {
+        headers: getAuthHeaders(),
+      });
+      const json = await res.json().catch(() => []);
+      if (res.ok && Array.isArray(json)) setComments(json);
+      else if (json && json.error) setCommentStatus(json.error);
+    } catch (err) {
+      setCommentStatus('Could not load the comments.');
+    }
+  };
+
+  const postComment = async () => {
+    if (!openShare || !commentText.trim()) return;
+    setCommentStatus(null);
+    try {
+      const res = await fetch(`${getApiUrl()}/api/collaboration/${openShare.id}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ content: commentText.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `Comment failed (${res.status})`);
+      setComments((prev) => [...prev, json]);
+      setCommentText('');
+    } catch (err) {
+      setCommentStatus(err instanceof Error ? err.message : 'Could not add the comment.');
+    }
+  };
 
   const handleSendChat = () => {
     if (!chatMessage.trim()) return;
@@ -174,6 +222,83 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
               )}
 
               {activeTab === 'shared' && (
+                openShare ? (
+                  <div className="space-y-4">
+                    <button
+                      onClick={() => setOpenShare(null)}
+                      className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline"
+                    >
+                      Back to shared results
+                    </button>
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                      <p className="font-medium text-slate-800 dark:text-white">{openShare.query}</p>
+                      <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-500">
+                        <span>{openShare.isOwner ? 'Shared by you' : `Shared by ${openShare.sharedBy}`}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                          {openShare.isOwner ? 'Owner' : openShare.permission}
+                        </span>
+                        <span>{openShare.timestamp}</span>
+                      </div>
+                    </div>
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                      <h4 className="font-semibold text-sm text-slate-700 dark:text-slate-200 mb-2">Result</h4>
+                      {sharedDetail && sharedDetail.result ? (
+                        <pre className="text-xs whitespace-pre-wrap break-words text-slate-700 dark:text-slate-200 max-h-64 overflow-auto">
+                          {(() => {
+                            try {
+                              const parsed = JSON.parse(sharedDetail.result);
+                              return parsed.synthesis || JSON.stringify(parsed, null, 2);
+                            } catch {
+                              return String(sharedDetail.result);
+                            }
+                          })()}
+                        </pre>
+                      ) : (
+                        <p className="text-xs text-slate-400">Loading the result...</p>
+                      )}
+                    </div>
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                      <h4 className="font-semibold text-sm text-slate-700 dark:text-slate-200 mb-2">
+                        Comments ({comments.length})
+                      </h4>
+                      {comments.length === 0 ? (
+                        <p className="text-xs text-slate-400">No comments yet.</p>
+                      ) : (
+                        <ul className="space-y-2 mb-3">
+                          {comments.map((c) => (
+                            <li key={c.id} className="text-xs">
+                              <span className="font-semibold text-slate-700 dark:text-slate-200">{c.userEmail}</span>
+                              <span className="text-slate-400"> {new Date(c.createdAt).toLocaleString()}</span>
+                              <p className="text-slate-600 dark:text-slate-300 whitespace-pre-wrap">{c.content}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {openShare.canComment ? (
+                        <div className="flex gap-2">
+                          <input
+                            value={commentText}
+                            onChange={(e) => setCommentText(e.target.value)}
+                            placeholder="Add a comment"
+                            className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-white"
+                          />
+                          <button
+                            onClick={postComment}
+                            disabled={!commentText.trim()}
+                            className="px-3 py-2 text-sm font-semibold text-white bg-indigo-500 rounded-lg hover:bg-indigo-600 disabled:opacity-50 transition-colors"
+                          >
+                            Comment
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-500">
+                          You have view-only access to this result, so you cannot comment.
+                        </p>
+                      )}
+                      {commentStatus && <p className="mt-2 text-xs text-red-500">{commentStatus}</p>}
+                    </div>
+                  </div>
+                ) : (
                 <div className="space-y-4">
                   {sharedQueries.length === 0 ? (
                     <div className="text-center py-12">
@@ -183,7 +308,11 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
                     </div>
                   ) : (
                     sharedQueries.map(query => (
-                      <div key={query.id} className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                      <button
+                        key={query.id}
+                        onClick={() => openSharedResult(query)}
+                        className="w-full text-left p-4 bg-slate-50 dark:bg-slate-800 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                      >
                         <p className="font-medium text-slate-800 dark:text-white">{query.query}</p>
                         <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-slate-500">
                           <span className="flex items-center gap-1">
@@ -202,10 +331,11 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
                             {query.comments} comments
                           </span>
                         </div>
-                      </div>
+                      </button>
                     ))
                   )}
                 </div>
+                )
               )}
 
               {activeTab === 'chat' && (
