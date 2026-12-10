@@ -30,20 +30,24 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
   return (
     <div className="relative overflow-hidden min-h-[85vh] flex items-center bg-[#F8FAFC] dark:bg-[#0f1a24]">
 
-      {/* Background artwork: original generated plate illustration, light and dark. */}
-      <div className="absolute inset-0 z-0 pointer-events-none" aria-hidden="true">
+      {/* Background photograph: modern pharmaceutical laboratory, light and dark variants. */}
+      <div className="absolute inset-0 z-0" aria-hidden="true">
         <img
-          src="/images/bg/cc-hero-light.webp"
+          src="/images/bg/cc-hero-lab-light.webp"
           alt=""
-          className="w-full h-full object-cover opacity-45 sm:opacity-100 dark:hidden"
+          className="w-full h-full object-cover object-right dark:hidden"
           decoding="async"
+          fetchPriority="high"
         />
         <img
-          src="/images/bg/cc-hero-dark.webp"
+          src="/images/bg/cc-hero-lab-dark.webp"
           alt=""
-          className="w-full h-full object-cover opacity-60 sm:opacity-100 hidden dark:block"
+          className="w-full h-full object-cover object-right hidden dark:block"
           decoding="async"
         />
+        {/* Scrim: keeps the headline readable over the photograph. */}
+        <div className="absolute inset-0 sm:hidden bg-[#F8FAFC]/85 dark:bg-[#0f1a24]/85" />
+        <div className="absolute inset-0 hidden sm:block bg-gradient-to-r from-[#F8FAFC] via-[#F8FAFC]/88 to-[#F8FAFC]/20 dark:from-[#0f1a24] dark:via-[#0f1a24]/85 dark:to-[#0f1a24]/30" />
       </div>
 
       <div className="relative z-20 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
