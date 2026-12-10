@@ -612,10 +612,15 @@ const Workspace = () => {
             const patentAgent = agents.find(a => a.name === AgentName.PATENTS && a.status === AgentStatus.DONE);
             const clinicalAgent = agents.find(a => a.name === AgentName.CLINICAL && a.status === AgentStatus.DONE);
 
-            overviewData.push({ "KPI": "Market Size", "Value": marketAgent?.result?.[AgentName.MARKET_DATA]?.marketSizeUSD || "N/A", "Unit": "USD" });
-            overviewData.push({ "KPI": "CAGR", "Value": marketAgent?.result?.[AgentName.MARKET_DATA]?.cagr || "N/A", "Unit": "%" });
-            overviewData.push({ "KPI": "High-Risk Patents", "Value": patentAgent?.result?.[AgentName.PATENTS]?.patents?.filter(p => p.ftRisk === 'High').length || 0, "Unit": "Count" });
-            overviewData.push({ "KPI": "Active Clinical Trials", "Value": clinicalAgent?.result?.[AgentName.CLINICAL]?.trials?.filter(t => t.status.includes('Recruiting') || t.status.includes('Active')).length || 0, "Unit": "Count" });
+            const marketResult = marketAgent?.result?.[AgentName.MARKET_DATA];
+            const patentsFound = patentAgent?.result?.[AgentName.PATENTS]?.patents;
+            const trialsFound = clinicalAgent?.result?.[AgentName.CLINICAL]?.trials;
+            // Only report a figure when a real source returned one. A missing source
+            // says so instead of showing a zero that reads like a measured result.
+            overviewData.push({ "KPI": "Market Size", "Value": marketResult?.marketSizeUSD ? `$${marketResult.marketSizeUSD}` : (marketResult?.note || "No market data source connected"), "Unit": "USD" });
+            overviewData.push({ "KPI": "CAGR", "Value": marketResult?.cagr || (marketResult?.note || "No market data source connected"), "Unit": "%" });
+            overviewData.push({ "KPI": "Patents Returned", "Value": Array.isArray(patentsFound) ? patentsFound.length : (patentAgent?.result?.[AgentName.PATENTS]?.note || "No patent source connected"), "Unit": "Count" });
+            overviewData.push({ "KPI": "Clinical Trials Returned", "Value": Array.isArray(trialsFound) ? trialsFound.length : (clinicalAgent?.result?.[AgentName.CLINICAL]?.note || "No trials source connected"), "Unit": "Count" });
             overviewData.push({ "KPI": "Agents Completed", "Value": agents.filter(a => a.status === AgentStatus.DONE).length, "Unit": "Count" });
 
             const overviewWs = XLSX.utils.json_to_sheet(overviewData);
@@ -634,7 +639,7 @@ const Workspace = () => {
                                 sheetData = [
                                     { "Category": "Therapy Area", "Value": marketData.therapy },
                                     { "Category": "Molecule", "Value": marketData.molecule },
-                                    { "Category": "Market Size", "Value": `$${marketData.marketSizeUSD}` },
+                                    { "Category": "Market Size", "Value": marketData.marketSizeUSD ? `$${marketData.marketSizeUSD}` : (marketData.note || "No market data source connected") },
                                     { "Category": "CAGR", "Value": marketData.cagr },
                                     { "Category": "Key Insights", "Value": marketData.insights },
                                     { "Category": "", "Value": "" },
