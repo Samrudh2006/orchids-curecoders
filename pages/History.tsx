@@ -196,7 +196,7 @@ const History = () => {
             </p>
             <button
               onClick={() => navigate('/')}
-              className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-white bg-primary rounded-lg hover:bg-primary-light transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-white bg-primary rounded-lg hover:bg-primary-dark transition-colors"
             >
               Go to Home
             </button>
@@ -258,7 +258,7 @@ const History = () => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleReplay(item.prompt)}
-                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-light transition-colors"
+                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-dark transition-colors"
                         title="Run this query again"
                       >
                         <ExternalLink className="w-4 h-4" />

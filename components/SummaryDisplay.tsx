@@ -263,7 +263,7 @@ const SummaryDisplay: React.FC<SummaryDisplayProps> = ({ summary, onDownloadPdf,
                                  <button
                                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                                     disabled={!isReportReady || isLoading}
-                                    className="flex items-center gap-2 pl-3 pr-2 py-1.5 text-sm font-semibold text-white bg-primary rounded-md hover:bg-primary-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex items-center gap-2 pl-3 pr-2 py-1.5 text-sm font-semibold text-white bg-primary rounded-md hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                     aria-label="Export Options"
                                  >
                                    {isDownloadingPdf ? <><Spinner className="w-4 h-4" /> PDF...</> :

@@ -10,7 +10,7 @@ const agents = [
     color: '#4F46E5',
     bgColor: 'bg-indigo-600',
     description: 'Market intelligence, sales data, prescription trends, competitor analysis',
-    dataSource: 'IQVIA Database API',
+    dataSource: 'None connected',
     outputs: ['Market size estimates', 'Competitor market share', 'CAGR projections', 'Regional breakdowns'],
     techStack: ['REST API', 'Python', 'Pandas'],
   },
@@ -32,9 +32,9 @@ const agents = [
     color: '#F59E0B',
     bgColor: 'bg-amber-500',
     description: 'Patent landscape analysis, expiry tracking, FTF risk assessment',
-    dataSource: 'USPTO Patent Database',
+    dataSource: 'PatentsView API',
     outputs: ['Patent listings', 'Expiry timelines', 'FTF risk ratings', 'Owner analysis'],
-    techStack: ['USPTO API', 'NLP', 'Elasticsearch'],
+    techStack: ['PatentsView API', 'NLP', 'Elasticsearch'],
   },
   {
     id: 'trials',
@@ -83,8 +83,8 @@ const agents = [
 ];
 
 const dataSources = [
-  { name: 'IQVIA Database', icon: '📊', color: '#4F46E5' },
-  { name: 'USPTO Patents', icon: '📜', color: '#F59E0B' },
+  { name: 'No market data source', icon: '📊', color: '#4F46E5' },
+  { name: 'PatentsView', icon: '📜', color: '#F59E0B' },
   { name: 'ClinicalTrials.gov', icon: '🔬', color: '#EF4444' },
   { name: 'EXIM Trade DB', icon: '🚢', color: '#10B981' },
   { name: 'Web/News APIs', icon: '🌐', color: '#EC4899' },
@@ -311,8 +311,8 @@ const Architecture: React.FC = () => {
                   </div>
 
                   <div className="flex gap-2 text-slate-400 text-sm">
-                    <span className="px-2 py-1 bg-slate-700 rounded text-xs">Gemini 1.5</span>
-                    <span className="px-2 py-1 bg-slate-700 rounded text-xs">LangChain</span>
+                    <span className="px-2 py-1 bg-slate-700 text-slate-200 rounded text-xs">Gemini 1.5</span>
+                    <span className="px-2 py-1 bg-slate-700 text-slate-200 rounded text-xs">LangChain</span>
                   </div>
                 </div>
 

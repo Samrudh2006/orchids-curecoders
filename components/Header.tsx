@@ -198,7 +198,7 @@ function ProfilePanel({ onClose }: { onClose: () => void }) {
             <button
               onClick={handleSaveProfile}
               disabled={saving}
-              className="w-full py-2 bg-primary text-white font-semibold rounded-lg text-sm hover:bg-primary-light transition disabled:opacity-50"
+              className="w-full py-2 bg-primary text-white font-semibold rounded-lg text-sm hover:bg-primary-dark transition disabled:opacity-50"
             >
               {saving ? 'Saving…' : 'Save Profile'}
             </button>
@@ -240,7 +240,7 @@ function ProfilePanel({ onClose }: { onClose: () => void }) {
             <button
               onClick={handleChangePassword}
               disabled={saving}
-              className="w-full py-2 bg-primary text-white font-semibold rounded-lg text-sm hover:bg-primary-light transition disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-2 bg-primary text-white font-semibold rounded-lg text-sm hover:bg-primary-dark transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <Key className="w-4 h-4" />
               {saving ? 'Updating…' : 'Change Password'}
@@ -303,7 +303,7 @@ const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-50 bg-white/70 dark:bg-slate-900/95 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
-        <Link to="/" className="flex items-center hover:opacity-90 transition-opacity">
+        <Link to="/" aria-label="CureCoders home" className="flex items-center hover:opacity-90 transition-opacity">
           <Logo className="h-9 w-auto" />
         </Link>
 
@@ -347,8 +347,8 @@ const Header: React.FC<HeaderProps> = ({
             className="w-full flex items-center gap-3 pl-4 pr-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border-2 border-transparent hover:border-primary/50 transition text-left"
           >
             <Search className="w-5 h-5 text-slate-400" />
-            <span className="flex-1 text-slate-400 text-sm">Search queries... (Ctrl+K)</span>
-            <kbd className="hidden sm:block px-2 py-1 text-xs font-medium text-slate-400 bg-slate-200 dark:bg-slate-700 rounded">⌘K</kbd>
+            <span className="flex-1 text-slate-600 dark:text-slate-300 text-sm">Search queries... (Ctrl+K)</span>
+            <kbd className="hidden sm:block px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-200 dark:bg-slate-700 rounded">⌘K</kbd>
           </button>
         </div>
 
@@ -357,7 +357,9 @@ const Header: React.FC<HeaderProps> = ({
           <div className="lg:hidden relative">
             <button
               onClick={() => setIsNavOpen(!isNavOpen)}
-              className="p-2 rounded-lg text-slate-500 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
+              aria-label={isNavOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isNavOpen}
+              className="p-2.5 rounded-lg text-slate-500 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16m-7 6h7" />
@@ -467,7 +469,7 @@ const Header: React.FC<HeaderProps> = ({
           ) : (
             <button
               onClick={onOpenLogin}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-light transition-colors"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-colors"
             >
               <Lock className="w-3.5 h-3.5" />
               Login

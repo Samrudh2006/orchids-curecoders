@@ -29,11 +29,11 @@ const getAgentInfo = (name: AgentName) => {
     switch(name) {
         case AgentName.DECOMPOSITION: return { icon: <BrainCircuit className={iconClass} />, source: "Master Agent" };
         case AgentName.SYNTHESIS: return { icon: <Zap className={iconClass} />, source: "Master Agent" };
-        case AgentName.MARKET_DATA: return { icon: <BarChart className={iconClass} />, source: "Source: IQVIA Database" };
-        case AgentName.PATENTS: return { icon: <FileText className={iconClass} />, source: "Source: USPTO Database" };
+        case AgentName.MARKET_DATA: return { icon: <BarChart className={iconClass} />, source: "No market data source connected" };
+        case AgentName.PATENTS: return { icon: <FileText className={iconClass} />, source: "Source: PatentsView API" };
         case AgentName.CLINICAL: return { icon: <Microscope className={iconClass} />, source: "Source: ClinicalTrials.gov" };
-        case AgentName.EXIM: return { icon: <Ship className={iconClass} />, source: "Source: EXIM Trade Data" };
-        case AgentName.WEB: return { icon: <Globe className={iconClass} />, source: "Source: Live Web Search" };
+        case AgentName.EXIM: return { icon: <Ship className={iconClass} />, source: "No trade data source connected" };
+        case AgentName.WEB: return { icon: <Globe className={iconClass} />, source: "Source: Google News RSS" };
         case AgentName.INTERNAL: return { icon: <FileText className={iconClass} />, source: "Source: Internal Document" };
         case AgentName.REPORT_GENERATOR: return { icon: <Download className={iconClass} />, source: "Master Agent" };
         default: return { icon: <BrainCircuit className={iconClass} />, source: "System" };

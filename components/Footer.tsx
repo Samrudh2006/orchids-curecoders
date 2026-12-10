@@ -139,7 +139,7 @@ const Footer = () => {
                   href="https://react.dev" 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="flex items-center space-x-1 hover:text-cyan-300 transition-colors"
+                  className="inline-flex items-center space-x-1 py-1.5 min-h-9 hover:text-cyan-300 transition-colors"
                 >
                   <span>React 19</span>
                   <ExternalLink className="w-3 h-3" />
@@ -149,7 +149,7 @@ const Footer = () => {
                   href="https://tailwindcss.com" 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="flex items-center space-x-1 hover:text-cyan-300 transition-colors"
+                  className="inline-flex items-center space-x-1 py-1.5 min-h-9 hover:text-cyan-300 transition-colors"
                 >
                   <span>Tailwind CSS</span>
                   <ExternalLink className="w-3 h-3" />
@@ -159,7 +159,7 @@ const Footer = () => {
                   href="https://ai.google.dev/gemini-api" 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="flex items-center space-x-1 hover:text-cyan-300 transition-colors"
+                  className="inline-flex items-center space-x-1 py-1.5 min-h-9 hover:text-cyan-300 transition-colors"
                 >
                   <span>Gemini AI</span>
                   <ExternalLink className="w-3 h-3" />
@@ -169,7 +169,7 @@ const Footer = () => {
                   href="https://www.chartjs.org" 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="flex items-center space-x-1 hover:text-cyan-300 transition-colors"
+                  className="inline-flex items-center space-x-1 py-1.5 min-h-9 hover:text-cyan-300 transition-colors"
                 >
                   <span>Chart.js</span>
                   <ExternalLink className="w-3 h-3" />

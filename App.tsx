@@ -12,20 +12,32 @@ import ARIAEnhancedWrapper from "./components/ARIAEnhancedWrapper";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
-import History from "./pages/History";
-import Architecture from "./pages/Architecture";
-import SampleOutputs from "./pages/SampleOutputs";
-import MockAPIs from "./pages/MockAPIs";
-import StrategicQueries from "./pages/StrategicQueries";
-import ProductJourney from "./pages/ProductJourney";
-import ReportsDemo from "./pages/ReportsDemo";
-import Payment from "./pages/Payment";
-import SearchModal from "./components/SearchModal";
-import ComparisonTool from "./components/ComparisonTool";
-import CollaborationPanel from "./components/CollaborationPanel";
-import BookmarksManager from "./components/BookmarksManager";
-import KeyboardShortcutsModal from "./components/KeyboardShortcutsModal";
-import VoiceChatWidget from "./components/VoiceChatWidget";
+
+// Everything except the landing page is split out, so a first visit only
+// downloads the route the visitor asked for.
+const History = React.lazy(() => import("./pages/History"));
+const Architecture = React.lazy(() => import("./pages/Architecture"));
+const SampleOutputs = React.lazy(() => import("./pages/SampleOutputs"));
+const MockAPIs = React.lazy(() => import("./pages/MockAPIs"));
+const StrategicQueries = React.lazy(() => import("./pages/StrategicQueries"));
+const ProductJourney = React.lazy(() => import("./pages/ProductJourney"));
+const ReportsDemo = React.lazy(() => import("./pages/ReportsDemo"));
+const Payment = React.lazy(() => import("./pages/Payment"));
+const SearchModal = React.lazy(() => import("./components/SearchModal"));
+const ComparisonTool = React.lazy(() => import("./components/ComparisonTool"));
+const CollaborationPanel = React.lazy(() => import("./components/CollaborationPanel"));
+const BookmarksManager = React.lazy(() => import("./components/BookmarksManager"));
+const KeyboardShortcutsModal = React.lazy(() => import("./components/KeyboardShortcutsModal"));
+const VoiceChatWidget = React.lazy(() => import("./components/VoiceChatWidget"));
+
+function RouteFallback() {
+  return (
+    <div role="status" aria-live="polite" className="flex min-h-[40vh] items-center justify-center">
+      <span className="sr-only">Loading page</span>
+      <span className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-primary" aria-hidden="true" />
+    </div>
+  );
+}
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import LoginModal from "./components/LoginModal";
 import { useAppContext } from "./hooks/useAppContext";
@@ -105,7 +117,16 @@ function AppContent() {
         onOpenCollaboration={() => setShowCollaboration(true)}
         onOpenLogin={() => setShowLogin(true)}
       />
-      <main>
+      <nav aria-label="Skip links">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[80] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-900 focus:shadow-lg dark:focus:bg-slate-800 dark:focus:text-white"
+      >
+        Skip to content
+      </a>
+      </nav>
+      <main id="main-content" tabIndex={-1}>
+        <React.Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route
@@ -154,6 +175,7 @@ function AppContent() {
           />
           <Route path="/payment" element={<Payment />} />
         </Routes>
+        </React.Suspense>
       </main>
       <Footer />
 

@@ -78,10 +78,96 @@ app.use(express.json({ limit: "2mb" }));
 // is enough to stop a single client hammering auth or the paid AI providers.
 // ---------------------------------------------------------------------------
 const RATE_BUCKETS = new Map();
+// ==========================================
+// Open-source monitoring surface
+// ==========================================
+// Prometheus scrapes /api/metrics; Uptime Kuma polls /api/health. Both are
+// dependency-free and count only what this process actually sees.
+const metrics = {
+  startedAt: Date.now(),
+  requests: new Map(), // "METHOD path status" -> count
+  totalRequests: 0,
+  totalErrors: 0,
+};
+
+function metricKey(req, status) {
+  // Collapse ids so the label set stays small: /api/collaboration/<uuid>/comments
+  const path = (req.originalUrl || req.url || "").split("?")[0].replace(
+    /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+    "/:id",
+  );
+  return `${req.method} ${path} ${status}`;
+}
+
+app.use((req, res, next) => {
+  metrics.totalRequests += 1;
+  res.on("finish", () => {
+    const key = metricKey(req, res.statusCode);
+    metrics.requests.set(key, (metrics.requests.get(key) || 0) + 1);
+    if (res.statusCode >= 500) metrics.totalErrors += 1;
+  });
+  next();
+});
+
+app.get("/api/health", async (req, res) => {
+  let db = "unknown";
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    db = "up";
+  } catch {
+    db = "down";
+  }
+  const ok = db === "up";
+  res.status(ok ? 200 : 503).json({
+    status: ok ? "ok" : "degraded",
+    uptimeSeconds: Math.round((Date.now() - metrics.startedAt) / 1000),
+    database: db,
+    aiProviders: ai ? ai.status() : [],
+  });
+});
+
+app.get("/api/metrics", async (req, res) => {
+  const lines = [];
+  const mem = process.memoryUsage();
+  lines.push("# HELP curecoders_uptime_seconds Seconds since this process started");
+  lines.push("# TYPE curecoders_uptime_seconds gauge");
+  lines.push(`curecoders_uptime_seconds ${Math.round((Date.now() - metrics.startedAt) / 1000)}`);
+  lines.push("# HELP curecoders_requests_total HTTP requests handled");
+  lines.push("# TYPE curecoders_requests_total counter");
+  for (const [key, count] of metrics.requests) {
+    const [method, path, status] = key.split(" ");
+    lines.push(
+      `curecoders_requests_total{method="${method}",path="${path}",status="${status}"} ${count}`,
+    );
+  }
+  lines.push("# HELP curecoders_server_errors_total Responses with status 5xx");
+  lines.push("# TYPE curecoders_server_errors_total counter");
+  lines.push(`curecoders_server_errors_total ${metrics.totalErrors}`);
+  lines.push("# HELP curecoders_memory_bytes Resident memory by area");
+  lines.push("# TYPE curecoders_memory_bytes gauge");
+  lines.push(`curecoders_memory_bytes{area="rss"} ${mem.rss}`);
+  lines.push(`curecoders_memory_bytes{area="heap_used"} ${mem.heapUsed}`);
+  lines.push("# HELP curecoders_ai_provider_failures Providers whose last call failed");
+  lines.push("# TYPE curecoders_ai_provider_failures gauge");
+  lines.push(
+    `curecoders_ai_provider_failures ${ai && ai.manager && ai.manager.lastErrors ? ai.manager.lastErrors.size : 0}`,
+  );
+  res.set("Content-Type", "text/plain; version=0.0.4; charset=utf-8");
+  res.send(lines.join("\n") + "\n");
+});
+
 function rateLimit({ windowMs, max, scope }) {
   return (req, res, next) => {
+    // The edge proxy appends the real client address to the end of the chain, so
+    // the last entry is the one the caller cannot forge. The first entry is
+    // whatever the client sent, which would let it rotate its own bucket.
+    const forwarded = String(req.headers["x-forwarded-for"] || "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
     const ip =
-      (req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
+      forwarded[forwarded.length - 1] ||
+      req.headers["x-real-ip"] ||
       req.socket?.remoteAddress ||
       "unknown";
     const key = `${scope}:${ip}`;
@@ -111,6 +197,12 @@ app.use("/api/waitlist", rateLimit({ windowMs: 60_000, max: 5, scope: "waitlist"
 app.use("/api/ai", rateLimit({ windowMs: 60_000, max: 30, scope: "ai" }));
 app.use("/api/generate", rateLimit({ windowMs: 60_000, max: 20, scope: "generate" }));
 app.use("/api/voice", rateLimit({ windowMs: 60_000, max: 30, scope: "voice" }));
+// The two routes that spend provider quota. Without these, an anonymous caller
+// can drain the AI free tiers.
+app.use("/api/synthesize", rateLimit({ windowMs: 60_000, max: 20, scope: "synthesize" }));
+app.use("/api/agent-data", rateLimit({ windowMs: 60_000, max: 40, scope: "agent-data" }));
+// Backstop for everything else under /api.
+app.use("/api", rateLimit({ windowMs: 60_000, max: 150, scope: "api" }));
 
 // Path normalization for Vercel Serverless Functions
 app.use((req, res, next) => {
@@ -182,10 +274,11 @@ app.use("/api/history", requireDb, historyRouter);
 // The service exposes a backward-compatible models object so the voice
 // assistant and existing routes keep working exactly as before.
 //
-// Fallback order (configurable via AI_PROVIDER_FALLBACK_ORDER):
-//   gemini → groq → openrouter → mistral → nvidia → cohere → legacy
+// Fallback order (configurable via AI_PROVIDER_FALLBACK_ORDER). Open-weight
+// models come first and the proprietary model is the last resort:
+//   groq → openrouter → mistral → nvidia → cohere → gemini → gemini_backup → legacy
 const ai = new AIService({
-  defaultProvider: process.env.DEFAULT_AI_PROVIDER || "gemini",
+  defaultProvider: process.env.DEFAULT_AI_PROVIDER || "groq",
   includeLegacy: true,
 });
 
@@ -693,25 +786,21 @@ function chunkText(text, size = 1000, overlap = 200) {
   return chunks;
 }
 
+// Embeddings either come from the provider or fail loudly. A fabricated vector
+// would make retrieval return unrelated chunks while looking healthy.
 async function getEmbedding(text, aiClient) {
   if (!aiClient) {
-    // Return a mock vector of 768 dimensions
-    return Array(768)
-      .fill(0)
-      .map(() => (Math.random() - 0.5) * 0.1);
+    throw new Error("Embedding provider is not configured");
   }
-  try {
-    const response = await aiClient.models.embedContent({
-      model: "text-embedding-004",
-      contents: text,
-    });
-    return response.embedding.values;
-  } catch (e) {
-    console.error("AI embedding failed, returning mock:", e);
-    return Array(768)
-      .fill(0)
-      .map(() => (Math.random() - 0.5) * 0.1);
+  const response = await aiClient.models.embedContent({
+    model: process.env.EMBEDDING_MODEL || "text-embedding-004",
+    contents: text,
+  });
+  const values = response?.embedding?.values;
+  if (!Array.isArray(values) || values.length === 0) {
+    throw new Error("Embedding provider returned no vector");
   }
+  return values;
 }
 
 function cosineSimilarity(vecA, vecB) {
@@ -1030,7 +1119,6 @@ app.post("/api/generate", async (req, res) => {
           required: ["agents"],
         };
         const decompResponse = await ai.models.generateContent({
-          model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
           contents: `Based on prompt "${prompt}", identify which agents are required to answer this. Choose from: ${availableAgents.join(", ")}`,
           config: {
             responseMimeType: "application/json",
@@ -1170,7 +1258,6 @@ app.post("/api/generate", async (req, res) => {
     if (ai) {
       try {
         const response = await ai.models.generateContent({
-          model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
           contents: `Synthesize an executive summary based on user prompt: "${prompt}" and these agent results:\n${JSON.stringify(unifiedData, null, 2)}`,
         });
         synthesisText = response.text;
@@ -1400,7 +1487,6 @@ app.post("/api/decompose", async (req, res) => {
           required: ["agents"],
         };
         const response = await ai.models.generateContent({
-          model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
           contents: `Identify which of these agents are required to answer user prompt: "${prompt}". Choose from: ${availableAgents.join(", ")}`,
           config: {
             responseMimeType: "application/json",
@@ -1503,30 +1589,45 @@ app.post("/api/synthesize", async (req, res) => {
 
     let synthesis = "";
     let voiceSummary = "";
+    let synthesisError = "";
+    let synthesisProvider = "";
     if (ai && results) {
       try {
-        const response = await ai.models.generateContent({
-          model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
-          contents: `Synthesize a professional report based on the user's prompt "${prompt}" and these gathered results:\n${JSON.stringify(results, null, 2)}`,
-        });
+        // Go through the provider chain directly so the response can say which
+        // provider actually wrote the summary.
+        const response = await ai.generateResponse(
+          `Synthesize a professional report based on the user's prompt "${prompt}" and these gathered results:\n${JSON.stringify(results, null, 2)}`,
+        );
         synthesis = response.text;
+        synthesisProvider = response.provider || "";
 
-        const voiceResponse = await ai.models.generateContent({
-          model: (process.env.GEMINI_MODEL || "gemini-3.5-flash"),
-          contents: `Based on this report, write a 2-3 sentence friendly summary that an AI voice assistant will speak out loud to the user. Do not use markdown or complex formatting:\n${synthesis}`,
-        });
+        const voiceResponse = await ai.generateResponse(
+          `Based on this report, write a 2-3 sentence friendly summary that an AI voice assistant will speak out loud to the user. Do not use markdown or complex formatting:\n${synthesis}`,
+        );
         voiceSummary = voiceResponse.text;
       } catch (e) {
+        synthesisError = e && e.message ? e.message : "unknown error";
         console.error("AI Synthesis failed:", e);
       }
     }
 
     if (!synthesis) {
-      synthesis = `### Synthesis for ${prompt}\n\nNo Gemini API Key is configured on the backend server. A direct analysis is not possible. Presenting compiled datasets.`;
-      voiceSummary = "Here is the compiled data for your request.";
+      // Every provider failed or none is configured. Say which, in plain words, and
+      // still hand back what the worker agents did collect instead of a dead end.
+      const collected = Array.isArray(results)
+        ? results.filter((r) => r && (r.data || r.result)).length
+        : 0;
+      synthesis =
+        `### Summary for ${prompt}\n\n` +
+        (synthesisError
+          ? `The summary model could not be reached (${synthesisError}).`
+          : "No language model provider is configured on the server.") +
+        ` ${collected} agent${collected === 1 ? "" : "s"} returned data, shown below exactly as the sources gave it.`;
+      voiceSummary = "The summary model was unavailable. The agent results are on screen.";
+      return res.status(200).json({ synthesis, voiceSummary, degraded: true, provider: "" });
     }
 
-    res.json({ synthesis, voiceSummary });
+    res.json({ synthesis, voiceSummary, provider: synthesisProvider });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

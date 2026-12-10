@@ -27,7 +27,7 @@
 | [🏗️ Architecture](#️-architecture) | 7 AI agents under the hood |
 | [🛠️ Tech Stack](#️-tech-stack) | Technologies used |
 | [🚀 Getting Started](#-getting-started) | Run it yourself |
-| [🔌 Mock APIs & Data](#-mock-apis--data-sources) | Where insights come from |
+| [🔌 Data Sources](#-data-sources) | Where insights come from |
 | [📄 Reports](#-reports--outputs) | PDF / Excel / PPT exports |
 | [🔒 Security](#-security) | How we protect data |
 | [🗺️ Roadmap](#️-roadmap) | What's coming next |
@@ -90,9 +90,9 @@
 | 🚀 **Pipeline Visualization** | Molecule-by-molecule competitor pipelines |
 | 📄 **Export Anywhere** | PDF reports, Excel models, 5-slide PPT decks |
 
-### 🔌 Data Sources (Mock APIs)
+### 🔌 Data Sources
 
-Connectors for FDA, ClinicalTrials.gov, USPTO, EMA, PubMed, EvaluatePharma-style endpoints — see [/apis](https://orchids-curecoders.vercel.app/apis).
+Live connectors for ClinicalTrials.gov, patent search and web research, plus the AI providers that write the synthesis. Every number and citation on the site comes from one of them at run time — see [/apis](https://orchids-curecoders.vercel.app/apis) for the exact endpoints and response shapes.
 
 ---
 
@@ -179,18 +179,17 @@ npm run preview    # preview the production build
 
 ---
 
-## 🔌 Mock APIs & Data Sources
+## 🔌 Data Sources
 
-| Source | Purpose | Endpoint |
+| Source | Purpose | Where it runs |
 |---|---|---|
-| 🏛️ **FDA Drugs@FDA** | Approved drugs, labels | `/api/mock/fda` |
-| 🧪 **ClinicalTrials.gov** | Trial phase, status, sponsor | `/api/mock/trials` |
-| ⚖️ **USPTO** | Patent filings & expiry | `/api/mock/patents` |
-| 📚 **PubMed** | Literature signals | `/api/mock/pubmed` |
-| 📈 **Market (Evaluate-style)** | Sizing, share, forecasts | `/api/mock/market` |
-| 💊 **EMA** | EU approvals & pipelines | `/api/mock/ema` |
+| 🧪 **ClinicalTrials.gov API v2** | Registered trials, phase, status, sponsor | `GET /api/agent-data` (`clinical_trials`) |
+| 🔎 **Web research (Tavily)** | Literature and news signals | `POST /api/agent-data` (`web_research`) |
+| ⚖️ **Patent search (PatentsView)** | Patent filings and expiry | `POST /api/agent-data` (`patents`) |
+| 🤖 **AI providers** | Synthesis text, with a fallback chain | `POST /api/synthesize` |
+| 📈 **Status API** | Measured reachability and latency for each of the above | `GET /api/status` |
 
-Browse the interactive catalog at [/apis](https://orchids-curecoders.vercel.app/apis).
+A connector with no key configured reports `not configured` in `/api/status` and returns an empty result. It never returns invented data.
 
 ---
 
@@ -210,12 +209,39 @@ Browse the interactive catalog at [/apis](https://orchids-curecoders.vercel.app/
 | Layer | Implementation |
 |---|---|
 | 🔐 **Transport** | HTTPS enforced on all routes |
-| 🛡️ **Input Validation** | Zod schemas on every server function |
+| 🛡️ **Input Validation** | Explicit per-route validation of required fields and types |
 | 🔑 **Secrets** | Environment-only; never bundled |
-| 📁 **Uploads** | Type/size validated; sandboxed parsing |
-| 🚫 **No PII Persistence** | Demo mode does not store user uploads |
+| 🪪 **Authorization** | JWT on every user route; rows are scoped to the caller's user id |
+| 📁 **Uploads** | Type/size validated before parsing |
+| 🚦 **Rate Limiting** | Per-IP limits on the AI and agent routes |
+| 🧱 **Headers** | CSP (report-only), HSTS, nosniff, frame and referrer policy in `vercel.json` |
 
 See [SECURITY.md](./SECURITY.md) for responsible-disclosure details.
+
+### ⚡ Performance budget
+
+`npm run build` emits a compiled Tailwind stylesheet (about 17 KB gzipped) and route-split chunks. The hero photograph ships as AVIF with a WebP fallback at two widths, the export libraries (html2canvas, jsPDF, Chart.js, SheetJS, PptxGenJS) load only when someone exports, and the two fonts are self-hosted and subset. Lighthouse mobile on the deployed build, 2026-12-10: Performance 90, Accessibility 100, Best Practices 96, SEO 100.
+
+### 📈 Monitoring (open source)
+
+Both endpoints are dependency-free and need no account:
+
+| Endpoint | Format | Scrape with |
+|---|---|---|
+| `GET /api/health` | JSON: uptime, database reachability, provider status | Uptime Kuma, any HTTP monitor |
+| `GET /api/metrics` | Prometheus text format: request counts by route and status, 5xx total, memory, uptime, provider failures | Prometheus, then Grafana dashboards |
+
+Run them yourself with Docker:
+
+```bash
+# Uptime Kuma - one container, add /api/health as an HTTP(s) monitor
+docker run -d -p 3001:3001 louislam/uptime-kuma:1
+
+# Prometheus - scrape https://<your-deployment>/api/metrics
+# Grafana - point it at Prometheus and graph curecoders_requests_total
+docker run -d -p 9090:9090 -v "$PWD/prometheus.yml:/etc/prometheus/prometheus.yml" prom/prometheus
+docker run -d -p 3000:3000 grafana/grafana-oss
+```
 
 ---
 
@@ -224,7 +250,7 @@ See [SECURITY.md](./SECURITY.md) for responsible-disclosure details.
 | Status | Feature |
 |---|---|
 | ✅ | Master Agent Workspace |
-| ✅ | 7 specialized agents (mock) |
+| ✅ | 7 specialized agents, each on a real connector |
 | ✅ | Document upload & ingest UI |
 | ✅ | PDF / Excel / PPT export demos |
 | ✅ | 30+ instant query catalog |

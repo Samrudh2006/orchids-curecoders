@@ -194,14 +194,14 @@ const DragDropUpload: React.FC<DragDropUploadProps> = ({
                             </p>
                         </div>
                         
-                        <div className="text-xs text-slate-400 dark:text-slate-500">
+                        <div className="text-xs text-slate-600 dark:text-slate-300">
                             Supports: PDF, Word, Excel, PowerPoint, Text files
                         </div>
 
                         {!isDragOver && (
                             <button
                                 type="button"
-                                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors"
+                                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-primary-dark bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors"
                             >
                                 <UploadCloud className="w-4 h-4" />
                                 Choose File

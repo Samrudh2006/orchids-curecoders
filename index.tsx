@@ -1,3 +1,5 @@
+import './styles/fonts.css';
+import './styles/index.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
@@ -5,7 +7,6 @@ import { AppProvider } from './context/AppContext';
 import { QueryLimitProvider } from './context/QueryLimitContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { VoiceAssistantProvider } from './context/VoiceAssistantContext';
-import { GoogleOAuthProvider } from '@react-oauth/google';
 import ErrorBoundary from './components/ErrorBoundary';
 
 const rootElement = document.getElementById('root');
@@ -19,7 +20,6 @@ const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <ErrorBoundary>
-      <GoogleOAuthProvider clientId={googleClientId}>
         <ThemeProvider>
           <VoiceAssistantProvider>
             <QueryLimitProvider>
@@ -29,7 +29,6 @@ root.render(
             </QueryLimitProvider>
           </VoiceAssistantProvider>
         </ThemeProvider>
-      </GoogleOAuthProvider>
     </ErrorBoundary>
   </React.StrictMode>
 );

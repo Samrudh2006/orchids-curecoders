@@ -10,7 +10,24 @@ import {
   BarChart,
 } from "./Icons";
 import getApiUrl from "../services/apiConfig";
-import { GoogleLogin } from "@react-oauth/google";
+// Google Sign-In pulls about 105 KB from accounts.google.com. It is loaded when
+// the sign-in dialog opens instead of on every page visit.
+const GoogleSignIn = React.lazy(async () => {
+  const [{ GoogleOAuthProvider, GoogleLogin }] = await Promise.all([
+    import("@react-oauth/google"),
+  ]);
+  const clientId =
+    (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID ||
+    "placeholder-client-id.apps.googleusercontent.com";
+  return {
+    default: (props: any) => (
+      <GoogleOAuthProvider clientId={clientId}>
+        <GoogleLogin {...props} />
+      </GoogleOAuthProvider>
+    ),
+  };
+});
+import { Dialog, DialogContent } from "./ui/dialog";
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -115,10 +132,13 @@ export default function LoginModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
-      style={{ background: "rgba(0,0,0,0.72)" }}
-    >
+    <Dialog open={isOpen} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent
+        label={isRegister ? "Create your CureCoders account" : "Sign in to CureCoders"}
+        hideClose
+        overlayClassName="bg-black/70 backdrop-blur-none"
+        className="w-[calc(100vw-2rem)] max-w-[900px] rounded-3xl bg-transparent p-0 shadow-none"
+      >
       <style>{`
         @keyframes loginFadeIn { from { opacity:0; transform:scale(0.96) translateY(12px); } to { opacity:1; transform:scale(1) translateY(0); } }
         @keyframes gradientShift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
@@ -427,14 +447,16 @@ export default function LoginModal({
           </div>
 
           <div className="flex justify-center mb-5 w-full">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={() => setError("Google Login Failed")}
-              theme="outline"
-              size="large"
-              shape="rectangular"
-              width="100%"
-            />
+            <React.Suspense fallback={<div className="h-10 w-full" aria-hidden="true" />}>
+              <GoogleSignIn
+                onSuccess={handleGoogleSuccess}
+                onError={() => setError("Google Login Failed")}
+                theme="outline"
+                size="large"
+                shape="rectangular"
+                width="100%"
+              />
+            </React.Suspense>
           </div>
 
           {/* Switch mode */}
@@ -471,6 +493,7 @@ export default function LoginModal({
           )}
         </div>
       </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

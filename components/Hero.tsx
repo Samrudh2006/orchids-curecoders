@@ -1,6 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useVoiceFeatures } from '../hooks/useVoiceFeatures';
+import { useTheme } from '../context/ThemeContext';
+import { Spotlight } from './ui/spotlight';
+import { ShimmerButton } from './ui/shimmer-button';
+import { Reveal } from './ui/reveal';
 
 interface HeroProps {
     onTryDemo: () => void;
@@ -21,6 +25,7 @@ const MoleculeParticles = () => (
 
 const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
   const { explainFeature } = useVoiceFeatures();
+  const { isDark } = useTheme();
 
   const handleDemoClick = () => {
     explainFeature('demo-suggestion');
@@ -32,24 +37,33 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
 
       {/* Background photograph: modern pharmaceutical laboratory, light and dark variants. */}
       <div className="absolute inset-0 z-0" aria-hidden="true">
-        <img
-          src="/images/bg/cc-hero-lab-light.webp"
-          alt=""
-          className="w-full h-full object-cover object-right dark:hidden"
-          decoding="async"
-          fetchPriority="high"
-        />
-        <img
-          src="/images/bg/cc-hero-lab-dark.webp"
-          alt=""
-          className="w-full h-full object-cover object-right hidden dark:block"
-          decoding="async"
-        />
+        {/* Only the active theme's photograph is fetched; the hidden one used to
+            download too, which cost about 145 KB on every visit. */}
+        <picture>
+          <source
+            type="image/avif"
+            srcSet={(isDark ? "/images/bg/cc-hero-lab-dark-800.avif 800w, /images/bg/cc-hero-lab-dark-1280.avif 1280w"
+                           : "/images/bg/cc-hero-lab-light-800.avif 800w, /images/bg/cc-hero-lab-light-1280.avif 1280w")}
+            sizes="100vw"
+          />
+          <img
+            src={isDark ? "/images/bg/cc-hero-lab-dark.webp" : "/images/bg/cc-hero-lab-light.webp"}
+            srcSet={isDark ? "/images/bg/cc-hero-lab-dark-800.webp 800w, /images/bg/cc-hero-lab-dark-1280.webp 1280w"
+                           : "/images/bg/cc-hero-lab-light-800.webp 800w, /images/bg/cc-hero-lab-light-1280.webp 1280w"}
+            sizes="100vw"
+            alt=""
+            className="w-full h-full object-cover object-right"
+            decoding="async"
+            fetchPriority="high"
+          />
+        </picture>
         {/* Light veil behind the text only: the photograph fills the whole hero. */}
         <div className="absolute inset-0 sm:hidden bg-[radial-gradient(ellipse_105%_72%_at_50%_42%,rgba(248,250,252,0.95)_0%,rgba(248,250,252,0.88)_55%,rgba(248,250,252,0.55)_80%,rgba(248,250,252,0.30)_100%)] dark:bg-[radial-gradient(ellipse_105%_72%_at_50%_42%,rgba(15,26,36,0.95)_0%,rgba(15,26,36,0.88)_55%,rgba(15,26,36,0.55)_80%,rgba(15,26,36,0.35)_100%)]" />
         <div className="absolute inset-0 hidden sm:block bg-[radial-gradient(ellipse_60%_64%_at_50%_46%,rgba(248,250,252,0.58)_0%,rgba(248,250,252,0.36)_45%,rgba(248,250,252,0.12)_72%,rgba(248,250,252,0.0)_100%)] dark:bg-[radial-gradient(ellipse_60%_64%_at_50%_46%,rgba(15,26,36,0.74)_0%,rgba(15,26,36,0.56)_45%,rgba(15,26,36,0.24)_72%,rgba(15,26,36,0.0)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#F8FAFC]/95 via-[#F8FAFC]/45 to-transparent dark:from-[#0f1a24]/95 dark:via-[#0f1a24]/45" />
       </div>
+
+      <Spotlight className="z-10 hidden dark:block" />
 
       <div className="relative z-20 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 [text-shadow:0_1px_3px_rgba(248,250,252,0.9)] dark:[text-shadow:0_1px_3px_rgba(15,26,36,0.85)]">
         <div className="max-w-4xl mx-auto text-left sm:text-center animate-fade-in">
@@ -87,16 +101,15 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
           </ul>
 
           <div className="mt-10">
-            <button
+            <ShimmerButton
               onClick={handleDemoClick}
-              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold text-white rounded-md bg-[#0e7490] hover:bg-[#0b5f76] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0e7490]"
               onMouseEnter={() => explainFeature('workspace')}
             >
               <span>Start Your Analysis</span>
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5-5 5M6 12h12" />
               </svg>
-            </button>
+            </ShimmerButton>
 
             <div className="mt-5 flex justify-start sm:justify-center">
               <p className="inline-flex items-center rounded-md border border-[#cbd5e1] bg-[#F8FAFC]/95 px-3 py-1.5 text-sm font-medium text-[#0f172a] dark:border-slate-600 dark:bg-[#0f1a24]/95 dark:text-slate-100">
@@ -105,10 +118,10 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
             </div>
           </div>
 
-          <div className="mt-14 p-6 rounded-md border border-[#94a3b8] bg-[#F8FAFC]/95 shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:border-slate-600 dark:bg-[#0f1a24]/95 text-left">
-            <h3 className="text-xs font-bold uppercase tracking-wider mb-4 text-[#334155] dark:text-slate-200">
+          <Reveal className="mt-14 p-6 rounded-md border border-[#94a3b8] bg-[#F8FAFC]/95 shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:border-slate-600 dark:bg-[#0f1a24]/95 text-left">
+            <h2 className="text-xs font-bold uppercase tracking-wider mb-4 text-[#334155] dark:text-slate-200">
               Explore Our Platform
-            </h3>
+            </h2>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
               {[
                 { to: '/architecture', label: 'Architecture', desc: '7 AI Agents' },
@@ -126,7 +139,7 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
                 </li>
               ))}
             </ul>
-          </div>
+          </Reveal>
 
         </div>
       </div>

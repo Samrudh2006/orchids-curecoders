@@ -11,6 +11,7 @@ import { useAppContext } from '../hooks/useAppContext';
 import { useVoiceFeatures } from '../hooks/useVoiceFeatures';
 import DocumentManager from './DocumentManager';
 import DragDropUpload from './DragDropUpload';
+import { loadPdfLibs, loadExcelLib, loadPptxLib } from "../services/lazyScripts";
 import getApiUrl from '../services/apiConfig';
 
 const Workspace = () => {
@@ -141,12 +142,19 @@ const Workspace = () => {
 
         if (!ctx || !window.Chart) return;
 
+        // Only plot competitors that reported a share. A placeholder number would
+        // put invented market data in an exported report.
+        const withShare = competitors
+            .filter((c) => typeof c.marketShare === 'number' && Number.isFinite(c.marketShare))
+            .slice(0, 5);
+        if (withShare.length === 0) return;
+
         const chart = new window.Chart(ctx, {
             type: 'pie',
             data: {
-                labels: competitors.slice(0, 5).map(c => c.name || `Company ${competitors.indexOf(c) + 1}`),
+                labels: withShare.map(c => c.name || `Company ${competitors.indexOf(c) + 1}`),
                 datasets: [{
-                    data: competitors.slice(0, 5).map(c => c.marketShare || Math.random() * 30 + 5),
+                    data: withShare.map(c => c.marketShare),
                     backgroundColor: [
                         '#06b6d4', '#f59e0b', '#3b82f6', '#ef4444', '#10b981'
                     ],
@@ -370,7 +378,13 @@ const Workspace = () => {
     };
 
     const handleDownloadPdf = async () => {
-        // Check if libraries are loaded
+        // Export libraries are fetched on first use, so wait for them here.
+        try {
+            await loadPdfLibs();
+        } catch (error) {
+            alert("Could not load the PDF libraries. Check your connection and try again.");
+            return;
+        }
         const html2canvas = window.html2canvas;
         const jsPDF = window.jspdf?.jsPDF;
         const Chart = window.Chart;
@@ -573,12 +587,18 @@ const Workspace = () => {
         }
     };
 
-    const handleExportExcel = () => {
+    const handleExportExcel = async () => {
         if (queryId) {
             window.open(`${getApiUrl()}/api/reports/excel?queryId=${queryId}`);
             return;
         }
 
+        try {
+            await loadExcelLib();
+        } catch (error) {
+            alert("Could not load the Excel library. Check your connection and try again.");
+            return;
+        }
         const XLSX = window.XLSX;
 
         if (!XLSX) {
@@ -721,12 +741,18 @@ const Workspace = () => {
         }
     };
 
-    const handleExportPpt = () => {
+    const handleExportPpt = async () => {
         if (queryId) {
             window.open(`${getApiUrl()}/api/reports/pptx?queryId=${queryId}`);
             return;
         }
 
+        try {
+            await loadPptxLib();
+        } catch (error) {
+            alert("Could not load the PowerPoint library. Check your connection and try again.");
+            return;
+        }
         const PptxGenJS = window.PptxGenJS;
 
         console.log("PowerPoint export attempt:", {
@@ -1045,7 +1071,7 @@ const Workspace = () => {
                                 <button
                                     onClick={() => runMasterAgent(prompt)}
                                     disabled={!prompt.trim() || isOrchestrating}
-                                    className="absolute top-1/2 right-4 -translate-y-1/2 flex items-center justify-center gap-2 px-4 py-2 font-semibold text-white bg-primary rounded-lg shadow-md hover:bg-primary-light disabled:bg-slate-400 disabled:cursor-not-allowed dark:disabled:bg-slate-600 transition-all duration-300 transform hover:scale-105 disabled:scale-100"
+                                    className="absolute top-1/2 right-4 -translate-y-1/2 flex items-center justify-center gap-2 px-4 py-2 font-semibold text-white bg-primary rounded-lg shadow-md hover:bg-primary-dark disabled:bg-slate-400 disabled:cursor-not-allowed dark:disabled:bg-slate-600 transition-all duration-300 transform hover:scale-105 disabled:scale-100"
                                 >
                                     <Sparkles className="w-5 h-5" />
                                     {isOrchestrating ? 'Running...' : 'Run Agents'}
@@ -1145,7 +1171,7 @@ const Workspace = () => {
                             <div className="mt-6 flex justify-center gap-3">
                                 <button
                                     onClick={() => window.dispatchEvent(new CustomEvent('open-login'))}
-                                    className="px-5 py-2.5 bg-primary hover:bg-primary-light text-white font-semibold rounded-lg shadow-md transition-all"
+                                    className="px-5 py-2.5 bg-primary hover:bg-primary-dark text-white font-semibold rounded-lg shadow-md transition-all"
                                 >
                                     Log In / Sign Up
                                 </button>

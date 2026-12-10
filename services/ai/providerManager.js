@@ -4,6 +4,9 @@ import OpenRouterProvider from "./providers/openRouterProvider.js";
 import CohereProvider from "./providers/cohereProvider.js";
 import MistralProvider from "./providers/mistralProvider.js";
 import NVIDIAProvider from "./providers/nvidiaProvider.js";
+import CerebrasProvider from "./providers/cerebrasProvider.js";
+import QwenProvider from "./providers/qwenProvider.js";
+import LocalProvider from "./providers/localProvider.js";
 import LegacyProvider from "./providers/legacyProvider.js";
 import {
   AIUnavailableError,
@@ -23,8 +26,10 @@ import {
  *   - Log provider errors WITHOUT crashing the server.
  *   - Keep a single shared instance of each provider (lazy init, reuse).
  *
- * The default fallback order (configurable via AI_PROVIDER_FALLBACK_ORDER):
- *   gemini → groq → openrouter → mistral → nvidia → cohere → legacy
+ * The default fallback order (configurable via AI_PROVIDER_FALLBACK_ORDER), open
+ * weights first and the proprietary model last:
+ *   groq → openrouter → qwen → mistral → nvidia → cerebras → cohere → local
+ *   → gemini → gemini_backup → legacy
  */
 export default class ProviderManager {
   /**
@@ -34,7 +39,7 @@ export default class ProviderManager {
    * @param {boolean} [opts.includeLegacy]   include the legacy fallback provider
    */
   constructor(opts = {}) {
-    this.defaultProvider = opts.defaultProvider || "gemini";
+    this.defaultProvider = opts.defaultProvider || "groq";
     this.includeLegacy =
       opts.includeLegacy !== undefined ? opts.includeLegacy : true;
 
@@ -59,10 +64,20 @@ export default class ProviderManager {
     add(new GeminiProvider({ apiKey: process.env.GEMINI_API_KEY }));
     add(new GeminiProvider({ apiKey: process.env.GEMINI_API_KEY_2, aliasName: "gemini_backup" }));
     add(new GroqProvider({ apiKey: process.env.GROQ_API_KEY }));
+    add(new CerebrasProvider({ apiKey: process.env.CEREBRAS_API_KEY }));
     add(new OpenRouterProvider({ apiKey: process.env.OPENROUTER_API_KEY }));
+    add(new QwenProvider({ apiKey: process.env.QWEN_API_KEY || process.env.DASHSCOPE_API_KEY }));
     add(new MistralProvider({ apiKey: process.env.MISTRAL_API_KEY }));
     add(new NVIDIAProvider({ apiKey: process.env.NVIDIA_API_KEY }));
     add(new CohereProvider({ apiKey: process.env.COHERE_API_KEY }));
+    // Last resort before the proprietary model: an OpenAI-compatible server on
+    // the same machine (Ollama, llama.cpp). Disabled unless its base URL is set.
+    add(
+      new LocalProvider({
+        baseUrl: process.env.LOCAL_AI_BASE_URL || "",
+        apiKey: process.env.LOCAL_AI_BASE_URL ? (process.env.LOCAL_AI_API_KEY || "local") : "",
+      }),
+    );
     if (this.includeLegacy) {
       add(new LegacyProvider({}));
     }
@@ -77,14 +92,20 @@ export default class ProviderManager {
    *   3. Built-in default
    */
   _resolveFallbackOrder(explicit) {
+    // Open-weight models first, proprietary last. Groq serves openai/gpt-oss-120b,
+    // OpenRouter serves an open Gemma, Mistral and NVIDIA serve open-weight models;
+    // Gemini is the last resort rather than the default.
     const builtin = [
-      "gemini",
+      "groq",        // openai/gpt-oss-120b
+      "openrouter",  // google/gemma-4-31b-it:free
+      "qwen",        // Qwen on DashScope
+      "mistral",     // mistral-small
+      "nvidia",      // meta/llama-3.3-70b-instruct
+      "cerebras",    // qwen-3-32b on Cerebras free tier
+      "cohere",      // command-r
+      "local",       // a model on this machine, when one is configured
+      "gemini",      // proprietary, last resort
       "gemini_backup",
-      "groq",
-      "openrouter",
-      "mistral",
-      "nvidia",
-      "cohere",
       "legacy",
     ];
 
@@ -103,11 +124,27 @@ export default class ProviderManager {
         for (const name of builtin) {
           if (!merged.includes(name)) merged.push(name);
         }
-        return merged;
+        return this._openWeightsFirst(merged);
       }
     }
 
-    return builtin;
+    return this._openWeightsFirst(builtin);
+  }
+
+  /**
+   * Open-weight models lead and the proprietary model is the last resort, even when
+   * AI_PROVIDER_FALLBACK_ORDER in the environment was written before that policy
+   * changed. Set AI_ALLOW_PROPRIETARY_FIRST=true to keep an explicit order as-is.
+   */
+  _openWeightsFirst(order) {
+    if (String(process.env.AI_ALLOW_PROPRIETARY_FIRST || "").toLowerCase() === "true") {
+      return order;
+    }
+    const proprietary = new Set(["gemini", "gemini_backup", "legacy"]);
+    return [
+      ...order.filter((name) => !proprietary.has(name)),
+      ...order.filter((name) => proprietary.has(name)),
+    ];
   }
 
   /** List all registered providers. */
