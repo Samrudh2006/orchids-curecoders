@@ -22,6 +22,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
@@ -33,11 +34,13 @@
     "multer": "^2.2.0",
     "pdf-parse": "^2.4.5",
     "pptxgenjs": "^4.0.1",
+    "prisma": "^6.1.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.9.3",
     "remark-gfm": "^4.0.1",
+    "vite": "^6.2.0",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
@@ -48,12 +51,9 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.1.0",
     "@types/node": "^22.14.0",
-    "@vitejs/plugin-react": "^5.0.0",
     "concurrently": "^10.0.3",
     "jsdom": "^29.1.1",
-    "prisma": "^6.1.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.0",
     "vitest": "^4.1.5"
   }
 }
