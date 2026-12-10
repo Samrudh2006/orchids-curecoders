@@ -47,11 +47,11 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
         />
         {/* Light veil behind the text only: the photograph fills the whole hero. */}
         <div className="absolute inset-0 sm:hidden bg-[radial-gradient(ellipse_105%_72%_at_50%_42%,rgba(248,250,252,0.95)_0%,rgba(248,250,252,0.88)_55%,rgba(248,250,252,0.55)_80%,rgba(248,250,252,0.30)_100%)] dark:bg-[radial-gradient(ellipse_105%_72%_at_50%_42%,rgba(15,26,36,0.95)_0%,rgba(15,26,36,0.88)_55%,rgba(15,26,36,0.55)_80%,rgba(15,26,36,0.35)_100%)]" />
-        <div className="absolute inset-0 hidden sm:block bg-[radial-gradient(ellipse_60%_64%_at_50%_46%,rgba(248,250,252,0.82)_0%,rgba(248,250,252,0.66)_45%,rgba(248,250,252,0.30)_72%,rgba(248,250,252,0.0)_100%)] dark:bg-[radial-gradient(ellipse_60%_64%_at_50%_46%,rgba(15,26,36,0.74)_0%,rgba(15,26,36,0.56)_45%,rgba(15,26,36,0.24)_72%,rgba(15,26,36,0.0)_100%)]" />
+        <div className="absolute inset-0 hidden sm:block bg-[radial-gradient(ellipse_60%_64%_at_50%_46%,rgba(248,250,252,0.58)_0%,rgba(248,250,252,0.36)_45%,rgba(248,250,252,0.12)_72%,rgba(248,250,252,0.0)_100%)] dark:bg-[radial-gradient(ellipse_60%_64%_at_50%_46%,rgba(15,26,36,0.74)_0%,rgba(15,26,36,0.56)_45%,rgba(15,26,36,0.24)_72%,rgba(15,26,36,0.0)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#F8FAFC]/95 via-[#F8FAFC]/45 to-transparent dark:from-[#0f1a24]/95 dark:via-[#0f1a24]/45" />
       </div>
 
-      <div className="relative z-20 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
+      <div className="relative z-20 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 [text-shadow:0_1px_3px_rgba(248,250,252,0.9)] dark:[text-shadow:0_1px_3px_rgba(15,26,36,0.85)]">
         <div className="max-w-4xl mx-auto text-left sm:text-center animate-fade-in">
 
           <div className="mb-8">
@@ -98,7 +98,7 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
               </svg>
             </button>
 
-            <p className="mt-4 text-sm text-[#475569] dark:text-slate-400">
+            <p className="mt-4 text-sm text-[#334155] dark:text-slate-300">
               No signup required • Instant access • Professional results
             </p>
           </div>
