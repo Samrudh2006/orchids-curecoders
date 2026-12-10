@@ -48,6 +48,7 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
         {/* Scrim: keeps the headline readable over the photograph. */}
         <div className="absolute inset-0 sm:hidden bg-[#F8FAFC]/85 dark:bg-[#0f1a24]/85" />
         <div className="absolute inset-0 hidden sm:block bg-gradient-to-r from-[#F8FAFC] via-[#F8FAFC]/88 to-[#F8FAFC]/20 dark:from-[#0f1a24] dark:via-[#0f1a24]/85 dark:to-[#0f1a24]/30" />
+        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#F8FAFC] via-[#F8FAFC]/70 to-transparent dark:from-[#0f1a24] dark:via-[#0f1a24]/70" />
       </div>
 
       <div className="relative z-20 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
