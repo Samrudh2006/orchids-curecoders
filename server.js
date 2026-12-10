@@ -1693,8 +1693,27 @@ app.post("/api/save-query", async (req, res) => {
     const { prompt, synthesis, agents, results } = req.body;
     if (!prompt) return res.status(400).json({ error: "prompt is required" });
 
-    // Get or create workspace
-    let workspace = await prisma.workspace.findFirst();
+    // Save into the caller's own workspace (token), else the guest workspace.
+    let workspace = null;
+    const authHeader = req.headers["authorization"];
+    const bearer = authHeader && authHeader.split(" ")[1];
+    if (bearer && JWT_READY) {
+      try {
+        const decoded = jwt.verify(bearer, JWT_SECRET);
+        workspace = await prisma.workspace.findFirst({ where: { userId: decoded.id } });
+        if (!workspace) {
+          workspace = await prisma.workspace.create({
+            data: { name: "Default Workspace", userId: decoded.id },
+          });
+        }
+      } catch {
+        return res.status(403).json({ error: "Invalid or expired token" });
+      }
+    }
+    if (!workspace) {
+      const guestUser = await prisma.user.findFirst({ where: { email: "guest@curecoders.com" } });
+      if (guestUser) workspace = await prisma.workspace.findFirst({ where: { userId: guestUser.id } });
+    }
     if (!workspace) {
       // Find default guest user
       let guest = await prisma.user.findFirst({
