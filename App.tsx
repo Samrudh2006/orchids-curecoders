@@ -30,6 +30,7 @@ const CollaborationPanel = React.lazy(() => import("./components/CollaborationPa
 const BookmarksManager = React.lazy(() => import("./components/BookmarksManager"));
 const KeyboardShortcutsModal = React.lazy(() => import("./components/KeyboardShortcutsModal"));
 const VoiceChatWidget = React.lazy(() => import("./components/VoiceChatWidget"));
+const LoginModal = React.lazy(() => import("./components/LoginModal"));
 
 function RouteFallback() {
   return (
@@ -40,7 +41,6 @@ function RouteFallback() {
   );
 }
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
-import LoginModal from "./components/LoginModal";
 import { useAppContext } from "./hooks/useAppContext";
 import LockedFeatureGate from "./components/LockedFeatureGate";
 
@@ -181,32 +181,46 @@ function AppContent() {
       </main>
       <Footer />
 
-      <SearchModal
-        isOpen={showSearch}
-        onClose={() => setShowSearch(false)}
-        onSearch={handleSearch}
-      />
-      <ComparisonTool
-        isOpen={showComparison}
-        onClose={() => setShowComparison(false)}
-      />
-      <CollaborationPanel
-        isOpen={showCollaboration}
-        onClose={() => setShowCollaboration(false)}
-      />
-      <BookmarksManager
-        isOpen={showBookmarks}
-        onClose={() => setShowBookmarks(false)}
-      />
-      <KeyboardShortcutsModal
-        isOpen={showShortcuts}
-        onClose={() => setShowShortcuts(false)}
-      />
-      <LoginModal
-        isOpen={showLogin}
-        onClose={() => setShowLogin(false)}
-        onLoginSuccess={login}
-      />
+      {/* Each dialog is mounted when it opens. Rendering them closed made the
+          browser fetch and parse every one of these chunks on first paint. */}
+      {showSearch && (
+        <SearchModal
+          isOpen
+          onClose={() => setShowSearch(false)}
+          onSearch={handleSearch}
+        />
+      )}
+      {showComparison && (
+        <ComparisonTool
+          isOpen
+          onClose={() => setShowComparison(false)}
+        />
+      )}
+      {showCollaboration && (
+        <CollaborationPanel
+          isOpen
+          onClose={() => setShowCollaboration(false)}
+        />
+      )}
+      {showBookmarks && (
+        <BookmarksManager
+          isOpen
+          onClose={() => setShowBookmarks(false)}
+        />
+      )}
+      {showShortcuts && (
+        <KeyboardShortcutsModal
+          isOpen
+          onClose={() => setShowShortcuts(false)}
+        />
+      )}
+      {showLogin && (
+        <LoginModal
+          isOpen
+          onClose={() => setShowLogin(false)}
+          onLoginSuccess={login}
+        />
+      )}
       <VoiceChatWidget />
     </div>
   );
