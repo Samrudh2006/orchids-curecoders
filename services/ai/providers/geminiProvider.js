@@ -16,7 +16,7 @@ export default class GeminiProvider extends AIProvider {
     super(opts);
     this.aliasName = opts.aliasName || null;
     // Default Gemini model.
-    this.model = opts.model || process.env.GEMINI_MODEL || "gemini-3.5-flash";
+    this.model = opts.model || process.env.GEMINI_MODEL || "gemini-flash-latest";
     this.apiVersion = opts.apiVersion || "v1beta";
     this.streamSupported = true;
   }
