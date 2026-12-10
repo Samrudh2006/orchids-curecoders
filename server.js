@@ -2265,7 +2265,7 @@ app.get("/api/collaboration/members", authenticateToken, async (req, res) => {
       return {
         id: u.id,
         name,
-        email: u.email,
+        email: u.email.replace(/^(.{2}).*(@.*)$/, "$1***$2"),
         avatar: initials,
         status: "online",
         role: u.role,

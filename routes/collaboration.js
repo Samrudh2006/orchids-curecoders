@@ -4,7 +4,9 @@ import prisma from "../services/prismaClient.js";
 const router = express.Router();
 
 // Get all shared workspaces for a user
-router.get("/shared", async (req, res) => {
+// The token-authenticated, queryId-based handlers in server.js own GET /shared and POST /share (the UI uses them).
+router.get("/shared", (req, res, next) => next("router"));
+router.get("/shared-workspaces", async (req, res) => {
   try {
     const userId = req.user && req.user.id;
     if (!userId) {
@@ -25,9 +27,11 @@ router.get("/shared", async (req, res) => {
 });
 
 // Share a workspace/query
-router.post("/share", async (req, res) => {
+router.post("/share", (req, res, next) => next("router"));
+router.post("/share-workspace", async (req, res) => {
   try {
-    const { ownerId, sharedWith, permission, query, result } = req.body;
+    const { sharedWith, permission, query, result } = req.body;
+    const ownerId = req.user && req.user.id;
 
     if (!ownerId || !query) {
       return res.status(400).json({ error: "ownerId and query are required" });
