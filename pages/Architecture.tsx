@@ -5,8 +5,8 @@ import getApiUrl from '../services/apiConfig';
 const agents = [
   {
     id: 'iqvia',
-    name: 'IQVIA Agent',
-    shortName: 'IQVIA',
+    name: 'Market Data Agent',
+    shortName: 'Market Data',
     color: '#4338CA',
     bgColor: 'bg-indigo-600',
     description: 'Market intelligence, sales data, prescription trends, competitor analysis',
@@ -536,7 +536,7 @@ const Architecture: React.FC = () => {
               </thead>
               <tbody>
                 {[
-                  { agent: 'IQVIA', input: 'Master', output: 'Synthesis' },
+                  { agent: 'Market Data', input: 'Master', output: 'Synthesis' },
                   { agent: 'EXIM', input: 'Master', output: 'Synthesis' },
                   { agent: 'Patent', input: 'Master', output: 'Synthesis' },
                   { agent: 'Clinical', input: 'Master', output: 'Synthesis' },

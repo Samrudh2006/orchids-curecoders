@@ -32,7 +32,7 @@ const slides = [
         'Geographic market gap analysis',
         'Patient sentiment and unmet need signals',
       ],
-      agentsUsed: ['IQVIA Agent', 'Web Intelligence Agent', 'Internal Docs Agent'],
+      agentsUsed: ['Market Data Agent', 'Web Intelligence Agent', 'Internal Docs Agent'],
       sampleOutput: '',
       metrics: {} as Record<string, string>,
     },
@@ -50,7 +50,7 @@ const slides = [
         'Endpoint selection optimization',
         'Enrollment timeline benchmarking',
       ],
-      agentsUsed: ['Clinical Trials Agent', 'IQVIA Agent', 'Patent Agent'],
+      agentsUsed: ['Clinical Trials Agent', 'Market Data Agent', 'Patent Agent'],
       sampleOutput: '',
       metrics: {} as Record<string, string>,
     },
@@ -86,7 +86,7 @@ const slides = [
         'Pricing strategy benchmarking',
         'Supply chain risk assessment and optimization',
       ],
-      agentsUsed: ['IQVIA Agent', 'EXIM Agent', 'Web Intelligence Agent', 'Report Generator'],
+      agentsUsed: ['Market Data Agent', 'EXIM Agent', 'Web Intelligence Agent', 'Report Generator'],
       sampleOutput: '',
       metrics: {} as Record<string, string>,
     },
@@ -180,7 +180,7 @@ const generateJourneyPPT = () => {
           <li>Patient sentiment analysis</li>
         </ul>
         <div class="agents-used">
-          <span class="agent-tag">IQVIA Agent</span>
+          <span class="agent-tag">Market Data Agent</span>
           <span class="agent-tag">Web Intelligence</span>
           <span class="agent-tag">Internal Docs</span>
         </div>
@@ -206,7 +206,7 @@ const generateJourneyPPT = () => {
         </ul>
         <div class="agents-used">
           <span class="agent-tag">Clinical Trials Agent</span>
-          <span class="agent-tag">IQVIA Agent</span>
+          <span class="agent-tag">Market Data Agent</span>
           <span class="agent-tag">Patent Agent</span>
         </div>
       </div>
@@ -255,7 +255,7 @@ const generateJourneyPPT = () => {
           <li>Supply chain optimization</li>
         </ul>
         <div class="agents-used">
-          <span class="agent-tag">IQVIA Agent</span>
+          <span class="agent-tag">Market Data Agent</span>
           <span class="agent-tag">EXIM Agent</span>
           <span class="agent-tag">Report Generator</span>
         </div>

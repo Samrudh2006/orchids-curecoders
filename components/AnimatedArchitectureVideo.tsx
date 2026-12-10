@@ -34,9 +34,9 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
             { t: 5500, m: "Master Agent: Analyzing intent..." },
             { t: 8000, m: "Master Agent: Intent classified as 'Market Analysis'" },
             { t: 12500, m: "Selecting best agents for task..." },
-            { t: 14000, m: "Selected: IQVIA, EXIM, Patent, Trials, Web" },
+            { t: 14000, m: "Selected: Market Data, EXIM, Patent, Trials, Web" },
             { t: 18500, m: "Dispatching parallel tasks to 7 agents..." },
-            { t: 20000, m: "IQVIA Agent: Querying database..." },
+            { t: 20000, m: "Market Data Agent: Querying database..." },
             { t: 22000, m: "Patent Agent: Searching USPTO..." },
             { t: 26000, m: "Web Agent: Crawling live news sources..." },
             { t: 30000, m: "Clinical Agent: Found 12 matching trials..." },
@@ -183,7 +183,7 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                 {/* 3. Worker Agents */}
                 <div className={`grid grid-cols-7 gap-3 w-full max-w-5xl relative z-10 transition-all duration-700 ${phase >= 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
                     {[
-                        { id: 'IQ', name: 'IQVIA', color: 'text-indigo-400', border: 'border-indigo-500/30', icon: '📊' },
+                        { id: 'IQ', name: 'Market Data', color: 'text-indigo-400', border: 'border-indigo-500/30', icon: '📊' },
                         { id: 'EX', name: 'EXIM', color: 'text-emerald-400', border: 'border-emerald-500/30', icon: '🚢' },
                         { id: 'Pa', name: 'Patent', color: 'text-amber-400', border: 'border-amber-500/30', icon: '📜' },
                         { id: 'Tr', name: 'Trials', color: 'text-red-400', border: 'border-red-500/30', icon: '🔬' },

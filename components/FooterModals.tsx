@@ -169,7 +169,7 @@ const modals: Record<string, ModalData> = {
               <FileText className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
             <h6 className="font-medium text-slate-800 dark:text-slate-200">Patents</h6>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">USPTO, EPO, WIPO</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">PatentsView API</p>
           </div>
           
           <div className="text-center">
@@ -185,32 +185,34 @@ const modals: Record<string, ModalData> = {
               <BookOpen className="w-6 h-6 text-purple-600 dark:text-purple-400" />
             </div>
             <h6 className="font-medium text-slate-800 dark:text-slate-200">Literature</h6>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">PubMed, Scopus</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Public web search</p>
           </div>
         </div>
         
         <div className="space-y-4">
           <div>
-            <h6 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Primary Sources</h6>
+            <h6 className="font-medium text-slate-800 dark:text-slate-200 mb-2">What the agents query</h6>
             <div className="bg-slate-50 dark:bg-slate-800 rounded p-3 text-sm">
               <ul className="text-slate-600 dark:text-slate-400 space-y-1">
-                <li>• FDA Orange Book & Purple Book</li>
-                <li>• EMA European Public Assessment Reports</li>
-                <li>• WHO Essential Medicines List</li>
-                <li>• SEC filings and investor relations</li>
+                <li>• ClinicalTrials.gov API v2, for registered studies</li>
+                <li>• PatentsView, for patent records</li>
+                <li>• Public web search, for pages the other two do not cover</li>
+                <li>• The documents you upload yourself</li>
               </ul>
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-500">
+                Anything else is reported as not connected rather than filled in.
+              </p>
             </div>
           </div>
           
           <div>
             <h6 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Market Intelligence</h6>
             <div className="bg-slate-50 dark:bg-slate-800 rounded p-3 text-sm">
-              <ul className="text-slate-600 dark:text-slate-400 space-y-1">
-                <li>• IQVIA market data</li>
-                <li>• GlobalData pharmaceutical reports</li>
-                <li>• Company annual reports</li>
-                <li>• Industry conference proceedings</li>
-              </ul>
+              <p className="text-slate-600 dark:text-slate-400">
+                No licensed market-size feed is connected. The market agent says so in its
+                output instead of showing a figure, and market numbers appear only when a
+                connected source returns them.
+              </p>
             </div>
           </div>
         </div>
