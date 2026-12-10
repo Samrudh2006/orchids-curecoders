@@ -26,13 +26,6 @@ interface CollaborationPanelProps {
   onClose: () => void;
 }
 
-const MOCK_TEAM: TeamMember[] = [
-  { id: '1', name: 'Dr. Sarah Chen', email: 'sarah@pharma.com', avatar: 'SC', status: 'online' },
-  { id: '2', name: 'Michael Torres', email: 'michael@pharma.com', avatar: 'MT', status: 'online' },
-  { id: '3', name: 'Dr. Emily Watson', email: 'emily@pharma.com', avatar: 'EW', status: 'busy' },
-  { id: '4', name: 'James Park', email: 'james@pharma.com', avatar: 'JP', status: 'offline', lastSeen: '2 hours ago' },
-];
-
 export default function CollaborationPanel({ isOpen, onClose }: CollaborationPanelProps) {
   const { user } = useAppContext();
   const [activeTab, setActiveTab] = useState<'team' | 'shared' | 'chat'>('team');
@@ -50,7 +43,7 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
       headers: getAuthHeaders()
     })
       .then(res => res.json())
-      .then(data => setTeamMembers(data))
+      .then(data => setTeamMembers(Array.isArray(data) ? data : []))
       .catch(err => console.error('Error fetching members:', err));
 
     // Load shared queries
@@ -58,7 +51,7 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
       headers: getAuthHeaders()
     })
       .then(res => res.json())
-      .then(data => setSharedQueries(data))
+      .then(data => setSharedQueries(Array.isArray(data) ? data : []))
       .catch(err => console.error('Error fetching shared queries:', err));
 
     // Load chat messages
@@ -66,13 +59,13 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
       headers: getAuthHeaders()
     })
       .then(res => res.json())
-      .then(data => setChatMessages(data))
+      .then(data => setChatMessages(Array.isArray(data) ? data : []))
       .catch(err => console.error('Error fetching chat:', err));
   }, [isOpen, user]);
 
   const handleShare = () => {
     if (!shareEmail) return;
-    alert(`Invitation sent to ${shareEmail}`);
+    alert('Email invitations are not set up yet. Ask your teammate to register; they will then appear in the team list.');
     setShareEmail('');
   };
 
@@ -95,7 +88,7 @@ export default function CollaborationPanel({ isOpen, onClose }: CollaborationPan
       .catch(err => console.error('Error sending chat message:', err));
   };
 
-  const teamMembersList = teamMembers.length > 0 ? teamMembers : MOCK_TEAM;
+  const teamMembersList = teamMembers;
 
   if (!isOpen) return null;
 
