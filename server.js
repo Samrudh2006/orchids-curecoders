@@ -26,8 +26,90 @@ import AIService from "./services/ai/aiService.js";
 import { AIUnavailableError } from "./services/ai/errors.js";
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+
+// ---------------------------------------------------------------------------
+// Security headers (no external dependency, applied on every response)
+// ---------------------------------------------------------------------------
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  if (req.headers["x-forwarded-proto"] === "https") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
+
+// ---------------------------------------------------------------------------
+// CORS: same-origin plus this project's own domains and localhost only.
+// Anything else is refused instead of silently allowed.
+// ---------------------------------------------------------------------------
+const SAME_ORIGIN_PATTERNS = [
+  /^https:\/\/orchids-curecoders[a-z0-9-]*\.vercel\.app$/i,
+  /^https:\/\/curecoders[a-z0-9-]*\.vercel\.app$/i,
+  /^http:\/\/localhost:(\d+)$/i,
+  /^http:\/\/127\.0\.0\.1:(\d+)$/i,
+];
+const EXTRA_ORIGINS = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true); // same-origin / server-to-server
+      if (EXTRA_ORIGINS.includes(origin)) return callback(null, true);
+      if (SAME_ORIGIN_PATTERNS.some((re) => re.test(origin))) return callback(null, true);
+      return callback(null, false);
+    },
+    credentials: true,
+  }),
+);
+
+app.use(express.json({ limit: "2mb" }));
+
+// ---------------------------------------------------------------------------
+// Rate limiting: a small in-process sliding window per IP. No dependency and
+// no external store; each serverless instance keeps its own counters, which
+// is enough to stop a single client hammering auth or the paid AI providers.
+// ---------------------------------------------------------------------------
+const RATE_BUCKETS = new Map();
+function rateLimit({ windowMs, max, scope }) {
+  return (req, res, next) => {
+    const ip =
+      (req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
+      req.socket?.remoteAddress ||
+      "unknown";
+    const key = `${scope}:${ip}`;
+    const now = Date.now();
+    const hits = (RATE_BUCKETS.get(key) || []).filter((t) => now - t < windowMs);
+    if (hits.length >= max) {
+      const retryAfter = Math.ceil((windowMs - (now - hits[0])) / 1000);
+      res.setHeader("Retry-After", String(Math.max(retryAfter, 1)));
+      return res.status(429).json({
+        error: "Too many requests. Please slow down and try again shortly.",
+        retryAfterSeconds: Math.max(retryAfter, 1),
+      });
+    }
+    hits.push(now);
+    RATE_BUCKETS.set(key, hits);
+    if (RATE_BUCKETS.size > 5000) {
+      for (const [k, v] of RATE_BUCKETS) {
+        if (!v.length || now - v[v.length - 1] > windowMs) RATE_BUCKETS.delete(k);
+      }
+    }
+    next();
+  };
+}
+
+app.use("/api/auth", rateLimit({ windowMs: 60_000, max: 12, scope: "auth" }));
+app.use("/api/ai", rateLimit({ windowMs: 60_000, max: 30, scope: "ai" }));
+app.use("/api/generate", rateLimit({ windowMs: 60_000, max: 20, scope: "generate" }));
+app.use("/api/voice", rateLimit({ windowMs: 60_000, max: 30, scope: "voice" }));
 
 // Path normalization for Vercel Serverless Functions
 app.use((req, res, next) => {
@@ -38,7 +120,16 @@ app.use((req, res, next) => {
 });
 
 const PORT = 3001;
-const JWT_SECRET = process.env.JWT_SECRET || "curecoders_super_secret_key_2026";
+// No fallback value on purpose: a committed default secret would let anyone
+// forge a valid session token. If it is missing the auth routes refuse with a
+// clear 503 instead of quietly signing tokens with a public string.
+const JWT_SECRET = process.env.JWT_SECRET || null;
+const JWT_READY = Boolean(JWT_SECRET && JWT_SECRET.length >= 32);
+const JWT_NOT_CONFIGURED = {
+  error:
+    "Sign-in is not configured on this deployment: JWT_SECRET is missing or shorter than 32 characters.",
+  code: "JWT_NOT_CONFIGURED",
+};
 
 // Determine whether the database is actually configured. If DATABASE_URL is
 // missing or still a placeholder, we avoid crashing the whole server at module
@@ -59,10 +150,24 @@ const googleClient =
     ? new OAuth2Client(process.env.VITE_GOOGLE_CLIENT_ID)
     : null;
 
+// ---------------------------------------------------------------------------
+// Database guard: routes that read or write Postgres answer with an honest 503
+// when the deployment has no database, instead of throwing and returning 500.
+// ---------------------------------------------------------------------------
+const DB_READY = Boolean(DB_IS_CONFIGURED && prisma);
+function requireDb(req, res, next) {
+  if (DB_READY) return next();
+  return res.status(503).json({
+    error:
+      "The database is not configured on this deployment. Set DATABASE_URL (and DIRECT_URL) in the environment.",
+    code: "DB_NOT_CONFIGURED",
+  });
+}
+
 // Mount Modular Routes (bookmarks handled inline below with JWT auth)
-app.use("/api/collaboration", collaborationRouter);
-app.use("/api/upload", uploadRouter);
-app.use("/api/history", historyRouter);
+app.use("/api/collaboration", requireDb, collaborationRouter);
+app.use("/api/upload", requireDb, uploadRouter);
+app.use("/api/history", requireDb, historyRouter);
 
 // ============================================================
 // 🤖 SHARED MULTI-LLM PROVIDER SERVICE (Phase 3)
@@ -158,6 +263,10 @@ const authenticateToken = async (req, res, next) => {
   const authHeader = req.headers["authorization"];
   const token = authHeader && authHeader.split(" ")[1];
 
+  if (!JWT_READY) {
+    return res.status(503).json(JWT_NOT_CONFIGURED);
+  }
+
   if (!token) {
     return res.status(401).json({ error: "Authentication token required" });
   }
@@ -174,6 +283,7 @@ const authenticateToken = async (req, res, next) => {
 // User Registration
 app.post("/api/auth/register", async (req, res) => {
   try {
+    if (!JWT_READY) return res.status(503).json(JWT_NOT_CONFIGURED);
     const { email, password } = req.body;
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required" });
@@ -219,6 +329,7 @@ app.post("/api/auth/register", async (req, res) => {
 // User Login
 app.post("/api/auth/login", async (req, res) => {
   try {
+    if (!JWT_READY) return res.status(503).json(JWT_NOT_CONFIGURED);
     const { email, password } = req.body;
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required" });
@@ -249,6 +360,7 @@ app.post("/api/auth/login", async (req, res) => {
 // Google Sign-In / Sign-Up
 app.post("/api/auth/google", async (req, res) => {
   try {
+    if (!JWT_READY) return res.status(503).json(JWT_NOT_CONFIGURED);
     const { token } = req.body;
     if (!token) return res.status(400).json({ error: "Token is required" });
     if (!googleClient) {
@@ -307,7 +419,7 @@ app.post("/api/auth/google", async (req, res) => {
 });
 
 // Get Profile
-app.get("/api/profile", authenticateToken, async (req, res) => {
+app.get("/api/profile", requireDb, authenticateToken, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.user.id },
@@ -323,7 +435,7 @@ app.get("/api/profile", authenticateToken, async (req, res) => {
 });
 
 // Update Profile
-app.post("/api/profile/update", authenticateToken, async (req, res) => {
+app.post("/api/profile/update", requireDb, authenticateToken, async (req, res) => {
   try {
     const { email, role } = req.body;
     if (!email) {
@@ -367,7 +479,7 @@ app.post("/api/profile/update", authenticateToken, async (req, res) => {
 // Update Profile (PUT) — used by the frontend ProfilePanel
 // Accepts the frontend payload { role } (and optionally { email }).
 // Uses the authenticated user's ID from the JWT, does NOT require email.
-app.put("/api/profile/update", authenticateToken, async (req, res) => {
+app.put("/api/profile/update", requireDb, authenticateToken, async (req, res) => {
   try {
     const { email, role } = req.body;
 
@@ -417,7 +529,7 @@ app.put("/api/profile/update", authenticateToken, async (req, res) => {
 });
 
 // Change Password (PUT) — used by the frontend ProfilePanel
-app.put("/api/profile/change-password", authenticateToken, async (req, res) => {
+app.put("/api/profile/change-password", requireDb, authenticateToken, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
     if (!currentPassword || !newPassword) {
@@ -477,7 +589,7 @@ app.post(
 );
 
 // Get Workspaces
-app.get("/api/workspaces", authenticateToken, async (req, res) => {
+app.get("/api/workspaces", requireDb, authenticateToken, async (req, res) => {
   try {
     const workspaces = await prisma.workspace.findMany({
       where: { userId: req.user.id },
@@ -490,7 +602,7 @@ app.get("/api/workspaces", authenticateToken, async (req, res) => {
 });
 
 // Create Workspace
-app.post("/api/workspaces", authenticateToken, async (req, res) => {
+app.post("/api/workspaces", requireDb, authenticateToken, async (req, res) => {
   try {
     const { name } = req.body;
     const workspace = await prisma.workspace.create({
@@ -1839,7 +1951,7 @@ app.get("/api/reports/pptx", async (req, res) => {
 // ==========================================
 
 // Get all bookmarks for user
-app.get("/api/bookmarks", authenticateToken, async (req, res) => {
+app.get("/api/bookmarks", requireDb, authenticateToken, async (req, res) => {
   try {
     const bookmarks = await prisma.bookmark.findMany({
       where: { userId: req.user.id },
@@ -1868,7 +1980,7 @@ app.get("/api/bookmarks", authenticateToken, async (req, res) => {
 });
 
 // Create a new bookmark
-app.post("/api/bookmarks", authenticateToken, async (req, res) => {
+app.post("/api/bookmarks", requireDb, authenticateToken, async (req, res) => {
   try {
     const { queryId, tags } = req.body;
     if (!queryId) return res.status(400).json({ error: "queryId is required" });
@@ -1914,7 +2026,7 @@ app.post("/api/bookmarks", authenticateToken, async (req, res) => {
 });
 
 // Delete a bookmark
-app.delete("/api/bookmarks/:id", authenticateToken, async (req, res) => {
+app.delete("/api/bookmarks/:id", requireDb, authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const bookmark = await prisma.bookmark.findUnique({ where: { id } });
@@ -1933,7 +2045,7 @@ app.delete("/api/bookmarks/:id", authenticateToken, async (req, res) => {
 });
 
 // Update tags for a bookmark
-app.put("/api/bookmarks/:id/tags", authenticateToken, async (req, res) => {
+app.put("/api/bookmarks/:id/tags", requireDb, authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const { tags } = req.body;

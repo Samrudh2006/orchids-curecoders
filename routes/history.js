@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import prisma from "../services/prismaClient.js";
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || "curecoders_super_secret_key_2026";
+const JWT_SECRET = process.env.JWT_SECRET || null;
 
 router.get("/", async (req, res) => {
   try {
@@ -18,6 +18,11 @@ router.get("/", async (req, res) => {
       } catch (err) {
         // Invalid token
       }
+    }
+
+    if (!userId && !process.env.DATABASE_URL) {
+      // No database on this deployment: an empty history is the honest answer.
+      return res.json([]);
     }
 
     if (!userId) {

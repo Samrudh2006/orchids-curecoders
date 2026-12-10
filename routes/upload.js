@@ -39,12 +39,16 @@ router.post("/", upload.single("file"), async (req, res) => {
       return res.status(401).json({ error: "Authentication required" });
     }
 
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+      return res.status(503).json({
+        error: "Sign-in is not configured on this deployment: JWT_SECRET is missing.",
+        code: "JWT_NOT_CONFIGURED",
+      });
+    }
+
     let decoded;
     try {
-      decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET || "curecoders_super_secret_key_2026",
-      );
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
     } catch (err) {
       return res.status(403).json({ error: "Invalid or expired token" });
     }
