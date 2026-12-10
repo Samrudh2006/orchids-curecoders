@@ -4,9 +4,7 @@ import prisma from "../services/prismaClient.js";
 const router = express.Router();
 
 // Get all shared workspaces for a user
-// The token-authenticated, queryId-based handlers in server.js own GET /shared and POST /share (the UI uses them).
-router.get("/shared", (req, res, next) => next("router"));
-router.get("/shared-workspaces", async (req, res) => {
+router.get("/shared", async (req, res) => {
   try {
     const userId = req.user && req.user.id;
     if (!userId) {
@@ -19,7 +17,16 @@ router.get("/shared-workspaces", async (req, res) => {
       include: { comments: true },
     });
 
-    res.json(shared);
+    res.json(
+      shared.map((w) => ({
+        id: w.id,
+        queryId: w.id,
+        query: w.query,
+        sharedBy: req.user.email || "You",
+        timestamp: w.createdAt.toLocaleString(),
+        comments: (w.comments || []).length,
+      }))
+    );
   } catch (error) {
     console.error("Error fetching shared workspaces:", error);
     res.status(500).json({ error: "Internal server error" });
@@ -27,8 +34,7 @@ router.get("/shared-workspaces", async (req, res) => {
 });
 
 // Share a workspace/query
-router.post("/share", (req, res, next) => next("router"));
-router.post("/share-workspace", async (req, res) => {
+router.post("/share", async (req, res) => {
   try {
     const { sharedWith, permission, query, result } = req.body;
     const ownerId = req.user && req.user.id;
