@@ -3,16 +3,26 @@ import { Link } from 'react-router-dom';
 import { AgentName, AgentStatus } from '../types';
 import { QUICK_PROMPTS } from '../constants';
 import AgentCard from './AgentCard';
-import Dashboard from './Dashboard';
-import Report from './Report';
 import AIChatbot from './AIChatbot';
 import { Sparkles, UploadCloud, X, History as HistoryIcon, ChevronDown, FileText } from './Icons';
 import { useAppContext } from '../hooks/useAppContext';
 import { useVoiceFeatures } from '../hooks/useVoiceFeatures';
-import DocumentManager from './DocumentManager';
 import DragDropUpload from './DragDropUpload';
 import { loadPdfLibs, loadExcelLib, loadPptxLib } from "../services/lazyScripts";
 import getApiUrl from '../services/apiConfig';
+
+// Results, the print view and the document library only exist after a query or
+// a click, so their code is fetched then instead of with the first paint.
+const Dashboard = React.lazy(() => import('./Dashboard'));
+const Report = React.lazy(() => import('./Report'));
+const DocumentManager = React.lazy(() => import('./DocumentManager'));
+
+const ResultsFallback = () => (
+    <div role="status" className="min-h-[240px] flex items-center justify-center rounded-2xl border border-slate-200/60 dark:border-slate-700/40">
+        <span className="sr-only">Loading results</span>
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-primary" aria-hidden="true" />
+    </div>
+);
 
 const Workspace = () => {
     const {
@@ -1205,30 +1215,36 @@ const Workspace = () => {
                 )}
 
                 {!isOrchestrating && summary && (
-                    <Dashboard
-                        prompt={currentRunPrompt}
-                        summary={summary}
-                        agents={agents}
-                        isReportReady={isReportReady}
-                        isDownloadingPdf={isDownloadingPdf}
-                        isExportingExcel={isExportingExcel}
-                        isExportingPpt={isExportingPpt}
-                        onDownloadPdf={handleDownloadPdf}
-                        onExportExcel={handleExportExcel}
-                        onExportPpt={handleExportPpt}
-                    />
+                    <React.Suspense fallback={<ResultsFallback />}>
+                        <Dashboard
+                            prompt={currentRunPrompt}
+                            summary={summary}
+                            agents={agents}
+                            isReportReady={isReportReady}
+                            isDownloadingPdf={isDownloadingPdf}
+                            isExportingExcel={isExportingExcel}
+                            isExportingPpt={isExportingPpt}
+                            onDownloadPdf={handleDownloadPdf}
+                            onExportExcel={handleExportExcel}
+                            onExportPpt={handleExportPpt}
+                        />
+                    </React.Suspense>
                 )}
 
                 {isReportReady && (
                     <div style={{ position: 'fixed', left: '-9999px', top: 0, visibility: 'hidden' }}>
                         <div ref={reportRef} data-report-content="true">
-                            <Report prompt={currentRunPrompt} summary={summary} agents={agents} />
+                            <React.Suspense fallback={null}>
+                                <Report prompt={currentRunPrompt} summary={summary} agents={agents} />
+                            </React.Suspense>
                         </div>
                     </div>
                 )}
 
+                {showDocumentManager && (
+                <React.Suspense fallback={null}>
                 <DocumentManager
-                    isOpen={showDocumentManager}
+                    isOpen
                     onClose={() => setShowDocumentManager(false)}
                     onSelectDocument={(doc) => {
                         // Convert stored document back to File object for use in analysis
@@ -1243,6 +1259,8 @@ const Workspace = () => {
                         setUploadedFile(file);
                     }}
                 />
+                </React.Suspense>
+                )}
             </div>
         </div>
     );
