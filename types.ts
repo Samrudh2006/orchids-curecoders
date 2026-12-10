@@ -48,7 +48,7 @@ export interface AgentResultData {
     summary: string[];
   };
   [AgentName.WEB]?: {
-    webSignals: { title: string; url: string; source: string; excerpt: string; sentiment: number; }[];
+    webSignals: { title: string; url: string; source: string; excerpt: string; sentiment?: number; }[];
   };
   raw?: string;
 }

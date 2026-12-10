@@ -942,7 +942,7 @@ const Workspace = () => {
                                 let content = "";
                                 webData.webSignals.slice(0, 3).forEach((signal, i) => {
                                     content += `${i + 1}. ${signal.title}\n`;
-                                    content += `   Source: ${signal.source} | Sentiment: ${((signal.sentiment || 0) * 100).toFixed(0)}%\n`;
+                                    content += `   Source: ${signal.source}${typeof signal.sentiment === 'number' ? ` | Sentiment: ${(signal.sentiment * 100).toFixed(0)}%` : ''}\n`;
                                     content += `   ${(signal.excerpt || '').substring(0, 80)}...\n\n`;
                                 });
 

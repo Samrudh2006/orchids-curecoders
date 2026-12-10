@@ -380,6 +380,7 @@ export const WebResult: React.FC<{ data: AgentResultData[AgentName.WEB] }> = ({ 
                     <a href={s.url} target="_blank" rel="noreferrer" className="font-semibold hover:underline">{s.title}</a>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{s.source}</p>
                     <p className="text-sm mt-2 text-slate-600 dark:text-slate-300">{s.excerpt}</p>
+                    {typeof s.sentiment === 'number' && (
                     <div className="mt-3">
                          <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
                            <span>Sentiment</span>
@@ -387,6 +388,7 @@ export const WebResult: React.FC<{ data: AgentResultData[AgentName.WEB] }> = ({ 
                          </div>
                          <SentimentBar score={s.sentiment} />
                     </div>
+                    )}
                 </div>
             ))}
         </div>

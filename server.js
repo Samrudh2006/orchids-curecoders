@@ -244,6 +244,7 @@ app.get("/api/status", async (req, res) => {
     probe("ClinicalTrials.gov", "https://clinicaltrials.gov/api/v2/version", true),
     probe("Gemini API", "https://generativelanguage.googleapis.com/", hasGemini),
     probe("Tavily Search", "https://api.tavily.com/", !!process.env.TAVILY_API_KEY),
+    probe("PatentsView", "https://search.patentsview.org/", !!process.env.PATENTSVIEW_API_KEY),
     probe("Sarvam Speech", "https://api.sarvam.ai/", !!process.env.SARVAM_API_KEY),
   ]);
   res.set("Cache-Control", "no-store");
@@ -772,70 +773,53 @@ function getFallbackTrials(query) {
 
 // 2. Patent search (PatentsView API)
 async function fetchPatents(query, aiClient) {
-  if (aiClient) {
-    try {
-      const schema = {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING },
-            url: { type: Type.STRING },
-            expiryDate: { type: Type.STRING },
-            owner: { type: Type.STRING },
-            ftRisk: { type: Type.STRING },
-          },
-          required: ["title", "url", "expiryDate", "owner", "ftRisk"],
-        },
-      };
-      const response = await aiClient.models.generateContent({
-        contents: `Find or simulate 3 pharmaceutical patents for: "${query}". Return pure JSON matching schema. ftRisk should be High, Medium, or Low.`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-      return JSON.parse(response.text.replace(/```json|```/g, "").trim());
-    } catch (e) {
-      console.error("AI Patents fetch failed, using fallback:", e);
-    }
-  }
-
+  // Real data only: PatentsView PatentSearch API (free API key, PATENTSVIEW_API_KEY).
+  // Without a key, or on any failure, return an empty list. Nothing is invented.
+  const apiKey = process.env.PATENTSVIEW_API_KEY;
+  if (!apiKey) return [];
   try {
-    const url = `https://api.patentsview.org/patents/query?q={"_or":[{"patent_title":"${query}"},{"patent_abstract":"${query}"}]}&f=["patent_number","patent_title","patent_date","patent_abstract","assignee_organization"]&o={"limit":5}`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("PatentsView API failed");
+    const q = JSON.stringify({ _text_any: { patent_title: query } });
+    const f = JSON.stringify([
+      "patent_id",
+      "patent_title",
+      "patent_date",
+      "patent_earliest_application_date",
+      "assignees.assignee_organization",
+    ]);
+    const o = JSON.stringify({ size: 5 });
+    const url = `https://search.patentsview.org/api/v1/patent/?q=${encodeURIComponent(q)}&f=${encodeURIComponent(f)}&o=${encodeURIComponent(o)}`;
+    const response = await fetch(url, {
+      headers: { "X-Api-Key": apiKey },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`PatentsView API failed: ${response.status}`);
     const json = await response.json();
-
-    if (!json.patents || json.patents.length === 0) {
-      return getFallbackPatents(query);
-    }
+    if (!json.patents || json.patents.length === 0) return [];
 
     return json.patents.map((p) => {
-      const date = p.patent_date || "2024-01-01";
-      const year = parseInt(date.split("-")[0]);
-      const expiryYear = year + 20;
-      const expiryDate = `${expiryYear}-${date.split("-").slice(1).join("-")}`;
-      const assignee =
-        p.assignees && p.assignees[0]
-          ? p.assignees[0].assignee_organization
-          : "Global Pharma";
-
-      const yearsToExpiry = expiryYear - new Date().getFullYear();
-      const ftRisk =
-        yearsToExpiry <= 3 ? "High" : yearsToExpiry <= 7 ? "Medium" : "Low";
-
+      // US utility patents run 20 years from the earliest application date.
+      const filed = p.patent_earliest_application_date;
+      let expiryDate = "Unknown";
+      let ftRisk = "Unknown";
+      if (filed) {
+        const [y, ...rest] = filed.split("-");
+        const expiryYear = parseInt(y, 10) + 20;
+        expiryDate = [expiryYear, ...rest].join("-");
+        const yearsToExpiry = expiryYear - new Date().getFullYear();
+        ftRisk = yearsToExpiry <= 3 ? "High" : yearsToExpiry <= 7 ? "Medium" : "Low";
+      }
+      const owner = p.assignees && p.assignees[0] && p.assignees[0].assignee_organization;
       return {
-        title: p.patent_title || "Pharma Patent formulation",
-        url: `https://patents.google.com/patent/US${p.patent_number}/en`,
+        title: p.patent_title || "Untitled patent",
+        url: `https://patents.google.com/patent/US${p.patent_id}/en`,
         expiryDate,
-        owner: assignee,
+        owner: owner || "Unassigned",
         ftRisk,
       };
     });
   } catch (error) {
-    console.error("Patents fetch failed, using fallback:", error);
-    return getFallbackPatents(query);
+    console.error("Patents fetch failed:", error);
+    return [];
   }
 }
 
@@ -929,35 +913,8 @@ async function fetchTradeData(query, aiClient) {
 
 // 4. Web Signals (Tavily search or fallback)
 async function fetchWebSignals(query, aiClient) {
-  if (aiClient) {
-    try {
-      const schema = {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING },
-            url: { type: Type.STRING },
-            source: { type: Type.STRING },
-            excerpt: { type: Type.STRING },
-            sentiment: { type: Type.NUMBER },
-          },
-          required: ["title", "url", "source", "excerpt", "sentiment"],
-        },
-      };
-      const response = await aiClient.models.generateContent({
-        contents: `Generate 3 recent web news signals for: "${query}". Return pure JSON matching schema. sentiment should be 0.0 to 1.0.`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-      return JSON.parse(response.text.replace(/```json|```/g, "").trim());
-    } catch (e) {
-      console.error("AI WebSignals fetch failed, using fallback:", e);
-    }
-  }
-
+  // Real headlines only: Tavily when a key is set, otherwise Google News RSS (no key).
+  // No generated or hardcoded items, and no sentiment score unless a real one exists.
   if (process.env.TAVILY_API_KEY) {
     try {
       const response = await fetch("https://api.tavily.com/search", {
@@ -968,46 +925,60 @@ async function fetchWebSignals(query, aiClient) {
           query: `${query} pharma clinical trial news`,
           max_results: 3,
         }),
+        signal: AbortSignal.timeout(15000),
       });
       if (response.ok) {
         const json = await response.json();
-        return json.results.map((r) => {
-          const sentiment =
-            r.title.toLowerCase().includes("concern") ||
-            r.title.toLowerCase().includes("risk")
-              ? 0.35
-              : 0.8;
-          return {
-            title: r.title,
-            url: r.url,
-            source: new URL(r.url).hostname || "Web News",
-            excerpt: r.content,
-            sentiment,
-          };
-        });
+        return (json.results || []).map((r) => ({
+          title: r.title,
+          url: r.url,
+          source: new URL(r.url).hostname || "Web",
+          excerpt: r.content,
+        }));
       }
     } catch (e) {
       console.error("Tavily search query error:", e);
     }
   }
 
-  return [
-    {
-      title: `Breakthrough clinical benefits announced for next-generation ${query}`,
-      url: "#",
-      source: "BioPharma Dive",
-      excerpt: `Research highlights outstanding efficacy profiles with ${query} formulations over previous standards.`,
-      sentiment: 0.9,
-    },
-    {
-      title: `Production challenges hit global supply chains for ${query}`,
-      url: "#",
-      source: "SupplyChainNews",
-      excerpt:
-        "Manufacturing delays in European hubs trigger minor market shortages.",
-      sentiment: 0.4,
-    },
-  ];
+  try {
+    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(`${query} pharma`)}&hl=en-US&gl=US&ceid=US:en`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error(`News RSS failed: ${response.status}`);
+    const xml = await response.text();
+    const decode = (t) =>
+      t
+        .replace(/<!\[CDATA\[|\]\]>/g, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/\s+/g, " ")
+        .trim();
+    const pick = (block, tag) => {
+      const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`));
+      return m ? m[1] : "";
+    };
+    return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)]
+      .slice(0, 5)
+      .map((m) => {
+        const block = m[1];
+        const title = decode(pick(block, "title"));
+        const source = decode(pick(block, "source")) || "Google News";
+        return {
+          title,
+          url: decode(pick(block, "link")),
+          source,
+          excerpt: `Published ${decode(pick(block, "pubDate"))}`,
+        };
+      })
+      .filter((x) => x.title && x.url);
+  } catch (e) {
+    console.error("News RSS fetch failed:", e);
+    return [];
+  }
 }
 
 // 5. Market Sizing
