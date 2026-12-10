@@ -294,12 +294,12 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                         className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-lg font-bold transition-all shadow-lg shadow-cyan-500/20 active:scale-95"
                     >
                         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
-                        Replay Simulation
+                        Replay Walkthrough
                     </button>
                 ) : (
                     <div className="flex items-center gap-2 px-4 py-2 bg-slate-800 rounded-lg border border-slate-700">
                         <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                        <span className="text-slate-300 text-sm font-medium">Running Simulation...</span>
+                        <span className="text-slate-300 text-sm font-medium">Playing Walkthrough...</span>
                     </div>
                 )}
 

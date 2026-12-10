@@ -43,7 +43,7 @@ const VoiceAssistantUI: React.FC = () => {
 
       help: "I can help you navigate the platform, explain features, provide voice guidance, and narrate research results. Try uploading a document, running a search query, or exploring the different agent capabilities.",
 
-      demo: "To see a demo, try entering a pharmaceutical query like 'diabetes drug market analysis' or 'COVID-19 vaccine patents'. I'll guide you through the multi-agent analysis process and explain the results.",
+      demo: "To get started, try entering a pharmaceutical query like 'diabetes drug market analysis' or 'COVID-19 vaccine patents'. I'll guide you through the multi-agent analysis process and explain the results.",
     };
 
     speak(
@@ -199,7 +199,7 @@ const VoiceAssistantUI: React.FC = () => {
                   disabled={!isEnabled}
                   className="w-full text-left px-3 py-2 text-sm bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded-lg hover:bg-green-100 dark:hover:bg-green-900/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  🎪 Quick Demo Guide
+                  🎪 Quick Start Guide
                 </button>
                 <button
                   onClick={() => handleQuickCommands("help")}

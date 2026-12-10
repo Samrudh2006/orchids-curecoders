@@ -122,7 +122,7 @@ const Footer = () => {
               <p className="text-xs">
                 <span className="inline-flex items-center space-x-1">
                   <span className="w-2 h-2 bg-amber-400 rounded-full animate-pulse"></span>
-                  <span className="text-amber-300 font-medium">Demo Platform</span>
+                  <span className="text-amber-300 font-medium">Research Platform</span>
                 </span>
                 <span className="mx-2">•</span>
                 <span>Research & Educational Use</span>

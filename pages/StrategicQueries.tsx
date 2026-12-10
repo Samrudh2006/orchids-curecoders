@@ -407,7 +407,7 @@ const StrategicQueries: React.FC = () => {
             Strategic Query Examples
           </h1>
           <p className="mt-4 text-lg text-slate-300 max-w-3xl mx-auto">
-            10+ deep strategic queries demonstrating the analytical power of our multi-agent system. 
+            10+ deep strategic queries showing what our multi-agent system can analyze. 
             Each query shows which agents are activated and what outputs to expect.
           </p>
         </div>

@@ -25,7 +25,7 @@ const ARIA_FEATURES: Feature[] = [
   {
     id: 'demo-guide',
     icon: '🔥',
-    label: 'Quick Demo Guide',
+    label: 'Quick Start Guide',
     description: 'To get started: Enter a pharmaceutical query like "diabetes drug market analysis". Watch as AI agents gather insights. Review the comprehensive dashboard with charts. Export professional reports for your stakeholders.'
   },
   {

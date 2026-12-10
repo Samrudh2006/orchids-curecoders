@@ -15,8 +15,8 @@ const slides = [
         'Competitive intelligence on emerging molecules',
       ],
       agentsUsed: ['Patent Agent', 'Clinical Trials Agent', 'Web Intelligence Agent'],
-      sampleOutput: 'Identified 15 potential repurposing candidates from failed Phase 2 oncology trials with signal in autoimmune indications.',
-      metrics: { candidates: '15', timeReduced: '60%', costSaved: '$2M' },
+      sampleOutput: '',
+      metrics: {} as Record<string, string>,
     },
   },
   {
@@ -33,8 +33,8 @@ const slides = [
         'Patient sentiment and unmet need signals',
       ],
       agentsUsed: ['IQVIA Agent', 'Web Intelligence Agent', 'Internal Docs Agent'],
-      sampleOutput: 'Respiratory diseases in India show 150M+ patient burden with competition index of 0.3, representing $2.1B market gap.',
-      metrics: { marketGap: '$2.1B', patients: '150M+', competition: '0.3' },
+      sampleOutput: '',
+      metrics: {} as Record<string, string>,
     },
   },
   {
@@ -51,8 +51,8 @@ const slides = [
         'Enrollment timeline benchmarking',
       ],
       agentsUsed: ['Clinical Trials Agent', 'IQVIA Agent', 'Patent Agent'],
-      sampleOutput: 'Recommended adaptive trial design with 30% faster enrollment based on competitor analysis; identified 3 potential sites with proven recruitment success.',
-      metrics: { fasterEnrollment: '30%', sites: '3', trials: '47' },
+      sampleOutput: '',
+      metrics: {} as Record<string, string>,
     },
   },
   {
@@ -69,8 +69,8 @@ const slides = [
         'Defensive patent strategy recommendations',
       ],
       agentsUsed: ['Patent Agent', 'Internal Docs Agent', 'Web Intelligence Agent'],
-      sampleOutput: 'Semaglutide core patents expire Apr 2026; recommended focus on novel delivery mechanisms (oral, implant) for extended exclusivity through 2031.',
-      metrics: { expiry: 'Apr 2026', ftfOpps: '12', revenue: '$45B' },
+      sampleOutput: '',
+      metrics: {} as Record<string, string>,
     },
   },
   {
@@ -87,8 +87,8 @@ const slides = [
         'Supply chain risk assessment and optimization',
       ],
       agentsUsed: ['IQVIA Agent', 'EXIM Agent', 'Web Intelligence Agent', 'Report Generator'],
-      sampleOutput: 'Recommended positioning as "affordable GLP-1 alternative" with 40% price advantage; identified 3 alternative API suppliers to reduce China dependency from 78% to 45%.',
-      metrics: { priceAdvantage: '40%', suppliers: '3', dependency: '45%' },
+      sampleOutput: '',
+      metrics: {} as Record<string, string>,
     },
   },
 ];
@@ -137,7 +137,6 @@ const generateJourneyPPT = () => {
     <div class="metrics" style="margin-top: 60px;">
       <div class="metric-box"><div class="metric-value">5</div><div class="metric-label">Journey Phases</div></div>
       <div class="metric-box"><div class="metric-value">7</div><div class="metric-label">AI Agents</div></div>
-      <div class="metric-box"><div class="metric-value">60%</div><div class="metric-label">Time Reduction</div></div>
     </div>
     <div class="footer"><span>CureCoders AI</span><span>December 2024</span></div>
   </div>
@@ -162,9 +161,6 @@ const generateJourneyPPT = () => {
         </div>
       </div>
       <div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">15</div><div class="metric-label">Repurposing Candidates Found</div></div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">60%</div><div class="metric-label">Time Reduced</div></div>
-        <div class="metric-box"><div class="metric-value">$2M</div><div class="metric-label">Cost Saved</div></div>
       </div>
     </div>
     <div class="footer"><span>CureCoders AI - Molecule Discovery</span><span>Slide 1 of 5</span></div>
@@ -190,9 +186,6 @@ const generateJourneyPPT = () => {
         </div>
       </div>
       <div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">$2.1B</div><div class="metric-label">Market Gap Identified</div></div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">150M+</div><div class="metric-label">Patient Population</div></div>
-        <div class="metric-box"><div class="metric-value">0.3</div><div class="metric-label">Competition Index</div></div>
       </div>
     </div>
     <div class="footer"><span>CureCoders AI - Market Analysis</span><span>Slide 2 of 5</span></div>
@@ -218,9 +211,6 @@ const generateJourneyPPT = () => {
         </div>
       </div>
       <div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">30%</div><div class="metric-label">Faster Enrollment</div></div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">3</div><div class="metric-label">Optimal Sites Found</div></div>
-        <div class="metric-box"><div class="metric-value">47</div><div class="metric-label">Trials Analyzed</div></div>
       </div>
     </div>
     <div class="footer"><span>CureCoders AI - Clinical Strategy</span><span>Slide 3 of 5</span></div>
@@ -246,9 +236,6 @@ const generateJourneyPPT = () => {
         </div>
       </div>
       <div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">Apr 2026</div><div class="metric-label">Key Patent Expiry</div></div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">12</div><div class="metric-label">FTF Opportunities</div></div>
-        <div class="metric-box"><div class="metric-value">$45B</div><div class="metric-label">At-Risk Revenue</div></div>
       </div>
     </div>
     <div class="footer"><span>CureCoders AI - Patent Strategy</span><span>Slide 4 of 5</span></div>
@@ -274,9 +261,6 @@ const generateJourneyPPT = () => {
         </div>
       </div>
       <div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">40%</div><div class="metric-label">Price Advantage</div></div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">3</div><div class="metric-label">Alt Suppliers</div></div>
-        <div class="metric-box"><div class="metric-value">45%</div><div class="metric-label">Reduced Dependency</div></div>
       </div>
     </div>
     <div class="footer"><span>CureCoders AI - Market Launch</span><span>Slide 5 of 5</span></div>
@@ -387,12 +371,6 @@ const ProductJourney: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                  <div className="bg-white/10 rounded-xl p-6">
-                    <h3 className="font-semibold mb-3">Sample Output</h3>
-                    <p className="text-sm leading-relaxed italic opacity-90">
-                      "{slides[activeSlide].content.sampleOutput}"
-                    </p>
-                  </div>
                 </div>
               </div>
             </div>
@@ -438,7 +416,7 @@ const ProductJourney: React.FC = () => {
             End-to-End Product Journey
           </h1>
           <p className="mt-4 text-lg text-slate-300 max-w-3xl mx-auto">
-            A 5-slide journey demonstrating how CureCoders supports pharmaceutical product development 
+            A 5-slide journey showing how CureCoders supports pharmaceutical product development 
             from molecule discovery to market launch.
           </p>
         </div>
@@ -564,12 +542,6 @@ const ProductJourney: React.FC = () => {
                     ))}
                   </div>
 
-                  <div className="bg-white/10 rounded-xl p-4">
-                    <h3 className="text-lg font-semibold text-white mb-3">Sample Output</h3>
-                    <p className="text-white/90 text-sm leading-relaxed italic">
-                      "{slides[activeSlide].content.sampleOutput}"
-                    </p>
-                  </div>
                 </div>
               </div>
             </div>
