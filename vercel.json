@@ -17,6 +17,10 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/.well-known/(.*)",
+      "destination": "/__no_such_file"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
