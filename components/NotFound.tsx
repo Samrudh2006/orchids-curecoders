@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 export default function NotFound() {
   useEffect(() => {
     const previous = document.title;
-    document.title = "Page not found — CureCoders";
+    document.title = "Page not found | CureCoders";
     return () => { document.title = previous; };
   }, []);
 

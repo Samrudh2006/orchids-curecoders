@@ -1,4 +1,4 @@
-# Phase 3 – Multi-LLM Provider Integration for ARIA
+# Phase 3: Multi-LLM Provider Integration for ARIA
 
 This guide documents the shared multi-provider AI service that powers every
 LLM interaction in CureCoders. It centralizes Gemini, Groq, OpenRouter,
@@ -13,10 +13,10 @@ All new files live under `services/ai/`:
 
 | File                                                | Responsibility                                                                                                                                                                                         |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `services/ai/index.js`                              | Barrel export — the single import point for the rest of the app.                                                                                                                                       |
-| `services/ai/aiService.js`                          | `AIService` — the facades the rest of the application talks to. Exposes `generateResponse`, `streamResponse`, `chat`, `generate`, `healthCheck`, `status`, plus a backward-compatible `models` object. |
-| `services/ai/providerManager.js`                    | `ProviderManager` — loads providers, detects missing keys, selects the requested provider, automatic fallback, error logging.                                                                          |
-| `services/ai/aiProvider.js`                         | `AIProvider` — abstract base class / interface with lazy client init and input normalization.                                                                                                          |
+| `services/ai/index.js`                              | Barrel export: the single import point for the rest of the app.                                                                                                                                       |
+| `services/ai/aiService.js`                          | `AIService`: the facades the rest of the application talks to. Exposes `generateResponse`, `streamResponse`, `chat`, `generate`, `healthCheck`, `status`, plus a backward-compatible `models` object. |
+| `services/ai/providerManager.js`                    | `ProviderManager`: loads providers, detects missing keys, selects the requested provider, automatic fallback, error logging.                                                                          |
+| `services/ai/aiProvider.js`                         | `AIProvider`: abstract base class / interface with lazy client init and input normalization.                                                                                                          |
 | `services/ai/errors.js`                             | Structured error classes (`AIConfigurationError`, `AITimeoutError`, `AIProviderError`, `AIUnavailableError`) and `normalizeError`.                                                                     |
 | `services/ai/providers/openAiCompatibleProvider.js` | Base class for any OpenAI-compatible endpoint (chat-completions + SSE streaming + timeout).                                                                                                            |
 | `services/ai/providers/geminiProvider.js`           | Gemini via `@google/genai` SDK (native JSON schema + streaming).                                                                                                                                       |
@@ -33,7 +33,7 @@ All new files live under `services/ai/`:
 | File             | Change                                                                                                                                                                                                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server.js`      | Replaced the inline `CustomAIClient` with a shared `AIService`. Wired the voice router, chat router, `/api/generate`, `/api/decompose`, `/api/synthesize`, `/api/voice-chat`, `/api/agent-data` all through the shared service. Added `/api/ai/providers` (status) and `/api/ai/generate` (unified generation) endpoints. |
-| `routes/chat.js` | Converted to a factory `createChatRouter(getAi)` that receives the shared `AIService` — no more direct `VITE_GEMINI_API_KEY` fetch.                                                                                                                                                                                       |
+| `routes/chat.js` | Converted to a factory `createChatRouter(getAi)` that receives the shared `AIService`: no more direct `VITE_GEMINI_API_KEY` fetch.                                                                                                                                                                                       |
 | `TODO.md`        | Progress tracking for Phase 3.                                                                                                                                                                                                                                                                                            |
 
 No frontend changes were required. The voice assistant flow is unchanged from
@@ -89,7 +89,7 @@ without changing any business logic.
 4. It filters out disabled providers (missing API key).
 5. It calls the first enabled candidate's `generateResponse`.
 6. If it fails, the error is normalized, logged, and the manager tries the
-   next candidate (automatic fallback) — the server never crashes.
+   next candidate (automatic fallback). The server never crashes.
 7. If all candidates fail, an `AIUnavailableError` is thrown.
 
 ## 5. Fallback Flow

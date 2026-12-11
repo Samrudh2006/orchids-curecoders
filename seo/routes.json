@@ -3,57 +3,57 @@
   "routes": [
     {
       "path": "/",
-      "title": "CureCoders — AI-Powered Pharmaceutical Intelligence",
+      "title": "CureCoders: AI-Powered Pharmaceutical Intelligence",
       "description": "CureCoders runs a question through specialised agents for clinical trials, patents, web signals, market and trade data, then writes one research report you can export to PDF, Excel or PowerPoint."
     },
     {
       "path": "/architecture",
-      "title": "System Architecture — CureCoders",
+      "title": "System Architecture | CureCoders",
       "description": "The orchestrator and seven worker agents behind one CureCoders question: how a query moves from the source APIs to a single exported report."
     },
     {
       "path": "/apis",
-      "title": "Data Source APIs — CureCoders",
+      "title": "Data Source APIs | CureCoders",
       "description": "The endpoints CureCoders calls at run time, with the response shapes it reads: clinical trials, patent search, web research and the AI providers that write the synthesis."
     },
     {
       "path": "/samples",
-      "title": "Agent Outputs — CureCoders",
+      "title": "Agent Outputs | CureCoders",
       "description": "What each worker agent returns for a real question, pulled from its live source, and how those outputs combine into one report."
     },
     {
       "path": "/queries",
-      "title": "Strategic Query Examples — CureCoders",
+      "title": "Strategic Query Examples | CureCoders",
       "description": "Ten analytical questions the platform is built to answer, with the agents each one exercises."
     },
     {
       "path": "/reports",
-      "title": "Reports — CureCoders",
+      "title": "Reports | CureCoders",
       "description": "Every report is built from your own research run: ask a question, let the agents finish, then export the result as PDF, Excel or PowerPoint."
     },
     {
       "path": "/journey",
-      "title": "Product Journey — CureCoders",
+      "title": "Product Journey | CureCoders",
       "description": "From molecule discovery to market launch: the end-to-end journey the platform supports, as a five-slide deck you can download."
     },
     {
       "path": "/payment",
-      "title": "Plans — CureCoders",
+      "title": "Plans | CureCoders",
       "description": "CureCoders is free to use right now. No payment is taken on this site and there are no paid plans yet."
     },
     {
       "path": "/privacy",
-      "title": "Privacy — CureCoders",
+      "title": "Privacy | CureCoders",
       "description": "What CureCoders stores, where it is kept, which outside services see a request, and how to have your data deleted."
     },
     {
       "path": "/terms",
-      "title": "Terms of use — CureCoders",
+      "title": "Terms of use | CureCoders",
       "description": "The rules for using CureCoders: what the tool is and is not, fair use, where the data comes from, and why nothing on the site takes payment."
     },
     {
       "path": "/history",
-      "title": "Search History — CureCoders",
+      "title": "Search History | CureCoders",
       "description": "Your past CureCoders searches on this device.",
       "noindex": true
     }

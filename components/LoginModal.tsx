@@ -213,8 +213,8 @@ export default function LoginModal({
               </span>
             </h2>
             <p className="text-slate-400 text-sm leading-relaxed mb-6">
-              The world's most advanced pharma market intelligence platform —
-              powered by multi-agent AI.
+              The world's most advanced pharma market intelligence platform.
+              Powered by multi-agent AI.
             </p>
 
             {/* Feature list */}
