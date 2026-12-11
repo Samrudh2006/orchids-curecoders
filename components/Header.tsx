@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Sun, Moon, Search, History, ChevronDown, Bookmark, Users, GitCompare, Crown, Lock, Mail, User as UserIcon, LogOut, Settings, Key, Shield } from './Icons';
+import { Sun, Moon, Search, History, ChevronDown, Bookmark, Users, GitCompare, Lock, Mail, User as UserIcon, LogOut, Settings, Key, Shield } from './Icons';
 import { Logo } from '../assets/logo';
 import { useAppContext } from '../hooks/useAppContext';
 import { useTheme } from '../context/ThemeContext';
@@ -341,18 +341,19 @@ const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 max-w-xl mx-4 hidden md:block">
-          <button
-            onClick={onOpenSearch}
-            className="w-full flex items-center gap-3 pl-4 pr-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border-2 border-transparent hover:border-primary/50 transition text-left"
-          >
-            <Search className="w-5 h-5 text-slate-400" />
-            <span className="flex-1 text-slate-600 dark:text-slate-300 text-sm">Search queries... (Ctrl+K)</span>
-            <kbd className="hidden sm:block px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-200 dark:bg-slate-700 rounded">⌘K</kbd>
-          </button>
-        </div>
+        <div className="flex-1" />
 
         <div className="flex items-center gap-1">
+          {/* Search - one keystroke away with Ctrl+K, a single icon in the bar */}
+          <button
+            onClick={onOpenSearch}
+            aria-label="Search queries (Ctrl+K)"
+            title="Search queries (Ctrl+K)"
+            className="p-2 rounded-full text-slate-500 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+
           {/* Mobile Nav Toggle */}
           <div className="lg:hidden relative">
             <button
@@ -368,17 +369,6 @@ const Header: React.FC<HeaderProps> = ({
 
             {isNavOpen && (
               <div className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-2 z-50">
-                {/* Mobile App Features */}
-                <button
-                  onClick={() => { setIsNavOpen(false); if(onOpenSearch) onOpenSearch(); }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 md:hidden"
-                >
-                  <Search className="w-4 h-4 text-primary dark:text-primary-light" />
-                  Search Queries
-                </button>
-                
-                <div className="my-1 border-t border-slate-100 dark:border-slate-700 md:hidden"></div>
-
                 {/* Documentation Links */}
                 {navItems.map((item) => (
                   <Link
@@ -399,6 +389,10 @@ const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
+          {/* Workspace controls. They need an account, so they appear with one.
+              Signed out the bar is brand, search, login and theme only. */}
+          {user && (
+            <>
           {/* Collaboration */}
           <button
             onClick={onOpenCollaboration}
@@ -440,13 +434,8 @@ const Header: React.FC<HeaderProps> = ({
             <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">History</span>
           </Link>
 
-          <Link
-            to="/payment"
-            className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-sm font-medium rounded-lg transition-all mr-1"
-          >
-            <Crown className="w-4 h-4" />
-            <span>Upgrade</span>
-          </Link>
+            </>
+          )}
 
           {/* Auth: avatar+profile dropdown OR login button */}
           {user ? (

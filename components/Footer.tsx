@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Logo } from '../assets/logo';
 import { ExternalLink, Microscope, BrainCircuit, Globe } from './Icons';
 import FooterModals from './FooterModals';
@@ -102,6 +103,14 @@ const Footer = () => {
               >
                 Support Center
                 <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+              </li>
+              <li>
+                <Link
+                  to="/payment"
+                  className="hover:text-cyan-300 transition-colors hover:translate-x-1 transform duration-200 flex items-center group"
+                >
+                  Plans
+                </Link>
               </li>
             </ul>
           </div>
