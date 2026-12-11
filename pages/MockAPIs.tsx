@@ -88,7 +88,7 @@ const MockAPIs: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-cyan-50 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900 py-12">
+    <div className="bg-gradient-to-br from-slate-50 via-blue-50 to-cyan-50 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900 py-14 lg:py-24">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-dark via-blue-600 to-purple-600">
@@ -114,8 +114,8 @@ const MockAPIs: React.FC = () => {
                         : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                     }`}
                   >
-                    <span className="font-medium">{api.name.split(' ')[0]}</span>
-                    <span className="block text-xs text-white">
+                    <span className="font-medium">{api.name}</span>
+                    <span className={`block text-xs ${selectedApi.id === api.id ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'}`}>
                       {api.endpoints.length} endpoint{api.endpoints.length > 1 ? 's' : ''}
                     </span>
                   </button>

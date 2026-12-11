@@ -49,8 +49,8 @@ export default function Payment() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12">
-      <div className="container mx-auto px-4 max-w-4xl text-slate-200">
+    <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-14 lg:py-24">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl text-slate-200">
         <Link to="/" className="inline-flex items-center gap-2 text-cyan-300 hover:text-cyan-200 mb-8 text-sm">
           <ArrowLeft className="w-4 h-4" />
           Back to home

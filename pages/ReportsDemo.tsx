@@ -22,7 +22,7 @@ const formats = [
 // Reports are built from a real research run, so this page explains the flow
 // instead of offering pre-made files.
 const ReportsDemo: React.FC = () => (
-  <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12">
+  <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-14 lg:py-24">
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
       <div className="text-center mb-12">
         <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-light via-blue-400 to-purple-400 pb-1">
