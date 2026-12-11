@@ -55,7 +55,7 @@ const ChatAnalysis: React.FC<ChatAnalysisProps> = ({ history, isChatting, onSend
                             <img src="/assistant-avatar.webp" alt="AI Assistant" className="w-full h-full object-cover" />
                         </div>
                         <div className="max-w-md p-3 rounded-xl bg-white dark:bg-slate-700">
-                            <Spinner className="w-5 h-5 text-primary" />
+                            <Spinner className="w-5 h-5 text-primary dark:text-primary-light" />
                         </div>
                     </div>
                 )}

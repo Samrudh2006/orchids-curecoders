@@ -450,7 +450,7 @@ const AgentCard: React.FC<AgentCardProps> = ({ agent }) => {
                     {canExpand && (
                         <button 
                           onClick={() => setIsExpanded(!isExpanded)}
-                          className="text-xs font-semibold text-primary hover:underline"
+                          className="text-xs font-semibold text-primary dark:text-primary-light hover:underline"
                         >
                             {isExpanded ? 'Hide Details' : 'Show Details'}
                         </button>

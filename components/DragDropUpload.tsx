@@ -201,7 +201,7 @@ const DragDropUpload: React.FC<DragDropUploadProps> = ({
                         {!isDragOver && (
                             <button
                                 type="button"
-                                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-primary-dark bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors"
+                                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-primary-dark dark:text-white bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors"
                             >
                                 <UploadCloud className="w-4 h-4" />
                                 Choose File

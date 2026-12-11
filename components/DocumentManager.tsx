@@ -181,7 +181,7 @@ const DocumentManager: React.FC<DocumentManagerProps> = ({ isOpen, onClose, onSe
                                 {documents.map((doc) => (
                                     <div key={doc.id} className="border border-slate-200 rounded-lg p-4 hover:shadow-md transition-shadow">
                                         <div className="flex items-start space-x-3">
-                                            <div className="text-primary mt-1">
+                                            <div className="text-primary dark:text-primary-light mt-1">
                                                 {getFileIcon(doc.type)}
                                             </div>
                                             <div className="flex-1 min-w-0">

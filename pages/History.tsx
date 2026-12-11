@@ -107,7 +107,7 @@ const History = () => {
             >
               ← Back to Home
             </button>
-            <HistoryIcon className="w-8 h-8 text-primary" />
+            <HistoryIcon className="w-8 h-8 text-primary dark:text-primary-light" />
             <h1 className="font-display text-3xl font-bold text-slate-800 dark:text-slate-100">
               Search History
             </h1>
@@ -215,7 +215,7 @@ const History = () => {
                 setSearchQuery('');
                 setDateFilter('all');
               }}
-              className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-primary border border-primary rounded-lg hover:bg-primary hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-primary dark:text-primary-light border border-primary rounded-lg hover:bg-primary hover:text-white transition-colors"
             >
               Clear Filters
             </button>
@@ -243,7 +243,7 @@ const History = () => {
                         <div className="mt-3">
                           <button
                             onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
-                            className="text-sm text-primary hover:text-primary-light font-medium"
+                            className="text-sm text-primary dark:text-primary-light hover:text-primary-light font-medium"
                           >
                             {expandedId === item.id ? 'Hide Summary' : 'Show Summary'}
                           </button>

@@ -313,7 +313,7 @@ const Header: React.FC<HeaderProps> = ({
               onClick={() => setIsDocOpen(!isDocOpen)}
               aria-haspopup="menu"
               aria-expanded={isDocOpen}
-              className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-primary transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-primary dark:text-primary-light transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               Documentation
               <ChevronDown className={`w-4 h-4 transition-transform ${isDocOpen ? 'rotate-180' : ''}`} />
@@ -373,7 +373,7 @@ const Header: React.FC<HeaderProps> = ({
                   onClick={() => { setIsNavOpen(false); if(onOpenSearch) onOpenSearch(); }}
                   className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 md:hidden"
                 >
-                  <Search className="w-4 h-4 text-primary" />
+                  <Search className="w-4 h-4 text-primary dark:text-primary-light" />
                   Search Queries
                 </button>
                 
@@ -402,7 +402,7 @@ const Header: React.FC<HeaderProps> = ({
           {/* Collaboration */}
           <button
             onClick={onOpenCollaboration}
-            className="group relative flex items-center justify-center w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/40 text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary-light hover:bg-cyan-50/50 dark:hover:bg-cyan-950/20 hover:border-cyan-200 dark:hover:border-cyan-800/50 transition-all duration-200 hover:scale-105 shadow-sm hover:shadow-md hover:shadow-primary/5 hidden sm:flex"
+            className="group relative flex items-center justify-center w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/40 text-slate-500 dark:text-slate-400 hover:text-primary dark:text-primary-light dark:hover:text-primary-light hover:bg-cyan-50/50 dark:hover:bg-cyan-950/20 hover:border-cyan-200 dark:hover:border-cyan-800/50 transition-all duration-200 hover:scale-105 shadow-sm hover:shadow-md hover:shadow-primary/5 hidden sm:flex"
             title="Team Collaboration"
           >
             <Users className="w-5 h-5 transition-transform duration-200 group-hover:scale-110" />

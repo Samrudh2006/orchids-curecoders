@@ -135,10 +135,10 @@ const MockAPIs: React.FC = () => {
               <p className="text-slate-600 dark:text-slate-300 mb-4">{selectedApi.description}</p>
               <div className="flex items-center gap-2 p-3 bg-slate-100 dark:bg-slate-900 rounded-lg font-mono text-sm">
                 <span className="text-slate-600 dark:text-slate-400">Base URL:</span>
-                <span className="text-primary">{selectedApi.baseUrl}</span>
+                <span className="text-primary dark:text-primary-light">{selectedApi.baseUrl}</span>
               </div>
               {selectedApi.docsUrl && (
-                <a href={selectedApi.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-sm text-primary hover:underline">
+                <a href={selectedApi.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-sm text-primary dark:text-primary-light hover:underline">
                   Official documentation
                 </a>
               )}
@@ -158,7 +158,7 @@ const MockAPIs: React.FC = () => {
                     <code className="text-slate-800 dark:text-slate-200 font-mono">{endpoint.path}</code>
                     <button
                       onClick={() => copyToClipboard(`${selectedApi.baseUrl.startsWith('/') ? window.location.origin : ''}${selectedApi.baseUrl}${endpoint.path}`, `${idx}`)}
-                      className="ml-auto text-xs text-primary hover:underline"
+                      className="ml-auto text-xs text-primary dark:text-primary-light hover:underline"
                     >
                       {copiedEndpoint === `${idx}` ? 'Copied!' : 'Copy URL'}
                     </button>
@@ -180,18 +180,18 @@ const MockAPIs: React.FC = () => {
                     <tbody>
                       {endpoint.params.map((param, pIdx) => (
                         <tr key={pIdx} className="border-t border-slate-200 dark:border-slate-700">
-                          <td className="py-2 font-mono text-primary">{param.name}</td>
+                          <td className="py-2 font-mono text-primary dark:text-primary-light">{param.name}</td>
                           <td className="py-2 text-slate-600 dark:text-slate-300">{param.type}</td>
                           <td className="py-2">
                             <span className={`px-2 py-0.5 text-xs rounded ${
                               param.required 
                                 ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                                : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-400'
+                                : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                             }`}>
                               {param.required ? 'Required' : 'Optional'}
                             </span>
                           </td>
-                          <td className="py-2 font-mono text-xs text-slate-500">{param.example}</td>
+                          <td className="py-2 font-mono text-xs text-slate-500 dark:text-slate-400">{param.example}</td>
                         </tr>
                       ))}
                     </tbody>

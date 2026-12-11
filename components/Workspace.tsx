@@ -1150,7 +1150,7 @@ const Workspace = () => {
                                             key={p}
                                             onClick={() => { setPrompt(p); runMasterAgent(p); }}
                                             disabled={isOrchestrating}
-                                            className="text-left text-sm p-3 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-primary/10 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-primary-light transition-all duration-200 disabled:opacity-50"
+                                            className="text-left text-sm p-3 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-primary/10 dark:hover:bg-primary/20 hover:text-primary dark:text-primary-light dark:hover:text-primary-light transition-all duration-200 disabled:opacity-50"
                                         >
                                             {p}
                                         </button>
@@ -1160,7 +1160,7 @@ const Workspace = () => {
                                     <div className="mt-4 text-center">
                                         <button
                                             onClick={() => setShowAllPrompts(!showAllPrompts)}
-                                            className="flex items-center gap-2 mx-auto text-sm font-semibold text-primary hover:underline"
+                                            className="flex items-center gap-2 mx-auto text-sm font-semibold text-primary dark:text-primary-light hover:underline"
                                         >
                                             {showAllPrompts ? 'Show Fewer Queries' : `Show All ${QUICK_PROMPTS.length} Queries`}
                                             <ChevronDown className={`w-4 h-4 transition-transform ${showAllPrompts ? 'rotate-180' : ''}`} />

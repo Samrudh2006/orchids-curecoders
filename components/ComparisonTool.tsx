@@ -175,7 +175,7 @@ export default function ComparisonTool({ isOpen, onClose }: ComparisonToolProps)
                         {result.marketData && (
                           <div className="p-3 bg-white dark:bg-slate-700 rounded-lg">
                             <div className="flex items-center gap-2 mb-2">
-                              <BarChart className="w-4 h-4 text-primary" />
+                              <BarChart className="w-4 h-4 text-primary dark:text-primary-light" />
                               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Market Data</span>
                             </div>
                             <div className="space-y-1">
