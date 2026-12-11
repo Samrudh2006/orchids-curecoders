@@ -58,6 +58,7 @@ const AIChatbot: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([getInitialMessage()]);
   const [inputValue, setInputValue] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -89,13 +90,25 @@ const AIChatbot: React.FC = () => {
     localStorage.removeItem(STORAGE_KEY);
   };
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const scrollToBottom = (smooth = true) => {
+    const el = messagesRef.current;
+    if (!el) return;
+    if (smooth && typeof el.scrollTo === "function") {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
   };
 
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const id = requestAnimationFrame(() => scrollToBottom(false));
+    return () => cancelAnimationFrame(id);
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && inputRef.current) {
@@ -117,13 +130,14 @@ const AIChatbot: React.FC = () => {
     const currentInput = inputValue;
     setInputValue("");
     setIsLoading(true);
+    let botId: string | null = null;
 
     try {
       // Stream the AI response token-by-token so the bot text appears
       // immediately, then synthesize speech asynchronously (TTS no longer
       // blocks the chat UI).
       let fullText = "";
-      const botId = (Date.now() + 1).toString();
+      botId = (Date.now() + 1).toString();
       const botMessage: Message = {
         id: botId,
         content: "",
@@ -158,6 +172,11 @@ const AIChatbot: React.FC = () => {
         }
       }
 
+      // An empty reply (proxy error page, blank model output) is a failure, not a message.
+      if (!fullText.trim()) {
+        throw new Error("Empty reply from the chat service");
+      }
+
       // Finalize the message and kick off TTS asynchronously.
       setMessages((prev) =>
         prev.map((m) => (m.id === botId ? { ...m, isTyping: false } : m)),
@@ -172,6 +191,8 @@ const AIChatbot: React.FC = () => {
       }
     } catch (error) {
       console.error("Chat error:", error);
+      // Drop the empty placeholder bubble so no typing indicator is left behind.
+      setMessages((prev) => prev.filter((m) => !(botId && m.id === botId && !m.content)));
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         content: "Sorry, I had trouble connecting to the server.",
@@ -242,7 +263,7 @@ const AIChatbot: React.FC = () => {
           onClick={() => setIsOpen(false)}
         >
           <div
-            className={`${isExpanded ? "w-full h-full max-w-none" : "w-full max-w-lg h-[600px]"} bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col transition-all duration-300 overflow-hidden`}
+            className={`${isExpanded ? "w-full h-full max-w-none" : "w-full max-w-lg h-[600px] max-h-[calc(100dvh-1.5rem)]"} bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col transition-all duration-300 overflow-hidden`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -299,7 +320,10 @@ const AIChatbot: React.FC = () => {
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50 dark:bg-slate-900/50">
+            <div
+              ref={messagesRef}
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4 bg-slate-50/50 dark:bg-slate-900/50"
+            >
               {messages.map((message) => (
                 <div
                   key={message.id}
@@ -378,12 +402,12 @@ const AIChatbot: React.FC = () => {
                 <p className="text-xs text-slate-500 dark:text-slate-400 mb-2 font-semibold uppercase tracking-wide">
                   Quick questions:
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                   {quickQuestions.map((question, index) => (
                     <button
                       key={index}
                       onClick={() => setInputValue(question)}
-                      className="text-xs px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-teal-100 dark:hover:bg-teal-900/30 hover:text-teal-700 dark:hover:text-teal-400 rounded-full transition-all duration-200 border border-transparent hover:border-teal-300 dark:hover:border-teal-800 font-medium"
+                      className="flex-shrink-0 whitespace-nowrap text-xs px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-teal-100 dark:hover:bg-teal-900/30 hover:text-teal-700 dark:hover:text-teal-400 rounded-full transition-all duration-200 border border-transparent hover:border-teal-300 dark:hover:border-teal-800 font-medium"
                     >
                       {question}
                     </button>
@@ -447,7 +471,7 @@ const AIChatbot: React.FC = () => {
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                     onKeyPress={handleKeyPress}
-                    placeholder="Ask me anything about CureCoders..."
+                    placeholder="Ask me anything..."
                     className="w-full px-4 py-3 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-200"
                     disabled={isLoading}
                   />

@@ -303,8 +303,8 @@ const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-50 bg-white/70 dark:bg-slate-900/95 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
-        <Link to="/" aria-label="CureCoders home" className="flex items-center hover:opacity-90 transition-opacity">
-          <Logo className="h-9 w-auto" />
+        <Link to="/" aria-label="CureCoders home" className="flex items-center shrink-0 hover:opacity-90 transition-opacity">
+          <Logo className="h-8 w-auto sm:h-9" />
         </Link>
 
         <div className="hidden lg:flex items-center gap-1">
@@ -343,7 +343,7 @@ const Header: React.FC<HeaderProps> = ({
 
         <div className="flex-1" />
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 sm:gap-1">
           {/* Search - one keystroke away with Ctrl+K, a single icon in the bar */}
           <button
             onClick={onOpenSearch}
@@ -458,9 +458,9 @@ const Header: React.FC<HeaderProps> = ({
           ) : (
             <button
               onClick={onOpenLogin}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-colors"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-colors"
             >
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="hidden w-3.5 h-3.5 sm:block" />
               Login
             </button>
           )}

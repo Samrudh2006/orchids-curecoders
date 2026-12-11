@@ -214,7 +214,7 @@ const Architecture: React.FC = () => {
             coordinates 7 specialized Worker Agents for comprehensive pharmaceutical intelligence.
           </p>
 
-          <div className="flex justify-center gap-3 mt-6 print:hidden">
+          <div className="flex flex-wrap justify-center gap-3 mt-6 print:hidden">
             <button
               onClick={handlePrint}
               className="inline-flex items-center gap-2 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition"
