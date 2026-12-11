@@ -1,4 +1,4 @@
-# 🤝 Contributing to CureCoders — Pharmaceutical Intelligence Platform
+# 🤝 Contributing to CureCoders: Pharmaceutical Intelligence Platform
 
 [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=for-the-badge)](https://github.com/Samrudh2006/orchids-curecoders/pulls)
 [![First Timers Friendly](https://img.shields.io/badge/First%20Timers-Friendly-blueviolet.svg?style=for-the-badge)](https://www.firsttimersonly.com/)
@@ -7,12 +7,12 @@
 ## 🎉 Welcome!
 
 Thank you for your interest in contributing! Whether you're a developer,
-data scientist, life-sciences researcher, or pharma analyst — every
+data scientist, life-sciences researcher, or pharma analyst. Every
 thoughtful contribution helps make CureCoders better.
 
 > 💡 **What is this project?** CureCoders is an AI-powered, multi-agent
 > pharmaceutical intelligence platform. It turns natural-language research
-> queries into structured insights — market sizing, competitor maps,
+> queries into structured insights: market sizing, competitor maps,
 > patent cliffs, clinical-trial filters, and shareable PDF / Excel / PPT
 > reports.
 >
@@ -165,19 +165,19 @@ asdfgh
 
 | Rule | Details |
 |---|---|
-| 📘 **Language** | TypeScript strict mode — no `any` |
+| 📘 **Language** | TypeScript strict mode: no `any` |
 | ⚛️ **Components** | React 19 functional components with hooks |
 | 🧭 **Routing** | TanStack Start file-based routes in `src/routes/` |
 | 🎨 **Styling** | Tailwind v4 + semantic tokens from `src/styles.css` |
 | 📁 **Naming** | PascalCase components, camelCase functions |
 | 📦 **Imports** | Use `@/` path aliases |
-| 🚫 **Colors** | Never raw `text-white` — use tokens like `text-foreground` |
+| 🚫 **Colors** | Never raw `text-white`: use tokens like `text-foreground` |
 | 🧩 **Components** | Small, focused, reusable |
 
 ### Example: Good Component
 
 ```tsx
-// ✅ Good — semantic tokens, typed props, clean structure
+// ✅ Good: semantic tokens, typed props, clean structure
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 

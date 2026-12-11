@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🧬 CureCoders — Pharmaceutical Intelligence Platform
+# 🧬 CureCoders: Pharmaceutical Intelligence Platform
 
 ### AI-Powered Multi-Agent Research for Drug Discovery, Competitive Intelligence & Market Analysis
 
@@ -75,7 +75,7 @@
 |---|---|
 | 💬 **Master Agent Workspace** | Enter a research query and deploy autonomous agents |
 | 🤖 **7 Specialized Agents** | Market & Competitor, EXIM trade flows, Patents, Clinical trials, Internal documents, Web intelligence, Synthesis |
-| 📁 **Internal Doc Upload** | PDF, Word, Excel, PowerPoint, Text — RAG over your data |
+| 📁 **Internal Doc Upload** | PDF, Word, Excel, PowerPoint, Text. RAG over your data |
 | ⚡ **Real-time Streaming** | Watch agents work; results render as they arrive |
 | 💡 **30+ Instant Queries** | One-click examples for common pharma questions |
 
@@ -92,7 +92,7 @@
 
 ### 🔌 Data Sources
 
-Live connectors for ClinicalTrials.gov, patent search and web research, plus the AI providers that write the synthesis. Every number and citation on the site comes from one of them at run time — see [/apis](https://curecoders-ai.vercel.app/apis) for the exact endpoints and response shapes.
+Live connectors for ClinicalTrials.gov, patent search and web research, plus the AI providers that write the synthesis. Every number and citation on the site comes from one of them at run time. See [/apis](https://curecoders-ai.vercel.app/apis) for the exact endpoints and response shapes.
 
 ---
 
@@ -281,7 +281,7 @@ docker run -d -p 3000:3000 grafana/grafana-oss
 
 ## ⭐ Support This Project
 
-If CureCoders saves you time, **drop a ⭐** — it helps other researchers discover the project and motivates continued development.
+If CureCoders saves you time, **drop a ⭐**. It helps other researchers discover the project and motivates continued development.
 
 ---
 

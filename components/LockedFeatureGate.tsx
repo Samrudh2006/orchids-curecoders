@@ -44,7 +44,7 @@ const LockedFeatureGate: React.FC<LockedFeatureGateProps> = ({
         {featureName} is available to registered users only.
       </p>
       <p className="text-slate-500 dark:text-slate-400 mb-6 max-w-xs text-xs">
-        Create a free account to unlock full access — no credit card needed.
+        Create a free account to unlock full access. No credit card needed.
       </p>
       <button
         onClick={() => window.dispatchEvent(new CustomEvent('open-login'))}

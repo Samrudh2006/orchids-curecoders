@@ -1,4 +1,4 @@
-# Phase 3 – Multi-LLM Provider Integration for ARIA
+# Phase 3: Multi-LLM Provider Integration for ARIA
 
 ## Plan Steps
 

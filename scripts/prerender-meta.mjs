@@ -95,7 +95,7 @@ const headFor = (html, route) => {
 // It now says what it is, is not indexed, and claims no canonical.
 const headFor404 = (html) => {
   let out = html;
-  out = replaceTag(out, /<title>[\s\S]*?<\/title>/, () => `<title>Page not found — CureCoders</title>`);
+  out = replaceTag(out, /<title>[\s\S]*?<\/title>/, () => `<title>Page not found | CureCoders</title>`);
   out = replaceTag(
     out,
     /<meta\s+name="robots"\s+content="[\s\S]*?"\s*\/>/,
