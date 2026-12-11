@@ -15,6 +15,8 @@ import {
   perfLog,
   VOICE_STATES,
   VoiceState,
+  getBrowserSpeechRecognition,
+  listenOnce,
 } from "../services/voiceService";
 
 interface VoiceAssistantContextType {
@@ -305,29 +307,57 @@ export const VoiceAssistantProvider: React.FC<VoiceAssistantProviderProps> = ({
       setIsListening(true);
       setVoiceState(VOICE_STATES.RECORDING);
 
-      // Start the recorder. It returns a controller immediately so the UI
-      // can stop it at any time; `result` resolves once it is stopped.
-      const recorder = await recordAudio(15000);
-      recordingRef.current = recorder;
+      // Prefer the browser's own recogniser: no key, no upload, no server.
+      const BrowserRecognition = getBrowserSpeechRecognition();
+      let transcript = "";
+      if (BrowserRecognition) {
+        const listenStart = Date.now();
+        const heard = await listenOnce(BrowserRecognition, {
+          lang: "en-IN",
+          timeoutMs: 15000,
+          onStart: (stop) => {
+            recordingRef.current = {
+              isRecording: () => true,
+              stop,
+            } as unknown as typeof recordingRef.current;
+          },
+        });
+        recordingRef.current = null;
+        if (heard.error) {
+          // Say it plainly instead of pretending nothing was said.
+          setIsListening(false);
+          setVoiceState(VOICE_STATES.IDLE);
+          speak(heard.error);
+          return;
+        }
+        transcript = heard.transcript;
+        setVoiceState(VOICE_STATES.CONVERTING);
+        perfLog("STT", listenStart, `"${transcript.slice(0, 40)}" (browser)`);
+        console.log(`[Profile] Browser STT: ${Date.now() - listenStart}ms | transcript: "${transcript.slice(0, 40)}"`);
+      } else {
+        // No recogniser in this browser: record and let the server transcribe.
+        const recorder = await recordAudio(15000);
+        recordingRef.current = recorder;
 
-      // Wait for the user (or timeout) to stop recording → get the WAV blob.
-      const { blob } = await recorder.result;
-      const recordingMs = Date.now() - totalStart;
-      console.log(
-        `[Profile] Recording: ${recordingMs}ms | blob: ${blob.size} bytes`,
-      );
+        // Wait for the user (or timeout) to stop recording → get the WAV blob.
+        const { blob } = await recorder.result;
+        const recordingMs = Date.now() - totalStart;
+        console.log(
+          `[Profile] Recording: ${recordingMs}ms | blob: ${blob.size} bytes`,
+        );
 
-      // ── Audio upload + STT ──
-      setVoiceState(VOICE_STATES.CONVERTING);
-      const uploadStart = Date.now();
-      const sttStart = Date.now();
-      const transcript = await transcribeAudioRequest(blob, "en-IN");
-      const sttMs = Date.now() - sttStart;
-      const uploadMs = Date.now() - uploadStart;
-      perfLog("STT", sttStart, `"${transcript.slice(0, 40)}"`);
-      console.log(
-        `[Profile] Upload: ${uploadMs}ms | STT: ${sttMs}ms | transcript: "${transcript.slice(0, 40)}"`,
-      );
+        // ── Audio upload + STT ──
+        setVoiceState(VOICE_STATES.CONVERTING);
+        const uploadStart = Date.now();
+        const sttStart = Date.now();
+        transcript = await transcribeAudioRequest(blob, "en-IN");
+        const sttMs = Date.now() - sttStart;
+        const uploadMs = Date.now() - uploadStart;
+        perfLog("STT", sttStart, `"${transcript.slice(0, 40)}"`);
+        console.log(
+          `[Profile] Upload: ${uploadMs}ms | STT: ${sttMs}ms | transcript: "${transcript.slice(0, 40)}"`,
+        );
+      }
       setLastTranscript(transcript);
       setIsListening(false);
 

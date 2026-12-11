@@ -386,3 +386,120 @@ export default {
   perfLog,
   VOICE_STATES,
 };
+
+/**
+ * Browser speech input, with no key and no server.
+ *
+ * Chrome, Edge and Safari ship a SpeechRecognition implementation; Firefox does
+ * not. When it is missing or the microphone is blocked, the caller must tell the
+ * user plainly instead of pretending nothing was said, so this returns either a
+ * transcript or a readable reason.
+ */
+export type BrowserSpeechRecognitionCtor = new () => BrowserSpeechRecognitionLike;
+
+export interface BrowserSpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  abort?: () => void;
+  onresult: ((event: any) => void) | null;
+  onerror: ((event: any) => void) | null;
+  onend: (() => void) | null;
+}
+
+export function getBrowserSpeechRecognition(): BrowserSpeechRecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: BrowserSpeechRecognitionCtor;
+    webkitSpeechRecognition?: BrowserSpeechRecognitionCtor;
+  };
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+}
+
+export interface ListenResult {
+  transcript: string;
+  /** Set when speech input could not run at all, in words a user can act on. */
+  error?: string;
+}
+
+/**
+ * Listen once through the browser recogniser and resolve with what was said.
+ * Never rejects: a blocked microphone, a missing recogniser or silence all come
+ * back as a result the UI can show.
+ */
+export async function listenOnce(
+  Recognition: BrowserSpeechRecognitionCtor | null,
+  options: { lang?: string; timeoutMs?: number; onStart?: (stop: () => void) => void } = {},
+): Promise<ListenResult> {
+  if (!Recognition) {
+    return {
+      transcript: "",
+      error: "This browser has no speech recognition, so voice input is unavailable here. Type your question instead.",
+    };
+  }
+  const { lang = "en-IN", timeoutMs = 15000, onStart } = options;
+
+  let recognition: BrowserSpeechRecognitionLike;
+  try {
+    recognition = new Recognition();
+  } catch {
+    return { transcript: "", error: "Voice input could not start in this browser. Type your question instead." };
+  }
+  recognition.lang = lang;
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  return new Promise<ListenResult>((resolve) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const finish = (result: ListenResult) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      try {
+        recognition.stop();
+      } catch {
+        /* already stopped */
+      }
+      resolve(result);
+    };
+
+    recognition.onresult = (event: any) => {
+      finish({ transcript: event?.results?.[0]?.[0]?.transcript || "" });
+    };
+    recognition.onerror = (event: any) => {
+      const code = event?.error;
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        finish({
+          transcript: "",
+          error: "Microphone access was blocked. Allow it in the browser and try again.",
+        });
+        return;
+      }
+      if (code === "audio-capture") {
+        finish({ transcript: "", error: "No microphone was found. Check that one is connected and try again." });
+        return;
+      }
+      if (code === "network") {
+        finish({ transcript: "", error: "Speech recognition needs a connection and could not reach it. Try again." });
+        return;
+      }
+      // no-speech and aborted are ordinary: the user said nothing.
+      finish({ transcript: "" });
+    };
+    recognition.onend = () => finish({ transcript: "" });
+
+    try {
+      recognition.start();
+    } catch {
+      finish({ transcript: "", error: "Voice input could not start. Type your question instead." });
+      return;
+    }
+    onStart?.(() => finish({ transcript: "" }));
+    timer = setTimeout(() => finish({ transcript: "" }), timeoutMs);
+  });
+}
