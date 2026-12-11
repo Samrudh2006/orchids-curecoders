@@ -1,0 +1,63 @@
+# CureCoders - full text for language models
+
+> CureCoders answers pharmaceutical research questions with evidence pulled at run time
+> from the sources that own the data. A question is split into research areas, each area
+> runs an agent against its own source, and the answers are combined into one report that
+> exports to PDF, Excel and PowerPoint. Free to use while in beta. No payment is taken on
+> the site and there are no paid plans.
+
+Canonical URL: https://orchids-curecoders-beta.vercel.app/
+Sitemap: https://orchids-curecoders-beta.vercel.app/sitemap.xml
+Machine-readable summary: https://orchids-curecoders-beta.vercel.app/llms.txt
+
+## How a run works
+1. You type a research question in the workspace, or pick one of the example queries.
+2. The orchestrator splits the question into research areas (market data, patents,
+   clinical trials, web signals, trade data, your uploaded documents).
+3. The agents for those areas run in parallel. Each agent queries its own source and
+   returns what that source answered.
+4. The answers are combined into a summary, and the report is assembled from them.
+5. The report can be exported as PDF, Excel and PowerPoint.
+
+An agent that returns nothing says so. Nothing is filled in to make a report look fuller.
+
+## Data sources
+- Clinical trials: ClinicalTrials.gov API v2. Real studies with NCT id, phase, status and
+  sponsor.
+- Patents: PatentsView API, shown only when a PatentsView key is configured on the server.
+- Web signals: Google News RSS headlines.
+- Market data and trade data: shown only when a source is connected. When none is, the
+  page says no source is connected instead of showing a number.
+- Your own documents: a file you upload is read by the internal-documents agent.
+
+## Pages
+- / : the workspace. Ask a question and run the agents.
+- /architecture : the agents, the pipeline and the measured status of each data source.
+- /apis : the endpoints the platform calls and the response shapes they return.
+- /samples : run a single agent and read its raw output.
+- /queries : example research questions and the agents each one activates.
+- /reports : how a report is built and exported.
+- /journey : the five stages from molecule discovery to market.
+- /payment : states that the product is free and there are no paid plans; a waitlist for
+  future paid plans is the only thing there.
+
+## API
+- POST /api/decompose : splits a question into research areas.
+- POST /api/agent-data : runs one agent against its source.
+- POST /api/synthesize : combines the agent answers into a summary.
+- POST /api/ai/generate : a single generation call through the configured provider.
+- GET /api/status : which data sources are reachable right now.
+- GET /api/health : whether the service is up. Returns status only.
+- GET /api/metrics : Prometheus-format counters. Totals are public; per-route detail
+  requires the operator token.
+- Accounts, history, bookmarks and workspaces live under /api/auth, /api/history,
+  /api/bookmarks and /api/workspaces and require a signed-in user.
+
+## Honest limits
+- No market or trade data source is connected, so no market size or trade figure is shown.
+- Patent results need a PatentsView API key on the server.
+- Nothing on the site is a paid plan, and no payment is collected.
+- Exports contain the run that is on screen, including agents that returned no records.
+
+## Cost
+Free. No payment method is collected anywhere on the site.

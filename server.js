@@ -113,6 +113,19 @@ app.use((req, res, next) => {
   next();
 });
 
+// Operational detail (database state, which providers hold keys, uptime) is
+// only served to a caller that presents OPS_TOKEN. The public health check
+// answers one question: is this instance up.
+const OPS_TOKEN = String(process.env.OPS_TOKEN || process.env.METRICS_TOKEN || "");
+
+function opsAuthorized(req) {
+  if (!OPS_TOKEN) return false;
+  const header = String(req.headers.authorization || "");
+  const bearer = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  const direct = String(req.headers["x-ops-token"] || "");
+  return bearer === OPS_TOKEN || direct === OPS_TOKEN;
+}
+
 app.get("/api/health", async (req, res) => {
   let db = "unknown";
   try {
@@ -122,6 +135,9 @@ app.get("/api/health", async (req, res) => {
     db = "down";
   }
   const ok = db === "up";
+  if (!opsAuthorized(req)) {
+    return res.status(ok ? 200 : 503).json({ status: ok ? "ok" : "degraded" });
+  }
   res.status(ok ? 200 : 503).json({
     status: ok ? "ok" : "degraded",
     uptimeSeconds: Math.round((Date.now() - metrics.startedAt) / 1000),
@@ -138,11 +154,17 @@ app.get("/api/metrics", async (req, res) => {
   lines.push(`curecoders_uptime_seconds ${Math.round((Date.now() - metrics.startedAt) / 1000)}`);
   lines.push("# HELP curecoders_requests_total HTTP requests handled");
   lines.push("# TYPE curecoders_requests_total counter");
-  for (const [key, count] of metrics.requests) {
-    const [method, path, status] = key.split(" ");
-    lines.push(
-      `curecoders_requests_total{method="${method}",path="${path}",status="${status}"} ${count}`,
-    );
+  if (opsAuthorized(req)) {
+    // Per-route labels name the endpoints and their traffic mix. Only the
+    // operator sees that breakdown; the public scrape gets the totals.
+    for (const [key, count] of metrics.requests) {
+      const [method, path, status] = key.split(" ");
+      lines.push(
+        `curecoders_requests_total{method="${method}",path="${path}",status="${status}"} ${count}`,
+      );
+    }
+  } else {
+    lines.push(`curecoders_requests_total ${metrics.totalRequests}`);
   }
   lines.push("# HELP curecoders_server_errors_total Responses with status 5xx");
   lines.push("# TYPE curecoders_server_errors_total counter");
@@ -205,6 +227,12 @@ app.use("/api/voice", rateLimit({ windowMs: 60_000, max: 30, scope: "voice" }));
 // can drain the AI free tiers.
 app.use("/api/synthesize", rateLimit({ windowMs: 60_000, max: 20, scope: "synthesize" }));
 app.use("/api/agent-data", rateLimit({ windowMs: 60_000, max: 40, scope: "agent-data" }));
+// The routes above each have their own bucket, so a caller could still spread
+// its calls across them. This one budget covers all of them together.
+app.use(
+  ["/api/ai", "/api/generate", "/api/synthesize", "/api/agent-data", "/api/voice"],
+  rateLimit({ windowMs: 60_000, max: 45, scope: "provider-quota" }),
+);
 // Backstop for everything else under /api.
 app.use("/api", rateLimit({ windowMs: 60_000, max: 150, scope: "api" }));
 
