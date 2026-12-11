@@ -71,7 +71,7 @@ const ARIAEnhancedWrapper: React.FC<ARIAEnhancedWrapperProps> = ({ children }) =
 
     // Celebrate with pharmaceutical context
     const timer = setTimeout(() => {
-      celebrateDiscovery(analysisType, 'The artificial intelligence analysis has revealed actionable insights that could accelerate pharmaceutical innovation and improve patient outcomes.');
+      celebrateDiscovery(analysisType);
     }, 1000);
 
     return () => clearTimeout(timer);
