@@ -96,19 +96,19 @@ const SampleOutputs: React.FC = () => {
 
         <form
           onSubmit={(e) => { e.preventDefault(); runAgent(); }}
-          className="max-w-3xl mx-auto mb-8 flex gap-3 print:hidden"
+          className="max-w-3xl mx-auto mb-8 flex flex-col sm:flex-row gap-3 print:hidden"
         >
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g. semaglutide obesity"
             aria-label="Question for the agent"
-            className="flex-1 px-4 py-3 rounded-lg bg-slate-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:border-primary"
+            className="flex-1 min-w-0 px-4 py-3 rounded-lg bg-slate-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:border-primary"
           />
           <button
             type="submit"
             disabled={loading || !query.trim()}
-            className="px-6 py-3 rounded-lg bg-primary-dark hover:bg-primary disabled:opacity-50 text-white font-semibold transition"
+            className="px-6 py-3 rounded-lg bg-primary-dark hover:bg-primary disabled:opacity-50 text-white font-semibold whitespace-nowrap transition"
           >
             {loading ? 'Running...' : 'Run agent'}
           </button>

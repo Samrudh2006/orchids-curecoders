@@ -272,6 +272,7 @@ const Architecture: React.FC = () => {
         {/* Animated Architecture Diagram */}
         <div ref={flowRef} className="bg-slate-800/50 backdrop-blur-sm rounded-2xl shadow-2xl border border-slate-700 p-8 mb-12">
           <h2 className="text-2xl font-bold text-white mb-8 text-center">Animated Data Flow Architecture</h2>
+          <p className="-mt-5 mb-4 text-center text-xs text-slate-400 lg:hidden">Swipe the diagram sideways to see the full flow</p>
 
           <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Animated data flow diagram, scrollable">
             <div className="min-w-[1100px] p-6">
