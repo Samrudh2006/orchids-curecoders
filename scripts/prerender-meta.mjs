@@ -91,4 +91,34 @@ for (const route of routes) {
   written += 1;
 }
 
-console.log(`prerender-meta: wrote per-route head for ${written} routes`);
+// Sitemap and robots are generated from the same source, so the canonical host
+// lives in exactly one place (seo/routes.json).
+const sitemap = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...routes
+    .filter((route) => !route.noindex)
+    .map((route) => {
+      const loc = site + (route.path === "/" ? "/" : route.path);
+      const priority = route.path === "/" ? "1.0" : "0.8";
+      return `  <url><loc>${loc}</loc><changefreq>monthly</changefreq><priority>${priority}</priority></url>`;
+    }),
+  "</urlset>",
+  "",
+].join("\n");
+writeFileSync(join(dist, "sitemap.xml"), sitemap);
+
+const robots = [
+  "User-agent: *",
+  "Allow: /",
+  ...routes.filter((route) => route.noindex).map((route) => `Disallow: ${route.path}`),
+  "Disallow: /api/",
+  "",
+  `Sitemap: ${site}/sitemap.xml`,
+  "",
+].join("\n");
+writeFileSync(join(dist, "robots.txt"), robots);
+
+console.log(
+  `prerender-meta: wrote per-route head for ${written} routes, sitemap.xml and robots.txt for ${site}`,
+);

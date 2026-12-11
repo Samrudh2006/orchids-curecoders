@@ -58,7 +58,7 @@ export default function Payment() {
 
         <div className="text-center mb-10">
           <Crown className="w-10 h-10 text-amber-400 mx-auto mb-3" />
-          <h1 className="font-display text-4xl font-extrabold text-white">Plans</h1>
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-white">Plans</h1>
           <p className="mt-3 text-slate-300 max-w-2xl mx-auto">
             CureCoders is free to use right now. No payment is taken on this site, and there are no paid plans yet.
           </p>
