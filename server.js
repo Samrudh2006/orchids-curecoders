@@ -1057,16 +1057,103 @@ function getFallbackPatents(query) {
 }
 
 // 3. EXIM Sourcing data (UN Comtrade preview helper)
+// Partner code -> country name, from Comtrade's own public reference file. Cached
+// per process; the file is static and needs no key.
+let comtradePartnerCache = null;
+async function loadComtradePartners() {
+  if (comtradePartnerCache) return comtradePartnerCache;
+  const res = await fetch("https://comtradeapi.un.org/files/v1/app/reference/partnerAreas.json", {
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`Comtrade partner reference answered ${res.status}`);
+  const json = await res.json();
+  const map = new Map();
+  for (const row of json?.results || []) {
+    if (row?.id !== undefined) map.set(Number(row.id), row.text || row.PartnerDesc || String(row.id));
+  }
+  comtradePartnerCache = map;
+  return map;
+}
+
+/**
+ * Trade figures from UN Comtrade's public preview endpoint: no key, no account.
+ * HS chapter 30 is pharmaceutical products, so the numbers are real pharma trade
+ * for the reporter, split by partner. Nothing here is estimated.
+ */
 async function fetchTradeData(query, aiClient) {
-  // No trade-data source is connected (UN Comtrade and the Indian EXIM portal need
-  // credentials). Return an empty, clearly labelled result instead of invented figures.
-  return {
+  const HS_CHAPTER = "30";
+  const REPORTER_INDIA = 699;
+  const years = [new Date().getFullYear() - 1, new Date().getFullYear() - 2, new Date().getFullYear() - 3];
+  const empty = (note) => ({
     apiName: query,
+    hsChapter: HS_CHAPTER,
     exportVolumes: [],
     importDependency: "",
     topSourcingCountries: [],
-    note: "No trade data source is connected, so no export or sourcing figures are shown.",
-  };
+    note,
+    source: "UN Comtrade public preview (HS chapter 30, pharmaceutical products)",
+  });
+
+  let partners;
+  try {
+    partners = await loadComtradePartners();
+  } catch (e) {
+    return empty(`UN Comtrade's partner reference could not be read (${e.message}), so no trade figures are shown.`);
+  }
+
+  for (const year of years) {
+    const url = `https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=${REPORTER_INDIA}&period=${year}&cmdCode=${HS_CHAPTER}&flowCode=M,X`;
+    let rows = [];
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      if (!res.ok) continue;
+      const json = await res.json();
+      rows = (json?.data || []).filter((row) => Number(row.primaryValue) > 0);
+    } catch {
+      continue;
+    }
+    if (!rows.length) continue;
+
+    const byFlow = { M: [], X: [] };
+    for (const row of rows) {
+      const flow = row.flowCode === "X" ? "X" : row.flowCode === "M" ? "M" : null;
+      if (!flow) continue;
+      byFlow[flow].push({
+        partner: partners.get(Number(row.partnerCode)) || `partner ${row.partnerCode}`,
+        partnerCode: Number(row.partnerCode),
+        valueUSD: Number(row.primaryValue),
+      });
+    }
+    const world = (list) => list.find((item) => item.partnerCode === 0)?.valueUSD ?? null;
+    const topOf = (list) =>
+      list
+        .filter((item) => item.partnerCode !== 0)
+        .sort((a, b) => b.valueUSD - a.valueUSD)
+        .slice(0, 5)
+        .map((item) => ({ country: item.partner, valueUSD: Math.round(item.valueUSD) }));
+
+    const imports = world(byFlow.M);
+    const exports = world(byFlow.X);
+    const topSources = topOf(byFlow.M);
+    const importDependency = imports && topSources.length
+      ? `${Math.round((topSources[0].valueUSD / imports) * 100)}% of India's pharmaceutical imports came from ${topSources[0].country} in ${year}.`
+      : "";
+
+    return {
+      apiName: query,
+      hsChapter: HS_CHAPTER,
+      period: String(year),
+      reporter: "India",
+      importsUSD: imports ? Math.round(imports) : null,
+      exportsUSD: exports ? Math.round(exports) : null,
+      exportVolumes: topOf(byFlow.X).map((item) => ({ destination: item.country, valueUSD: item.valueUSD })),
+      topSourcingCountries: topSources,
+      importDependency,
+      note: `UN Comtrade public preview, HS chapter 30 (all pharmaceutical products), India, ${year}. These are chapter-level trade totals, not figures for this specific product.`,
+      source: "UN Comtrade public preview (HS chapter 30)",
+    };
+  }
+  return empty("UN Comtrade had no pharmaceutical trade rows for India in the last three years it covers, so no trade figures are shown.");
 }
 
 // 4. Web Signals (Tavily search or fallback)
@@ -1140,15 +1227,52 @@ async function fetchWebSignals(query, aiClient) {
 }
 
 // 5. Market Sizing
+/**
+ * World Bank indicators, keyless and free: the health-spending context around a
+ * therapy area. These are published indicators, not a market size, and the note
+ * says so, because no market-research source is connected.
+ */
+async function fetchHealthSpendContext() {
+  const indicators = [
+    { id: "SH.XPD.CHEX.GD.ZS", label: "current health expenditure, % of GDP" },
+    { id: "SH.XPD.CHEX.PC.CD", label: "current health expenditure per capita, current US$" },
+  ];
+  const readLatest = async ({ id, label }) => {
+    const url = `https://api.worldbank.org/v2/country/IN/indicator/${id}?format=json&per_page=20&date=2015:2025`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`World Bank answered ${res.status}`);
+    const json = await res.json();
+    const rows = Array.isArray(json?.[1]) ? json[1] : [];
+    const latest = rows.find((row) => row?.value !== null && row?.value !== undefined);
+    if (!latest) return null;
+    return { indicator: label, year: latest.date, value: latest.value };
+  };
+  const settled = await Promise.allSettled(indicators.map(readLatest));
+  const found = settled.filter((r) => r.status === "fulfilled" && r.value).map((r) => r.value);
+  return found;
+}
+
 async function fetchMarketData(query, aiClient) {
-  // No market-research data source is connected. The model is not asked to estimate
-  // market size, CAGR or competitor shares, because those would be invented figures.
+  // No market-research data source is connected, so market size, CAGR and
+  // competitor shares are not produced: they would be invented. What is available
+  // keyless is the World Bank's published health-spending data for India, which is
+  // context around the therapy area, not a market figure.
+  let healthContext = [];
+  try {
+    healthContext = await fetchHealthSpendContext();
+  } catch (e) {
+    console.error("World Bank indicator fetch failed:", e.message);
+  }
   return {
     therapy: query,
     molecule: "",
     marketSizeUSD: "",
     cagr: "",
     topCompetitors: [],
+    healthSpend: healthContext,
+    healthSpendNote: healthContext.length
+      ? "World Bank indicators for India, latest published year per indicator. This is health-spending context, not a market size."
+      : "World Bank indicators were not reachable, so no spending context is shown.",
     insights: "",
     marketGrowth: [],
     note: "No market data source is connected, so no market size, growth or competitor figures are shown.",
