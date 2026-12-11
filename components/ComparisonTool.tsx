@@ -83,7 +83,11 @@ export default function ComparisonTool({ isOpen, onClose }: ComparisonToolProps)
         .then(res => res.json())
         .then(data => {
           if (Array.isArray(data)) {
-            const mapped = data.map(mapQueryToResearchResult);
+            // A row that is not an object used to throw inside the mapper and
+            // leave the comparison panel with nothing to show.
+            const mapped = data
+              .filter((row): row is Record<string, unknown> => !!row && typeof row === 'object' && !Array.isArray(row))
+              .map(mapQueryToResearchResult);
             setSavedResults(mapped);
           }
         })
@@ -119,7 +123,7 @@ export default function ComparisonTool({ isOpen, onClose }: ComparisonToolProps)
               <p className="text-sm text-slate-500 dark:text-slate-400">Compare up to 3 research results side-by-side</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors">
+          <button onClick={onClose} aria-label="Close" className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors">
             <X className="w-6 h-6 text-slate-500" />
           </button>
         </div>
@@ -175,7 +179,7 @@ export default function ComparisonTool({ isOpen, onClose }: ComparisonToolProps)
                         {result.marketData && (
                           <div className="p-3 bg-white dark:bg-slate-700 rounded-lg">
                             <div className="flex items-center gap-2 mb-2">
-                              <BarChart className="w-4 h-4 text-cyan-500" />
+                              <BarChart className="w-4 h-4 text-primary dark:text-primary-light" />
                               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Market Data</span>
                             </div>
                             <div className="space-y-1">

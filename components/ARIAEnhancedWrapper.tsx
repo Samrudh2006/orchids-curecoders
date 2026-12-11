@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useVoiceAssistant } from '../context/VoiceAssistantContext';
 import { useAppContext } from '../hooks/useAppContext';
+import { AgentName, AgentStatus } from '../types';
 
 interface ARIAEnhancedWrapperProps {
   children: React.ReactNode;
@@ -18,13 +19,13 @@ const ARIAEnhancedWrapper: React.FC<ARIAEnhancedWrapperProps> = ({ children }) =
   useEffect(() => {
     if (!isEnabled || !isOrchestrating) return;
 
-    const decompositionAgent = agents.find(agent => agent.name === 'DECOMPOSITION');
-    const synthesisAgent = agents.find(agent => agent.name === 'SYNTHESIS');
-    const runningAgents = agents.filter(agent => agent.status === 'RUNNING');
-    const completedAgents = agents.filter(agent => agent.status === 'DONE');
+    const decompositionAgent = agents.find(agent => agent.name === AgentName.DECOMPOSITION);
+    const synthesisAgent = agents.find(agent => agent.name === AgentName.SYNTHESIS);
+    const runningAgents = agents.filter(agent => agent.status === AgentStatus.RUNNING);
+    const completedAgents = agents.filter(agent => agent.status === AgentStatus.DONE);
 
     // Announce decomposition phase
-    if (decompositionAgent && decompositionAgent.status === 'RUNNING' && agents.length === 1) {
+    if (decompositionAgent && decompositionAgent.status === AgentStatus.RUNNING && agents.length === 1) {
       announceProgress('decomposition', 'Analyzing your pharmaceutical research query to identify the most relevant intelligence domains.');
     }
 
@@ -32,26 +33,23 @@ const ARIAEnhancedWrapper: React.FC<ARIAEnhancedWrapperProps> = ({ children }) =
     if (runningAgents.length > 0) {
       const currentAgent = runningAgents[0];
       switch (currentAgent.name) {
-        case 'MARKET_INTELLIGENCE':
+        case AgentName.MARKET_DATA:
           announceProgress('market_analysis', 'Examining market dynamics, competitive landscapes, and commercial opportunities.');
           break;
-        case 'PATENT_ANALYSIS':
+        case AgentName.PATENTS:
           announceProgress('patent_analysis', 'Investigating intellectual property landscapes and freedom to operate assessments.');
           break;
-        case 'CLINICAL_DATA':
+        case AgentName.CLINICAL:
           announceProgress('clinical_analysis', 'Processing clinical trial intelligence and regulatory pathway analysis.');
           break;
-        case 'REGULATORY':
-          announceProgress('regulatory_analysis', 'Evaluating regulatory requirements and approval pathway strategies.');
-          break;
-        case 'INTERNAL':
+        case AgentName.INTERNAL:
           announceProgress('document_analysis', 'Analyzing your uploaded documents for pharmaceutical insights and integration opportunities.');
           break;
       }
     }
 
     // Announce synthesis phase
-    if (synthesisAgent && synthesisAgent.status === 'RUNNING') {
+    if (synthesisAgent && synthesisAgent.status === AgentStatus.RUNNING) {
       announceProgress('synthesis', 'Integrating specialized insights across all pharmaceutical intelligence domains.');
     }
 
@@ -71,7 +69,7 @@ const ARIAEnhancedWrapper: React.FC<ARIAEnhancedWrapperProps> = ({ children }) =
 
     // Celebrate with pharmaceutical context
     const timer = setTimeout(() => {
-      celebrateDiscovery(analysisType, 'The artificial intelligence analysis has revealed actionable insights that could accelerate pharmaceutical innovation and improve patient outcomes.');
+      celebrateDiscovery(analysisType);
     }, 1000);
 
     return () => clearTimeout(timer);

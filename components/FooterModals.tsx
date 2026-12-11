@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { X, ExternalLink, FileText, Shield, HelpCircle, Database, BookOpen, Settings } from './Icons';
 
 interface ModalData {
@@ -14,47 +15,64 @@ const modals: Record<string, ModalData> = {
     content: (
       <div className="space-y-6">
         <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
-          <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-2">CureCoders API v2.0</h4>
+          <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-2">CureCoders API</h4>
           <p className="text-blue-700 dark:text-blue-300 text-sm">
-            RESTful API for pharmaceutical intelligence and market data access.
+            The same endpoints this site calls. Signed-in routes take the token from
+            the sign-in response as <code>Authorization: Bearer &lt;token&gt;</code>, valid for 7 days.
           </p>
         </div>
-        
+
         <div className="space-y-4">
           <div>
-            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Authentication</h5>
+            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Sign in</h5>
             <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 font-mono text-sm">
               <div className="text-green-600">POST</div>
-              <div className="text-slate-600 dark:text-slate-400">/api/v2/auth/token</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/auth/login</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/auth/register</div>
             </div>
           </div>
-          
+
           <div>
-            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Market Intelligence</h5>
+            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Run a query</h5>
             <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 font-mono text-sm">
-              <div className="text-blue-600">GET</div>
-              <div className="text-slate-600 dark:text-slate-400">/api/v2/market/{`{molecule_id}`}</div>
+              <div className="text-green-600">POST</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/generate</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/agent-data</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/synthesize</div>
             </div>
           </div>
-          
+
           <div>
-            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Patent Analysis</h5>
+            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Status</h5>
             <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 font-mono text-sm">
               <div className="text-blue-600">GET</div>
-              <div className="text-slate-600 dark:text-slate-400">/api/v2/patents/search?q={`{query}`}</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/health</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/status</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/ai/providers</div>
+            </div>
+          </div>
+
+          <div>
+            <h5 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Exports</h5>
+            <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 font-mono text-sm">
+              <div className="text-blue-600">GET</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/reports/excel?queryId=&#123;id&#125;</div>
+              <div className="text-slate-600 dark:text-slate-400">/api/reports/pptx?queryId=&#123;id&#125;</div>
             </div>
           </div>
         </div>
-        
+
         <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            <strong>Rate Limits:</strong> 1000 requests/hour for authenticated users
+            <strong>Rate limits:</strong> 150 requests per minute per IP across the API,
+            with tighter caps on the routes that spend AI quota: 20 per minute on
+            /api/generate, 30 on /api/ai, 12 on /api/auth.
           </p>
         </div>
       </div>
     )
   },
-  
+
   'user-guide': {
     title: 'User Guide',
     icon: BookOpen,
@@ -151,7 +169,7 @@ const modals: Record<string, ModalData> = {
               <FileText className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
             <h6 className="font-medium text-slate-800 dark:text-slate-200">Patents</h6>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">USPTO, EPO, WIPO</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Google Patents</p>
           </div>
           
           <div className="text-center">
@@ -167,32 +185,34 @@ const modals: Record<string, ModalData> = {
               <BookOpen className="w-6 h-6 text-purple-600 dark:text-purple-400" />
             </div>
             <h6 className="font-medium text-slate-800 dark:text-slate-200">Literature</h6>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">PubMed, Scopus</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Public web search</p>
           </div>
         </div>
         
         <div className="space-y-4">
           <div>
-            <h6 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Primary Sources</h6>
+            <h6 className="font-medium text-slate-800 dark:text-slate-200 mb-2">What the agents query</h6>
             <div className="bg-slate-50 dark:bg-slate-800 rounded p-3 text-sm">
               <ul className="text-slate-600 dark:text-slate-400 space-y-1">
-                <li>• FDA Orange Book & Purple Book</li>
-                <li>• EMA European Public Assessment Reports</li>
-                <li>• WHO Essential Medicines List</li>
-                <li>• SEC filings and investor relations</li>
+                <li>• ClinicalTrials.gov API v2, for registered studies</li>
+                <li>• Google Patents, for patent records</li>
+                <li>• Public web search, for pages the other two do not cover</li>
+                <li>• The documents you upload yourself</li>
               </ul>
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-500">
+                Anything else is reported as not connected rather than filled in.
+              </p>
             </div>
           </div>
           
           <div>
             <h6 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Market Intelligence</h6>
             <div className="bg-slate-50 dark:bg-slate-800 rounded p-3 text-sm">
-              <ul className="text-slate-600 dark:text-slate-400 space-y-1">
-                <li>• IQVIA market data</li>
-                <li>• GlobalData pharmaceutical reports</li>
-                <li>• Company annual reports</li>
-                <li>• Industry conference proceedings</li>
-              </ul>
+              <p className="text-slate-600 dark:text-slate-400">
+                No licensed market-size feed is connected. The market agent says so in its
+                output instead of showing a figure, and market numbers appear only when a
+                connected source returns them.
+              </p>
             </div>
           </div>
         </div>
@@ -265,9 +285,9 @@ const modals: Record<string, ModalData> = {
             <p className="text-sm text-blue-700 dark:text-blue-300 mb-3">
               Platform issues, API questions, integration help
             </p>
-            <button className="text-sm bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 transition-colors">
-              Contact Technical Team
-            </button>
+            <Link to="/apis" className="inline-block text-sm bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 transition-colors">
+              Read the API reference
+            </Link>
           </div>
           
           <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4">
@@ -275,27 +295,27 @@ const modals: Record<string, ModalData> = {
             <p className="text-sm text-green-700 dark:text-green-300 mb-3">
               Methodology questions, data interpretation
             </p>
-            <button className="text-sm bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 transition-colors">
-              Contact Research Team
-            </button>
+            <Link to="/samples" className="inline-block text-sm bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 transition-colors">
+              Run a worked example
+            </Link>
           </div>
         </div>
         
         <div className="space-y-3">
           <h6 className="font-medium text-slate-800 dark:text-slate-200">Quick Links</h6>
           <div className="space-y-2 text-sm">
-            <a href="#" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
+            <Link to="/architecture" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
               <ExternalLink className="w-4 h-4" />
-              <span>Knowledge Base</span>
-            </a>
-            <a href="#" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
+              <span>How the agents work</span>
+            </Link>
+            <Link to="/queries" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
               <ExternalLink className="w-4 h-4" />
-              <span>Video Tutorials</span>
-            </a>
-            <a href="#" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
+              <span>Your saved queries</span>
+            </Link>
+            <Link to="/apis" className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 hover:underline">
               <ExternalLink className="w-4 h-4" />
-              <span>Community Forum</span>
-            </a>
+              <span>API reference</span>
+            </Link>
           </div>
         </div>
       </div>
@@ -318,7 +338,7 @@ const FooterModals: React.FC<FooterModalsProps> = ({ activeModal, onClose }) => 
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white p-6">
+        <div className="bg-gradient-to-r from-primary to-blue-600 text-white p-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <IconComponent className="w-8 h-8" />

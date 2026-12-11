@@ -61,7 +61,7 @@ const VOICE_EXPLANATIONS = {
   
   'help': "I'm here to help with your pharmaceutical research! You can ask me to explain any feature, guide you through the analysis process, or clarify research results. Just hover over elements or click the voice assistant for guidance.",
   
-  'demo-suggestion': "For a quick demo, try searching for topics like 'diabetes drug market', 'COVID-19 vaccine patents', or 'oncology clinical trials'. I'll guide you through the multi-agent analysis process!"
+  'demo-suggestion': "For a quick start, try searching for topics like 'diabetes drug market', 'COVID-19 vaccine patents', or 'oncology clinical trials'. I'll guide you through the multi-agent analysis process!"
 };
 
 export const useVoiceFeatures = () => {

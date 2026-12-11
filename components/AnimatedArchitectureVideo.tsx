@@ -27,26 +27,27 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
         setPhase(0);
         setLogs([]);
 
-        // Independent Log Events to make it feel alive
+        // Stage notes for the diagram. They describe what each stage does; they
+        // are not the logs of a real run and must not report findings.
         const logEvents = [
-            { t: 500, m: "System initialized. Listening for queries..." },
-            { t: 1500, m: "User input received: 'Analyze GLP-1 market'" },
-            { t: 5500, m: "Master Agent: Analyzing intent..." },
-            { t: 8000, m: "Master Agent: Intent classified as 'Market Analysis'" },
-            { t: 12500, m: "Selecting best agents for task..." },
-            { t: 14000, m: "Selected: IQVIA, EXIM, Patent, Trials, Web" },
-            { t: 18500, m: "Dispatching parallel tasks to 7 agents..." },
-            { t: 20000, m: "IQVIA Agent: Querying database..." },
-            { t: 22000, m: "Patent Agent: Searching USPTO..." },
-            { t: 26000, m: "Web Agent: Crawling live news sources..." },
-            { t: 30000, m: "Clinical Agent: Found 12 matching trials..." },
-            { t: 35000, m: "Internal Agent: Parsing uploaded PDF..." },
-            { t: 40500, m: "All agents reported success. 100% complete." },
-            { t: 45500, m: "Synthesizing 7 data streams..." },
-            { t: 48000, m: "Generating unified request context..." },
-            { t: 52000, m: "Drafting Executive Summary..." },
-            { t: 55500, m: "Formatting Final Report (PDF, XLS, Dashboard)..." },
-            { t: 60000, m: "Process finished successfully." },
+            { t: 500, m: "Stage 1: the app waits for a research query." },
+            { t: 1500, m: "Stage 1: query received from the workspace." },
+            { t: 5500, m: "Stage 2: the orchestrator reads the query." },
+            { t: 8000, m: "Stage 2: the orchestrator splits it into research areas." },
+            { t: 12500, m: "Stage 3: agents are picked for those areas." },
+            { t: 14000, m: "Stage 3: the run uses whichever agents the query needs." },
+            { t: 18500, m: "Stage 3: the tasks go out in parallel." },
+            { t: 20000, m: "Stage 4: Market Data queries its source." },
+            { t: 22000, m: "Stage 4: Patents queries the patent source." },
+            { t: 26000, m: "Stage 4: Web fetches live pages." },
+            { t: 30000, m: "Stage 4: Trials queries the trial registry." },
+            { t: 35000, m: "Stage 4: Internal reads the document you attached." },
+            { t: 40500, m: "Stage 5: each agent returns what its source answered, including empty results." },
+            { t: 45500, m: "Stage 6: the answers are combined." },
+            { t: 48000, m: "Stage 6: a summary is written from those answers." },
+            { t: 52000, m: "Stage 7: the report is put together." },
+            { t: 55500, m: "Stage 7: exports are available as PDF, Excel and PowerPoint." },
+            { t: 60000, m: "The real run, with real data, happens when you search." },
         ];
 
         logEvents.forEach(evt => {
@@ -81,14 +82,14 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-3">
                         <div className={`w-3 h-3 rounded-full ${isPlaying ? 'bg-red-500 animate-pulse' : 'bg-slate-600'}`}></div>
-                        <h3 className="text-slate-200 font-bold text-lg tracking-wide">Orchestration Trace</h3>
+                        <h3 className="text-slate-200 font-bold text-lg tracking-wide">Pipeline Illustration</h3>
                     </div>
                     <div className="h-6 w-px bg-slate-700 mx-2"></div>
                     <div className="flex gap-1.5">
                         {TIMELINE.slice(0, -1).map((_, idx) => (
                             <div
                                 key={idx}
-                                className={`w-16 h-1.5 rounded-full transition-all duration-700 ${phase >= idx ? 'bg-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.5)]' : 'bg-slate-800'}`}
+                                className={`w-16 h-1.5 rounded-full transition-all duration-700 ${phase >= idx ? 'bg-primary shadow-[0_0_10px_rgba(6,182,212,0.5)]' : 'bg-slate-800'}`}
                             />
                         ))}
                     </div>
@@ -96,8 +97,8 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
 
                 {/* Live Console */}
                 <div className="hidden md:flex flex-col items-end w-96">
-                    <div className="font-mono text-[10px] text-slate-500 mb-1 uppercase tracking-wider">System Logs</div>
-                    <div className="font-mono text-xs text-cyan-400/80 text-right w-full whitespace-nowrap overflow-hidden">
+                    <div className="font-mono text-[10px] text-slate-500 mb-1 uppercase tracking-wider">Stage Notes</div>
+                    <div className="font-mono text-xs text-primary-light/80 text-right w-full whitespace-nowrap overflow-hidden">
                         {logs.slice(-1)[0] || "Ready..."}
                     </div>
                 </div>
@@ -115,7 +116,7 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                     <div className="bg-slate-800/80 backdrop-blur border border-blue-500/30 rounded-full px-8 py-4 flex items-center gap-5 shadow-[0_0_30px_rgba(59,130,246,0.15)] ring-1 ring-blue-500/20">
                         <span className="text-3xl filter drop-shadow-md">👤</span>
                         <div className="text-left">
-                            <div className="text-[10px] text-blue-400 font-bold uppercase tracking-widest mb-0.5">Input Stream</div>
+                            <div className="text-[10px] text-blue-400 font-bold uppercase tracking-widest mb-0.5">Example input</div>
                             <div className="text-white font-mono text-lg">"Analyze GLP-1 market in obesity"</div>
                         </div>
                     </div>
@@ -135,7 +136,7 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                             <span className="text-3xl">🧠</span>
                             <div className="flex flex-col items-end">
                                 <span className="text-[10px] text-purple-300 font-bold uppercase">Orchestrator</span>
-                                <span className="text-[9px] text-purple-500">v2.4.0-stable</span>
+                                <span className="text-[9px] text-purple-500">orchestrator</span>
                             </div>
                         </div>
 
@@ -183,13 +184,13 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                 {/* 3. Worker Agents */}
                 <div className={`grid grid-cols-7 gap-3 w-full max-w-5xl relative z-10 transition-all duration-700 ${phase >= 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
                     {[
-                        { id: 'IQ', name: 'IQVIA', color: 'text-indigo-400', border: 'border-indigo-500/30', icon: '📊' },
+                        { id: 'IQ', name: 'Market Data', color: 'text-indigo-400', border: 'border-indigo-500/30', icon: '📊' },
                         { id: 'EX', name: 'EXIM', color: 'text-emerald-400', border: 'border-emerald-500/30', icon: '🚢' },
                         { id: 'Pa', name: 'Patent', color: 'text-amber-400', border: 'border-amber-500/30', icon: '📜' },
                         { id: 'Tr', name: 'Trials', color: 'text-red-400', border: 'border-red-500/30', icon: '🔬' },
                         { id: 'In', name: 'Internal', color: 'text-violet-400', border: 'border-violet-500/30', icon: '📁' },
                         { id: 'We', name: 'Web', color: 'text-pink-400', border: 'border-pink-500/30', icon: '🌐' },
-                        { id: 'Re', name: 'Report', color: 'text-cyan-400', border: 'border-cyan-500/30', icon: '📝' }
+                        { id: 'Re', name: 'Report', color: 'text-primary-light', border: 'border-primary/30', icon: '📝' }
                     ].map((agent, i) => (
                         <div key={agent.id}
                             className={`bg-slate-900/80 backdrop-blur rounded-lg p-3 border ${agent.border} flex flex-col items-center gap-2 transition-all duration-500 relative overflow-hidden group hover:bg-slate-800`}
@@ -247,12 +248,12 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                         </svg>
                     </div>
 
-                    <div className="bg-slate-900/90 backdrop-blur-xl rounded-2xl p-8 border border-cyan-500/50 shadow-[0_0_60px_rgba(6,182,212,0.15)] flex items-center gap-10 min-w-[600px] relative overflow-hidden">
+                    <div className="bg-slate-900/90 backdrop-blur-xl rounded-2xl p-8 border border-primary/50 shadow-[0_0_60px_rgba(6,182,212,0.15)] flex items-center gap-10 min-w-[600px] relative overflow-hidden">
                         {/* Shimmer border */}
-                        <div className="absolute inset-0 border-2 border-transparent rounded-2xl bg-gradient-to-r from-transparent via-cyan-500/20 to-transparent w-[200%] animate-shimmer pointer-events-none"></div>
+                        <div className="absolute inset-0 border-2 border-transparent rounded-2xl bg-gradient-to-r from-transparent via-primary/20 to-transparent w-[200%] animate-shimmer pointer-events-none"></div>
 
                         <div className="flex flex-col items-center gap-3 relative z-10">
-                            <div className="w-20 h-20 bg-gradient-to-br from-cyan-600 to-blue-700 rounded-2xl flex items-center justify-center text-4xl shadow-lg ring-4 ring-cyan-500/20">
+                            <div className="w-20 h-20 bg-gradient-to-br from-primary-dark to-blue-700 rounded-2xl flex items-center justify-center text-4xl shadow-lg ring-4 ring-primary/20">
                                 📄
                             </div>
                             <div className="text-white font-bold text-lg">Final Output</div>
@@ -270,7 +271,7 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
                                     <div className="bg-slate-800 p-3 rounded-xl text-2xl shadow-inner border border-slate-700">{item.icon}</div>
                                     <div className="text-center">
                                         <div className="text-sm text-cyan-100 font-bold">{item.label}</div>
-                                        <div className="text-[10px] text-cyan-400/60 uppercase tracking-wide">{item.sub}</div>
+                                        <div className="text-[10px] text-primary-light/60 uppercase tracking-wide">{item.sub}</div>
                                     </div>
                                 </div>
                             ))}
@@ -283,23 +284,22 @@ const AnimatedArchitectureVideo: React.FC<{ onReplay?: () => void }> = ({ onRepl
             {/* Control Bar */}
             <div className="bg-slate-900 border-t border-slate-800 p-4 flex justify-between items-center z-20">
                 <div className="flex items-center gap-4 text-xs font-mono text-slate-500">
-                    <span>CPU: 12%</span>
-                    <span>MEM: 480MB</span>
-                    <span>NET: 450Mbps</span>
+                    <span>Scripted illustration of the pipeline stages</span>
+                    <span>Not a live run - real results appear in the report</span>
                 </div>
 
                 {!isPlaying ? (
                     <button
                         onClick={handleReplay}
-                        className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-lg font-bold transition-all shadow-lg shadow-cyan-500/20 active:scale-95"
+                        className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-primary-dark to-blue-600 hover:from-primary hover:to-blue-500 text-white rounded-lg font-bold transition-all shadow-lg shadow-primary/20 active:scale-95"
                     >
                         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
-                        Replay Simulation
+                        Replay Walkthrough
                     </button>
                 ) : (
                     <div className="flex items-center gap-2 px-4 py-2 bg-slate-800 rounded-lg border border-slate-700">
                         <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                        <span className="text-slate-300 text-sm font-medium">Running Simulation...</span>
+                        <span className="text-slate-300 text-sm font-medium">Playing Walkthrough...</span>
                     </div>
                 )}
 

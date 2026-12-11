@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import React, { useState } from "react";
 import {
   X,
@@ -10,7 +11,23 @@ import {
   BarChart,
 } from "./Icons";
 import getApiUrl from "../services/apiConfig";
-import { GoogleLogin } from "@react-oauth/google";
+import { getGoogleClientId } from "../services/googleAuth";
+// Google Sign-In pulls about 105 KB from accounts.google.com. It is loaded when
+// the sign-in dialog opens instead of on every page visit, and only when a real
+// client id is configured.
+const GoogleSignIn = React.lazy(async () => {
+  const [{ GoogleOAuthProvider, GoogleLogin }] = await Promise.all([
+    import("@react-oauth/google"),
+  ]);
+  return {
+    default: (props: any) => (
+      <GoogleOAuthProvider clientId={props.clientId}>
+        <GoogleLogin {...props} />
+      </GoogleOAuthProvider>
+    ),
+  };
+});
+import { Dialog, DialogContent } from "./ui/dialog";
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -37,6 +54,7 @@ export default function LoginModal({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const googleClientId = getGoogleClientId();
 
   if (!isOpen) return null;
 
@@ -115,10 +133,13 @@ export default function LoginModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
-      style={{ background: "rgba(0,0,0,0.72)" }}
-    >
+    <Dialog open={isOpen} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent
+        label={isRegister ? "Create your CureCoders account" : "Sign in to CureCoders"}
+        hideClose
+        overlayClassName="bg-black/70 backdrop-blur-none"
+        className="w-[calc(100vw-2rem)] max-w-[900px] rounded-3xl bg-transparent p-0 shadow-none"
+      >
       <style>{`
         @keyframes loginFadeIn { from { opacity:0; transform:scale(0.96) translateY(12px); } to { opacity:1; transform:scale(1) translateY(0); } }
         @keyframes gradientShift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
@@ -200,8 +221,8 @@ export default function LoginModal({
             <div className="space-y-3">
               {FEATURES.map(({ icon: Icon, text }) => (
                 <div key={text} className="flex items-center gap-2.5">
-                  <div className="w-6 h-6 rounded-lg bg-cyan-500/20 flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-3.5 h-3.5 text-cyan-400" />
+                  <div className="w-6 h-6 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
+                    <Icon className="w-3.5 h-3.5 text-primary-light" />
                   </div>
                   <span className="text-slate-300 text-xs">{text}</span>
                 </div>
@@ -217,20 +238,10 @@ export default function LoginModal({
                 alt=""
                 className="w-7 h-7 rounded-lg object-contain flex-shrink-0"
               />
-              <div className="flex -space-x-1.5">
-                {["SC", "MT", "EW", "JP"].map((i) => (
-                  <div
-                    key={i}
-                    className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 flex items-center justify-center text-[8px] font-bold text-white border border-white/20"
-                  >
-                    {i[0]}
-                  </div>
-                ))}
-              </div>
               <p className="text-slate-300 text-[11px]">
-                <span className="text-white font-semibold">2,400+</span> pharma
-                researchers trust CureCoders
+                Free while it is in beta. No card needed, no plan to cancel.
               </p>
+
             </div>
           </div>
         </div>
@@ -429,23 +440,30 @@ export default function LoginModal({
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="flex items-center gap-3 my-5">
-            <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-            <span className="text-xs text-slate-400 font-medium">or</span>
-            <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-          </div>
+          {googleClientId && (
+            <>
+              {/* Divider */}
+              <div className="flex items-center gap-3 my-5">
+                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
+                <span className="text-xs text-slate-400 font-medium">or</span>
+                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
+              </div>
 
-          <div className="flex justify-center mb-5 w-full">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={() => setError("Google Login Failed")}
-              theme="outline"
-              size="large"
-              shape="rectangular"
-              width="100%"
-            />
-          </div>
+              <div className="flex justify-center mb-5 w-full">
+                <React.Suspense fallback={<div className="h-10 w-full" aria-hidden="true" />}>
+                  <GoogleSignIn
+                    clientId={googleClientId}
+                    onSuccess={handleGoogleSuccess}
+                    onError={() => setError("Google Login Failed")}
+                    theme="outline"
+                    size="large"
+                    shape="rectangular"
+                    width="100%"
+                  />
+                </React.Suspense>
+              </div>
+            </>
+          )}
 
           {/* Switch mode */}
           <div className="text-center">
@@ -467,13 +485,13 @@ export default function LoginModal({
           {isRegister && (
             <p className="text-center text-[11px] text-slate-400 dark:text-slate-500 mt-4 leading-relaxed">
               By creating an account, you agree to our{" "}
-              <span className="text-blue-500 cursor-pointer hover:underline">
+              <Link to="/terms" onClick={onClose} className="font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary dark:text-primary-light">
                 Terms of Service
-              </span>{" "}
+              </Link>{" "}
               and{" "}
-              <span className="text-blue-500 cursor-pointer hover:underline">
+              <Link to="/privacy" onClick={onClose} className="font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary dark:text-primary-light">
                 Privacy Policy
-              </span>
+              </Link>
               .
               <br />
               No credit card required.
@@ -481,6 +499,7 @@ export default function LoginModal({
           )}
         </div>
       </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

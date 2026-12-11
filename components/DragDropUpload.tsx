@@ -34,15 +34,11 @@ const DragDropUpload: React.FC<DragDropUploadProps> = ({
 
     const uploadFile = async (file: File) => {
         setIsUploading(true);
-        setUploadStep('Uploading Document...');
+        setUploadStep('Uploading and indexing document...');
         
         try {
             const formData = new FormData();
             formData.append('file', file);
-            
-            // Artificial delay to show UI states as requested
-            setTimeout(() => setUploadStep('Extracting Text...'), 1000);
-            setTimeout(() => setUploadStep('Generating Embeddings...'), 2500);
 
             const res = await fetch(`${getApiUrl()}/api/upload`, {
                 method: 'POST',
@@ -50,14 +46,15 @@ const DragDropUpload: React.FC<DragDropUploadProps> = ({
                 body: formData
             });
 
-            if (!res.ok) throw new Error('Upload failed');
-            
-            // Wait a moment for final state before showing success
-            await new Promise(resolve => setTimeout(resolve, 3500));
+            if (!res.ok) {
+                let detail = '';
+                try { detail = (await res.json()).error || ''; } catch { /* no body */ }
+                throw new Error(detail || `Upload failed (${res.status})`);
+            }
             onFileUpload(file);
         } catch (error) {
             console.error(error);
-            alert("Failed to upload document");
+            alert(error instanceof Error ? error.message : "Failed to upload document");
         } finally {
             setIsUploading(false);
             setUploadStep('');
@@ -160,13 +157,13 @@ const DragDropUpload: React.FC<DragDropUploadProps> = ({
                 {isUploading ? (
                     <div className="space-y-4">
                         <div className="w-16 h-16 mx-auto bg-cyan-100 dark:bg-cyan-800 rounded-full flex items-center justify-center">
-                            <div className="w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+                            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
                         </div>
                         <div>
                             <h3 className="text-lg font-semibold text-cyan-700 dark:text-cyan-300">
                                 {uploadStep || 'Processing...'}
                             </h3>
-                            <p className="text-sm text-cyan-600 dark:text-cyan-400 mt-1">
+                            <p className="text-sm text-primary-dark dark:text-primary-light mt-1">
                                 Please wait while we process your file
                             </p>
                         </div>
@@ -197,14 +194,14 @@ const DragDropUpload: React.FC<DragDropUploadProps> = ({
                             </p>
                         </div>
                         
-                        <div className="text-xs text-slate-400 dark:text-slate-500">
+                        <div className="text-xs text-slate-600 dark:text-slate-300">
                             Supports: PDF, Word, Excel, PowerPoint, Text files
                         </div>
 
                         {!isDragOver && (
                             <button
                                 type="button"
-                                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors"
+                                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-primary-dark dark:text-white bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors"
                             >
                                 <UploadCloud className="w-4 h-4" />
                                 Choose File

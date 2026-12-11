@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Logo } from '../assets/logo';
-import { ExternalLink, Microscope, BrainCircuit, Globe } from './Icons';
+import { ExternalLink, ChevronRight, Microscope, BrainCircuit, Globe } from './Icons';
 import FooterModals from './FooterModals';
 
 const Footer = () => {
@@ -14,8 +15,9 @@ const Footer = () => {
     setActiveModal(null);
   };
   return (
-    <footer className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 text-white mt-20">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+    <footer className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 text-white">
+      {/* Bottom padding clears the floating voice/chat buttons so they never sit on the disclaimer. */}
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 pb-24 sm:pb-24">
         {/* Main Footer Content */}
         <div className="py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           
@@ -30,15 +32,15 @@ const Footer = () => {
             </p>
             <div className="flex items-center space-x-4 mt-6">
               <div className="flex items-center space-x-2 text-xs text-slate-400">
-                <BrainCircuit className="w-4 h-4 text-cyan-400" />
+                <BrainCircuit className="w-4 h-4 text-primary-light" />
                 <span>AI-Powered</span>
               </div>
               <div className="flex items-center space-x-2 text-xs text-slate-400">
-                <Microscope className="w-4 h-4 text-cyan-400" />
+                <Microscope className="w-4 h-4 text-primary-light" />
                 <span>Research Grade</span>
               </div>
               <div className="flex items-center space-x-2 text-xs text-slate-400">
-                <Globe className="w-4 h-4 text-cyan-400" />
+                <Globe className="w-4 h-4 text-primary-light" />
                 <span>Global Data</span>
               </div>
             </div>
@@ -46,62 +48,71 @@ const Footer = () => {
 
           {/* Platform Features */}
           <div>
-            <h4 className="text-lg font-semibold text-white mb-6">Platform Features</h4>
+            <h2 className="text-lg font-semibold text-white mb-6">Platform Features</h2>
             <ul className="space-y-3 text-sm text-slate-400">
-              <li className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200">Market Intelligence</li>
-              <li className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200">Patent Analysis</li>
-              <li className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200">Clinical Data</li>
-              <li className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200">Competitive Research</li>
-              <li className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200">Document Analysis</li>
-              <li className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200">Advanced Reporting</li>
+              <li>Market Intelligence</li>
+              <li>Patent Analysis</li>
+              <li>Clinical Data</li>
+              <li>Competitive Research</li>
+              <li>Document Analysis</li>
+              <li>Advanced Reporting</li>
             </ul>
           </div>
 
           {/* Resources */}
           <div>
-            <h4 className="text-lg font-semibold text-white mb-6">Resources</h4>
+            <h2 className="text-lg font-semibold text-white mb-6">Resources</h2>
             <ul className="space-y-3 text-sm text-slate-400">
               <li 
                 onClick={() => openModal('api-docs')}
                 className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200 flex items-center group"
               >
                 API Documentation
-                <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <ChevronRight className="w-3 h-3 ml-1 shrink-0 text-cyan-400" />
               </li>
               <li 
                 onClick={() => openModal('user-guide')}
                 className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200 flex items-center group"
               >
                 User Guide
-                <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <ChevronRight className="w-3 h-3 ml-1 shrink-0 text-cyan-400" />
               </li>
               <li 
                 onClick={() => openModal('research-methods')}
                 className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200 flex items-center group"
               >
                 Research Methods
-                <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <ChevronRight className="w-3 h-3 ml-1 shrink-0 text-cyan-400" />
               </li>
               <li 
                 onClick={() => openModal('data-sources')}
                 className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200 flex items-center group"
               >
                 Data Sources
-                <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <ChevronRight className="w-3 h-3 ml-1 shrink-0 text-cyan-400" />
               </li>
               <li 
                 onClick={() => openModal('security')}
                 className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200 flex items-center group"
               >
                 Security & Privacy
-                <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <ChevronRight className="w-3 h-3 ml-1 shrink-0 text-cyan-400" />
               </li>
               <li 
                 onClick={() => openModal('support')}
                 className="hover:text-cyan-300 transition-colors cursor-pointer hover:translate-x-1 transform duration-200 flex items-center group"
               >
                 Support Center
-                <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <ChevronRight className="w-3 h-3 ml-1 shrink-0 text-cyan-400" />
+              </li>
+              <li>
+                <Link
+                  to="/payment"
+                  className="hover:text-cyan-300 transition-colors hover:translate-x-1 transform duration-200 flex items-center group"
+                >
+                  Plans
+                  <ChevronRight className="w-3 h-3 ml-1 shrink-0 text-cyan-400" />
+                </Link>
               </li>
             </ul>
           </div>
@@ -121,8 +132,8 @@ const Footer = () => {
               </p>
               <p className="text-xs">
                 <span className="inline-flex items-center space-x-1">
-                  <span className="w-2 h-2 bg-amber-400 rounded-full animate-pulse"></span>
-                  <span className="text-amber-300 font-medium">Demo Platform</span>
+                  <span className="w-2 h-2 bg-amber-400 rounded-full"></span>
+                  <span className="text-amber-300 font-medium">Research Platform</span>
                 </span>
                 <span className="mx-2">•</span>
                 <span>Research & Educational Use</span>
@@ -139,7 +150,7 @@ const Footer = () => {
                   href="https://react.dev" 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="flex items-center space-x-1 hover:text-cyan-300 transition-colors"
+                  className="inline-flex items-center space-x-1 py-1.5 min-h-9 hover:text-cyan-300 transition-colors"
                 >
                   <span>React 19</span>
                   <ExternalLink className="w-3 h-3" />
@@ -149,19 +160,9 @@ const Footer = () => {
                   href="https://tailwindcss.com" 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="flex items-center space-x-1 hover:text-cyan-300 transition-colors"
+                  className="inline-flex items-center space-x-1 py-1.5 min-h-9 hover:text-cyan-300 transition-colors"
                 >
                   <span>Tailwind CSS</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-                <span className="text-slate-600">•</span>
-                <a 
-                  href="https://ai.google.dev/gemini-api" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="flex items-center space-x-1 hover:text-cyan-300 transition-colors"
-                >
-                  <span>Gemini AI</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
                 <span className="text-slate-600">•</span>
@@ -169,7 +170,7 @@ const Footer = () => {
                   href="https://www.chartjs.org" 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="flex items-center space-x-1 hover:text-cyan-300 transition-colors"
+                  className="inline-flex items-center space-x-1 py-1.5 min-h-9 hover:text-cyan-300 transition-colors"
                 >
                   <span>Chart.js</span>
                   <ExternalLink className="w-3 h-3" />

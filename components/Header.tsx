@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Sun, Moon, Search, History, ChevronDown, Bookmark, Users, GitCompare, Crown, Lock, Mail, User as UserIcon, LogOut, Settings, Key, Shield } from './Icons';
+import { Sun, Moon, Search, History, ChevronDown, Bookmark, Users, GitCompare, Lock, Mail, User as UserIcon, LogOut, Settings, Key, Shield } from './Icons';
 import { Logo } from '../assets/logo';
 import { useAppContext } from '../hooks/useAppContext';
 import { useTheme } from '../context/ThemeContext';
@@ -9,11 +9,11 @@ import getApiUrl, { getAuthHeaders } from '../services/apiConfig';
 
 const navItems = [
   { path: '/architecture', label: 'Architecture', icon: '🏗️' },
-  { path: '/samples', label: 'Sample Outputs', icon: '📊' },
-  { path: '/apis', label: 'Mock APIs', icon: '🔌' },
+  { path: '/samples', label: 'Agent Outputs', icon: '📊' },
+  { path: '/apis', label: 'Data Source APIs', icon: '🔌' },
   { path: '/queries', label: 'Strategic Queries', icon: '🔍' },
   { path: '/journey', label: 'Product Journey', icon: '🚀' },
-  { path: '/reports', label: 'Reports Demo', icon: '📄' },
+  { path: '/reports', label: 'Reports', icon: '📄' },
 ];
 
 interface HeaderProps {
@@ -125,7 +125,7 @@ function ProfilePanel({ onClose }: { onClose: () => void }) {
       <style>{`@keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }`}</style>
 
       {/* Profile header */}
-      <div className="bg-gradient-to-br from-primary/90 to-cyan-500/90 p-5 text-white">
+      <div className="bg-primary p-5 text-white">
         <div className="flex items-center gap-3">
           <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur flex items-center justify-center text-2xl font-bold border-2 border-white/40 shadow-lg">
             {avatarInitials}
@@ -198,7 +198,7 @@ function ProfilePanel({ onClose }: { onClose: () => void }) {
             <button
               onClick={handleSaveProfile}
               disabled={saving}
-              className="w-full py-2 bg-primary text-white font-semibold rounded-lg text-sm hover:bg-primary-light transition disabled:opacity-50"
+              className="w-full py-2 bg-primary text-white font-semibold rounded-lg text-sm hover:bg-primary-dark transition disabled:opacity-50"
             >
               {saving ? 'Saving…' : 'Save Profile'}
             </button>
@@ -240,7 +240,7 @@ function ProfilePanel({ onClose }: { onClose: () => void }) {
             <button
               onClick={handleChangePassword}
               disabled={saving}
-              className="w-full py-2 bg-primary text-white font-semibold rounded-lg text-sm hover:bg-primary-light transition disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-2 bg-primary text-white font-semibold rounded-lg text-sm hover:bg-primary-dark transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <Key className="w-4 h-4" />
               {saving ? 'Updating…' : 'Change Password'}
@@ -279,20 +279,40 @@ const Header: React.FC<HeaderProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
 
-    const [isDocOpen, setIsDocOpen] = useState(false);
+  const [isDocOpen, setIsDocOpen] = useState(false);
+  const docMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close the Documentation menu on outside click or Escape. (The old onBlur+timeout
+  // could unmount the menu before a slow click on an item registered.)
+  useEffect(() => {
+    if (!isDocOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (docMenuRef.current && !docMenuRef.current.contains(e.target as Node)) setIsDocOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsDocOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isDocOpen]);
+
+  useEffect(() => { setIsDocOpen(false); }, [location.pathname]);
 
   return (
-    <header className="sticky top-0 z-50 bg-white/70 dark:bg-slate-900/70 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800">
+    <header className="sticky top-0 z-50 bg-white/70 dark:bg-slate-900/95 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
-        <Link to="/" className="flex items-center hover:opacity-90 transition-opacity">
-          <Logo className="h-9 w-auto" />
+        <Link to="/" aria-label="CureCoders home" className="flex items-center shrink-0 hover:opacity-90 transition-opacity">
+          <Logo className="h-8 w-auto sm:h-9" />
         </Link>
 
         <div className="hidden lg:flex items-center gap-1">
-          <div className="relative">
+          <div className="relative" ref={docMenuRef}>
             <button
               onClick={() => setIsDocOpen(!isDocOpen)}
-              onBlur={() => setTimeout(() => setIsDocOpen(false), 200)}
+              aria-haspopup="menu"
+              aria-expanded={isDocOpen}
               className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-primary transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               Documentation
@@ -305,6 +325,7 @@ const Header: React.FC<HeaderProps> = ({
                   <Link
                     key={item.path}
                     to={item.path}
+                    onClick={() => setIsDocOpen(false)}
                     className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
                       location.pathname === item.path
                         ? 'bg-primary/10 text-primary'
@@ -320,23 +341,26 @@ const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 max-w-xl mx-4 hidden md:block">
+        <div className="flex-1" />
+
+        <div className="flex items-center gap-0.5 sm:gap-1">
+          {/* Search - one keystroke away with Ctrl+K, a single icon in the bar */}
           <button
             onClick={onOpenSearch}
-            className="w-full flex items-center gap-3 pl-4 pr-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border-2 border-transparent hover:border-primary/50 transition text-left"
+            aria-label="Search queries (Ctrl+K)"
+            title="Search queries (Ctrl+K)"
+            className="p-2 rounded-full text-slate-500 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
           >
-            <Search className="w-5 h-5 text-slate-400" />
-            <span className="flex-1 text-slate-400 text-sm">Search queries... (Ctrl+K)</span>
-            <kbd className="hidden sm:block px-2 py-1 text-xs font-medium text-slate-400 bg-slate-200 dark:bg-slate-700 rounded">⌘K</kbd>
+            <Search className="w-5 h-5" />
           </button>
-        </div>
 
-        <div className="flex items-center gap-1">
           {/* Mobile Nav Toggle */}
           <div className="lg:hidden relative">
             <button
               onClick={() => setIsNavOpen(!isNavOpen)}
-              className="p-2 rounded-lg text-slate-500 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
+              aria-label={isNavOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isNavOpen}
+              className="p-2.5 rounded-lg text-slate-500 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16m-7 6h7" />
@@ -345,17 +369,6 @@ const Header: React.FC<HeaderProps> = ({
 
             {isNavOpen && (
               <div className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-2 z-50">
-                {/* Mobile App Features */}
-                <button
-                  onClick={() => { setIsNavOpen(false); if(onOpenSearch) onOpenSearch(); }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 md:hidden"
-                >
-                  <Search className="w-4 h-4 text-primary" />
-                  Search Queries
-                </button>
-                
-                <div className="my-1 border-t border-slate-100 dark:border-slate-700 md:hidden"></div>
-
                 {/* Documentation Links */}
                 {navItems.map((item) => (
                   <Link
@@ -376,10 +389,14 @@ const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
+          {/* Workspace controls. They need an account, so they appear with one.
+              Signed out the bar is brand, search, login and theme only. */}
+          {user && (
+            <>
           {/* Collaboration */}
           <button
             onClick={onOpenCollaboration}
-            className="group relative flex items-center justify-center w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/40 text-slate-500 dark:text-slate-400 hover:text-cyan-500 dark:hover:text-cyan-400 hover:bg-cyan-50/50 dark:hover:bg-cyan-950/20 hover:border-cyan-200 dark:hover:border-cyan-800/50 transition-all duration-200 hover:scale-105 shadow-sm hover:shadow-md hover:shadow-cyan-500/5 hidden sm:flex"
+            className="group relative flex items-center justify-center w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/40 text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary-light hover:bg-cyan-50/50 dark:hover:bg-cyan-950/20 hover:border-cyan-200 dark:hover:border-cyan-800/50 transition-all duration-200 hover:scale-105 shadow-sm hover:shadow-md hover:shadow-primary/5 hidden sm:flex"
             title="Team Collaboration"
           >
             <Users className="w-5 h-5 transition-transform duration-200 group-hover:scale-110" />
@@ -417,13 +434,8 @@ const Header: React.FC<HeaderProps> = ({
             <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">History</span>
           </Link>
 
-          <Link
-            to="/payment"
-            className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm font-medium rounded-lg transition-all mr-1"
-          >
-            <Crown className="w-4 h-4" />
-            <span>Upgrade</span>
-          </Link>
+            </>
+          )}
 
           {/* Auth: avatar+profile dropdown OR login button */}
           {user ? (
@@ -433,7 +445,7 @@ const Header: React.FC<HeaderProps> = ({
                 className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group"
                 title="Profile & Settings"
               >
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-cyan-500 text-white font-bold flex items-center justify-center text-xs shadow-md group-hover:shadow-primary/30 transition-shadow">
+                <div className="w-8 h-8 rounded-full bg-primary text-white font-bold flex items-center justify-center text-xs shadow-md group-hover:shadow-primary/30 transition-shadow">
                   {user.email.split('@')[0].substring(0, 2).toUpperCase()}
                 </div>
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${showProfile ? 'rotate-180' : ''}`} />
@@ -446,9 +458,9 @@ const Header: React.FC<HeaderProps> = ({
           ) : (
             <button
               onClick={onOpenLogin}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-light transition-colors"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-colors"
             >
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="hidden w-3.5 h-3.5 sm:block" />
               Login
             </button>
           )}

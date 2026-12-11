@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 
+// The expectedOutput blocks below (summaries, metrics, insights) are invented
+// examples from the prototype. Nothing renders them any more: the page shows the
+// query and the agents that run it, and the numbers come from a real run or not
+// at all. Do not put them back on screen.
 const strategicQueries = [
   {
     category: 'Market Opportunity',
     queries: [
       {
         query: 'Which respiratory diseases show low competition but high patient burden in India?',
-        agents: ['IQVIA', 'Clinical Trials', 'Web'],
+        agents: ['Market Data', 'Clinical Trials', 'Web'],
         expectedOutput: {
           summary: 'COPD and Asthma show high patient burden (150M+ patients) with limited branded competition in Tier-2/3 cities',
           metrics: ['Patient Population: 150M+', 'Competition Index: 0.3', 'Market Gap: $2.1B'],
@@ -15,7 +19,7 @@ const strategicQueries = [
       },
       {
         query: 'Identify underserved therapeutic areas in Southeast Asia with growing demand',
-        agents: ['IQVIA', 'EXIM', 'Web'],
+        agents: ['Market Data', 'EXIM', 'Web'],
         expectedOutput: {
           summary: 'Diabetes (Type 2), Hepatitis B, and Mental Health show fastest growth with inadequate supply',
           metrics: ['Diabetes Growth: 18% CAGR', 'HepB Market Gap: $800M', 'Mental Health Awareness: +45% YoY'],
@@ -29,7 +33,7 @@ const strategicQueries = [
     queries: [
       {
         query: 'Which blockbuster patents expire in 2025-2027 with high generic entry potential?',
-        agents: ['Patent', 'IQVIA', 'Clinical Trials'],
+        agents: ['Patent', 'Market Data', 'Clinical Trials'],
         expectedOutput: {
           summary: 'Humira biosimilars, Keytruda methods, and several GLP-1 formulations face patent cliffs',
           metrics: ['At-Risk Revenue: $45B', 'High FTF Candidates: 12', 'Expected Generic Entrants: 8+'],
@@ -75,7 +79,7 @@ const strategicQueries = [
     queries: [
       {
         query: 'Compare Novo Nordisk vs Eli Lilly pipeline strength in metabolic diseases',
-        agents: ['IQVIA', 'Clinical Trials', 'Patent', 'Web'],
+        agents: ['Market Data', 'Clinical Trials', 'Patent', 'Web'],
         expectedOutput: {
           summary: 'Lilly leads in next-gen oral formulations; Novo dominates injectable market share',
           metrics: ['Novo Pipeline: 8 candidates', 'Lilly Pipeline: 11 candidates', 'Oral Focus: Lilly 6 vs Novo 2'],
@@ -107,7 +111,7 @@ const strategicQueries = [
       },
       {
         query: 'Identify export opportunities for generic formulations to Africa',
-        agents: ['EXIM', 'IQVIA', 'Web'],
+        agents: ['EXIM', 'Market Data', 'Web'],
         expectedOutput: {
           summary: 'HIV/AIDS, TB, and Malaria formulations show $3.2B addressable market with WHO prequalification',
           metrics: ['Addressable Market: $3.2B', 'WHO PQ Products: 450+', 'Competition: Moderate'],
@@ -147,7 +151,7 @@ const generateQueriesPPT = () => {
 <body>
   <div class="slide slide-title">
     <h1>Strategic Query Examples</h1>
-    <p style="font-size: 24px; opacity: 0.9; margin-bottom: 30px;">10+ Deep Analytical Queries Powered by 7 AI Agents</p>
+    <p style="font-size: 24px; opacity: 0.9; margin-bottom: 30px;">10+ Deep Analytical Queries Across the Research Agents</p>
     <p style="font-size: 18px; opacity: 0.7;">CureCoders Multi-Agent Intelligence Platform</p>
   </div>
   
@@ -156,20 +160,9 @@ const generateQueriesPPT = () => {
     <div class="query-box">
       <div class="query-text">"Which respiratory diseases show low competition but high patient burden in India?"</div>
       <div class="agents">
-        <span class="agent-tag">IQVIA Agent</span>
+        <span class="agent-tag">Market Data Agent</span>
         <span class="agent-tag">Clinical Trials Agent</span>
         <span class="agent-tag">Web Intelligence</span>
-      </div>
-      <div class="output">
-        <strong>Output:</strong> COPD and Asthma show high patient burden (150M+ patients) with limited branded competition in Tier-2/3 cities
-      </div>
-      <div class="metrics">
-        <div class="metric">Patient Population: 150M+</div>
-        <div class="metric">Competition Index: 0.3</div>
-        <div class="metric">Market Gap: $2.1B</div>
-      </div>
-      <div class="insight">
-        <strong>AI Insight:</strong> Opportunity for affordable inhaler brands targeting rural markets with lower price points.
       </div>
     </div>
     <div class="footer">CureCoders AI - Strategic Intelligence</div>
@@ -181,19 +174,8 @@ const generateQueriesPPT = () => {
       <div class="query-text">"Which blockbuster patents expire in 2025-2027 with high generic entry potential?"</div>
       <div class="agents">
         <span class="agent-tag">Patent Agent</span>
-        <span class="agent-tag">IQVIA Agent</span>
+        <span class="agent-tag">Market Data Agent</span>
         <span class="agent-tag">Clinical Trials Agent</span>
-      </div>
-      <div class="output">
-        <strong>Output:</strong> Humira biosimilars, Keytruda methods, and several GLP-1 formulations face patent cliffs
-      </div>
-      <div class="metrics">
-        <div class="metric">At-Risk Revenue: $45B</div>
-        <div class="metric">High FTF Candidates: 12</div>
-        <div class="metric">Expected Generic Entrants: 8+</div>
-      </div>
-      <div class="insight">
-        <strong>AI Insight:</strong> First-to-file opportunities exist in GLP-1 delivery systems with lower litigation risk.
       </div>
     </div>
     <div class="footer">CureCoders AI - Patent Intelligence</div>
@@ -208,17 +190,6 @@ const generateQueriesPPT = () => {
         <span class="agent-tag">Patent Agent</span>
         <span class="agent-tag">Web Intelligence</span>
       </div>
-      <div class="output">
-        <strong>Output:</strong> 47 active trials targeting GLP-1, GIP dual agonists, and emerging amylin analogs
-      </div>
-      <div class="metrics">
-        <div class="metric">Phase 3: 12 trials</div>
-        <div class="metric">Phase 2: 23 trials</div>
-        <div class="metric">Novel MOAs: 8</div>
-      </div>
-      <div class="insight">
-        <strong>AI Insight:</strong> Triple agonists (GLP-1/GIP/Glucagon) showing superior efficacy, potential market disruptor by 2027.
-      </div>
     </div>
     <div class="footer">CureCoders AI - Clinical Intelligence</div>
   </div>
@@ -228,21 +199,10 @@ const generateQueriesPPT = () => {
     <div class="query-box">
       <div class="query-text">"Compare Novo Nordisk vs Eli Lilly pipeline strength in metabolic diseases"</div>
       <div class="agents">
-        <span class="agent-tag">IQVIA Agent</span>
+        <span class="agent-tag">Market Data Agent</span>
         <span class="agent-tag">Clinical Trials Agent</span>
         <span class="agent-tag">Patent Agent</span>
         <span class="agent-tag">Web Intelligence</span>
-      </div>
-      <div class="output">
-        <strong>Output:</strong> Lilly leads in next-gen oral formulations; Novo dominates injectable market share
-      </div>
-      <div class="metrics">
-        <div class="metric">Novo Pipeline: 8 candidates</div>
-        <div class="metric">Lilly Pipeline: 11 candidates</div>
-        <div class="metric">Oral Focus: Lilly 6 vs Novo 2</div>
-      </div>
-      <div class="insight">
-        <strong>AI Insight:</strong> Oral semaglutide conversion lagging; Lilly orforglipron may capture patient preference shift.
       </div>
     </div>
     <div class="footer">CureCoders AI - Competitive Intelligence</div>
@@ -256,17 +216,6 @@ const generateQueriesPPT = () => {
         <span class="agent-tag">EXIM Agent</span>
         <span class="agent-tag">Web Intelligence</span>
         <span class="agent-tag">Internal Docs Agent</span>
-      </div>
-      <div class="output">
-        <strong>Output:</strong> China dependency at 78% for key intermediates; India secondary at 15%
-      </div>
-      <div class="metrics">
-        <div class="metric">China Share: 78%</div>
-        <div class="metric">Supply Risk Index: High</div>
-        <div class="metric">Alt Suppliers: 3 qualified</div>
-      </div>
-      <div class="insight">
-        <strong>AI Insight:</strong> Recommend qualifying European sources for regulatory-friendly supply chain narrative.
       </div>
     </div>
     <div class="footer">CureCoders AI - Supply Chain Intelligence</div>
@@ -335,7 +284,7 @@ const StrategicQueries: React.FC = () => {
 
         <div className="h-full flex flex-col p-12">
           <div className="mb-8">
-            <span className="text-cyan-400 text-sm">Category {currentCategory + 1} of {strategicQueries.length}</span>
+            <span className="text-primary-light text-sm">Category {currentCategory + 1} of {strategicQueries.length}</span>
             <h1 className="text-4xl font-bold text-white mt-2">{category.category}</h1>
           </div>
 
@@ -350,18 +299,10 @@ const StrategicQueries: React.FC = () => {
                     </span>
                   ))}
                 </div>
-                <div className="bg-slate-900/50 rounded-lg p-4 mb-4">
-                  <p className="text-slate-300">{q.expectedOutput.summary}</p>
-                </div>
-                <div className="grid grid-cols-3 gap-2 mb-4">
-                  {q.expectedOutput.metrics.map((m, mIdx) => (
-                    <div key={mIdx} className="bg-cyan-900/30 rounded-lg p-2 text-center">
-                      <span className="text-xs text-cyan-300">{m}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="bg-amber-900/30 rounded-lg p-3 border-l-4 border-amber-500">
-                  <p className="text-sm text-amber-200"><strong>Insight:</strong> {q.expectedOutput.insight}</p>
+                <div className="bg-slate-900/50 rounded-lg p-4">
+                  <p className="text-slate-300">
+                    {q.agents.join(', ')} work on this question and return what their sources say.
+                  </p>
                 </div>
               </div>
             ))}
@@ -381,7 +322,7 @@ const StrategicQueries: React.FC = () => {
                   key={idx}
                   onClick={() => setCurrentCategory(idx)}
                   className={`w-3 h-3 rounded-full transition-all ${
-                    currentCategory === idx ? 'bg-cyan-400 w-6' : 'bg-white/30'
+                    currentCategory === idx ? 'bg-primary-light w-6' : 'bg-white/30'
                   }`}
                 />
               ))}
@@ -400,22 +341,23 @@ const StrategicQueries: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12">
+    <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-14 lg:py-24">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400">
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-light via-blue-400 to-purple-400">
             Strategic Query Examples
           </h1>
           <p className="mt-4 text-lg text-slate-300 max-w-3xl mx-auto">
-            10+ deep strategic queries demonstrating the analytical power of our multi-agent system. 
-            Each query shows which agents are activated and what outputs to expect.
+            10+ deep strategic queries showing what the multi-agent system investigates.
+            Each query shows which agents it activates; run it to get live results from
+            those sources.
           </p>
         </div>
 
         <div className="flex justify-center gap-4 mb-8">
           <button
             onClick={() => setPresentationMode(true)}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-primary-dark text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
@@ -440,7 +382,7 @@ const StrategicQueries: React.FC = () => {
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                Download PPT
+                Download slides (HTML)
               </>
             )}
           </button>
@@ -492,23 +434,13 @@ const StrategicQueries: React.FC = () => {
 
                       {isExpanded && (
                         <div className="border-t border-slate-700 bg-slate-900/50 p-6">
-                          <h4 className="font-semibold text-slate-300 mb-3">Expected Output</h4>
-                          
-                          <div className="bg-slate-800 rounded-lg p-4 mb-4">
-                            <p className="text-slate-300">{q.expectedOutput.summary}</p>
-                          </div>
-
-                          <div className="grid grid-cols-3 gap-2 mb-4">
-                            {q.expectedOutput.metrics.map((m, mIdx) => (
-                              <div key={mIdx} className="bg-indigo-900/30 rounded-lg p-3 text-center">
-                                <span className="text-xs text-indigo-300">{m}</span>
-                              </div>
-                            ))}
-                          </div>
-
-                          <div className="bg-amber-900/20 rounded-lg p-4 border-l-4 border-amber-500">
-                            <h5 className="font-semibold text-amber-300 text-sm mb-1">AI Insight</h5>
-                            <p className="text-sm text-amber-200">{q.expectedOutput.insight}</p>
+                          <h4 className="font-semibold text-slate-300 mb-3">What this query runs</h4>
+                          <div className="bg-slate-800 rounded-lg p-4">
+                            <p className="text-slate-300">
+                              {q.agents.join(', ')} work on this question and return what their
+                              sources say. There is no canned answer here: run it in the workspace
+                              to see the live result for your own query.
+                            </p>
                           </div>
                         </div>
                       )}
@@ -522,17 +454,17 @@ const StrategicQueries: React.FC = () => {
 
         <div className="mt-12 bg-slate-800/50 backdrop-blur-sm rounded-2xl shadow-xl p-8 border border-slate-700">
           <h2 className="text-2xl font-bold text-white mb-6 text-center">Query Processing Pipeline</h2>
-          <div className="flex flex-wrap justify-center items-center gap-4">
+          {/* Six steps in one row from lg up. The old flex row wrapped Step 6
+              onto a line of its own, centred under the other five, with the
+              arrows left stranded at the end of the first line. */}
+          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {['User Query', 'NLP Parsing', 'Agent Selection', 'Parallel Execution', 'Result Synthesis', 'Insight Generation'].map((step, idx) => (
-              <React.Fragment key={idx}>
-                <div className="bg-indigo-900/30 rounded-lg px-4 py-3 text-center border border-indigo-500/30">
-                  <span className="text-xs text-slate-400 block">Step {idx + 1}</span>
-                  <span className="font-semibold text-indigo-300">{step}</span>
-                </div>
-                {idx < 5 && <span className="text-2xl text-slate-600">→</span>}
-              </React.Fragment>
+              <li key={step} className="bg-indigo-900/30 rounded-lg px-3 py-3 text-center border border-indigo-500/30">
+                <span className="text-xs text-slate-400 block">Step {idx + 1}</span>
+                <span className="font-semibold text-indigo-300">{step}</span>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </div>
     </div>

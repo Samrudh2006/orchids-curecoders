@@ -29,7 +29,6 @@ const VoiceChatWidget: React.FC = () => {
     lastResponse,
     toggleRecording,
     toggleVoice,
-    startRecording,
   } = useVoiceChat();
 
   const [isExpanded, setIsExpanded] = useState(false);
@@ -51,14 +50,15 @@ const VoiceChatWidget: React.FC = () => {
     }
   };
 
-  const handleMicClick = () => {
-    if (!isEnabled) {
-      toggleVoice();
-      // Start recording shortly after enabling so the UX is seamless.
-      setTimeout(() => startRecording(), 350);
-      return;
-    }
-    toggleRecording();
+  /**
+   * Turning voice on is its own step. It never starts the microphone: a control
+   * that reads as disabled must not begin capturing audio from the same tap
+   * that enables it. Recording starts from the panel, with its own button.
+   */
+  const handleEnable = () => {
+    if (isEnabled) return;
+    toggleVoice();
+    setIsExpanded(true);
   };
 
   return (
@@ -69,7 +69,7 @@ const VoiceChatWidget: React.FC = () => {
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-cyan-900/30 dark:to-blue-900/30 border-b border-slate-200 dark:border-slate-700">
             <div className="flex items-center space-x-2">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 flex items-center justify-center text-white">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-r from-primary to-blue-600 flex items-center justify-center text-white">
                 <Mic className="w-5 h-5" />
               </div>
               <div>
@@ -92,14 +92,16 @@ const VoiceChatWidget: React.FC = () => {
 
           {/* Status indicator */}
           <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" role="status" aria-live="polite">
               <div
                 className={`w-2.5 h-2.5 rounded-full ${
                   isRecording || isSpeakingAudio
                     ? "bg-red-500 animate-pulse"
                     : isProcessing
                       ? "bg-amber-500 animate-pulse"
-                      : "bg-green-500"
+                      : isEnabled
+                        ? "bg-green-500"
+                        : "bg-slate-300 dark:bg-slate-600"
                 }`}
               />
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -142,7 +144,7 @@ const VoiceChatWidget: React.FC = () => {
                         step.done
                           ? "bg-green-500 text-white"
                           : step.active
-                            ? "bg-cyan-500 text-white animate-pulse"
+                            ? "bg-primary text-white animate-pulse"
                             : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
                       }`}
                     >
@@ -193,35 +195,56 @@ const VoiceChatWidget: React.FC = () => {
               </p>
             )}
           </div>
+
+          {/* Recording starts here, with its own button. */}
+          <div className="border-t border-slate-100 dark:border-slate-700 px-4 py-3">
+            <button
+              onClick={toggleRecording}
+              disabled={isConverting || isResponding}
+              className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
+                isRecording
+                  ? "bg-red-500 text-white hover:bg-red-600"
+                  : isConverting || isResponding
+                    ? "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400"
+                    : "bg-primary text-white hover:bg-primary-dark"
+              }`}
+            >
+              {isRecording ? (
+                <>
+                  <span className="h-3 w-3 rounded-sm bg-white" aria-hidden="true" />
+                  Stop and send
+                </>
+              ) : (
+                <>
+                  <Mic className="h-4 w-4" aria-hidden="true" />
+                  {isConverting || isResponding ? "Working…" : "Start talking"}
+                </>
+              )}
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Floating button */}
-      <div className="flex items-center gap-3">
-        {/* Expand / collapse toggle */}
+      {/* One control. Off: a labelled pill that turns voice on. On: the mic,
+          which opens the panel where the details and the record button live. */}
+      {isEnabled ? (
         <button
           onClick={() => setIsExpanded((v) => !v)}
-          className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors"
-          title={isExpanded ? "Hide details" : "Show details"}
-        >
-          <Sparkles className="w-5 h-5" />
-        </button>
-
-        {/* Main mic button */}
-        <button
-          onClick={handleMicClick}
-          className={`relative w-16 h-16 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 flex items-center justify-center ${
+          aria-expanded={isExpanded}
+          aria-label={
+            isExpanded
+              ? "Close the ARIA voice assistant"
+              : "Open the ARIA voice assistant"
+          }
+          title={statusLabel()}
+          className={`relative flex h-14 w-14 items-center justify-center rounded-full shadow-2xl transition-all duration-300 hover:scale-105 ${
             isRecording
               ? "bg-gradient-to-r from-red-500 to-rose-600 text-white"
               : isProcessing
                 ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white"
-                : isEnabled
-                  ? "bg-gradient-to-r from-cyan-500 to-blue-600 text-white"
-                  : "bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
+                : "bg-gradient-to-r from-primary to-blue-600 text-white"
           }`}
-          title={statusLabel()}
         >
-          {/* Pulsing rings while recording */}
           {isRecording && (
             <>
               <span className="absolute inset-0 rounded-full animate-ping bg-red-400/50" />
@@ -231,13 +254,12 @@ const VoiceChatWidget: React.FC = () => {
               />
             </>
           )}
-          {/* Speaking equalizer bars */}
           {isSpeakingAudio && !isRecording && (
             <span className="absolute inset-0 rounded-full border-4 border-white/30 animate-ping" />
           )}
 
           {isRecording ? (
-            <div className="relative flex items-end space-x-1 h-6">
+            <span className="relative flex h-6 items-end space-x-1">
               <span className="w-1 bg-white rounded-full animate-bounce h-6" />
               <span
                 className="w-1 bg-white rounded-full animate-bounce h-4"
@@ -247,9 +269,9 @@ const VoiceChatWidget: React.FC = () => {
                 className="w-1 bg-white rounded-full animate-bounce h-5"
                 style={{ animationDelay: "0.2s" }}
               />
-            </div>
+            </span>
           ) : isProcessing ? (
-            <div className="relative flex space-x-1.5">
+            <span className="relative flex space-x-1.5">
               <span className="w-2 h-2 bg-white rounded-full animate-bounce" />
               <span
                 className="w-2 h-2 bg-white rounded-full animate-bounce"
@@ -259,14 +281,21 @@ const VoiceChatWidget: React.FC = () => {
                 className="w-2 h-2 bg-white rounded-full animate-bounce"
                 style={{ animationDelay: "0.3s" }}
               />
-            </div>
-          ) : isEnabled ? (
-            <Mic className="w-8 h-8" />
+            </span>
           ) : (
-            <MicOff className="w-8 h-8" />
+            <Mic className="h-7 w-7" />
           )}
         </button>
-      </div>
+      ) : (
+        <button
+          onClick={handleEnable}
+          title="Enable the ARIA voice assistant"
+          className="hidden h-14 items-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-slate-700 shadow-2xl transition-all duration-300 hover:scale-105 hover:text-primary-dark sm:flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:text-primary-light"
+        >
+          <MicOff className="h-5 w-5" />
+          <span className="text-sm font-semibold whitespace-nowrap">Enable voice</span>
+        </button>
+      )}
     </div>
   );
 };
