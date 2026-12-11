@@ -33,7 +33,7 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
   };
 
   return (
-    <div className="relative overflow-hidden min-h-[85vh] flex items-center bg-[#F8FAFC] dark:bg-[#0f1a24]">
+    <div className="relative overflow-hidden flex items-center bg-[#F8FAFC] dark:bg-[#0f1a24]">
 
       {/* Background photograph: modern pharmaceutical laboratory, light and dark variants. */}
       <div className="absolute inset-0 z-0" aria-hidden="true">
@@ -65,11 +65,11 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
 
       <Spotlight className="z-10 hidden dark:block" />
 
-      <div className="relative z-20 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 [text-shadow:0_1px_3px_rgba(248,250,252,0.9)] dark:[text-shadow:0_1px_3px_rgba(15,26,36,0.85)]">
+      <div className="relative z-20 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-24 [text-shadow:0_1px_3px_rgba(248,250,252,0.9)] dark:[text-shadow:0_1px_3px_rgba(15,26,36,0.85)]">
         <div className="max-w-4xl mx-auto text-left sm:text-center animate-fade-in">
 
-          <div className="mb-8">
-            <div className="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-semibold mb-6
+          <div>
+            <div className="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-semibold mb-5
               bg-[#ecf6f8] dark:bg-[#14303a]
               text-[#0b5565] dark:text-[#7dd3e4]
               border border-[#b9dce4] dark:border-[#1f4a58]">
@@ -80,18 +80,15 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
               CureCoders
             </h1>
 
-            <p className="mt-4 font-display text-xl sm:text-2xl lg:text-3xl font-medium text-[#1E293B] dark:text-slate-100">
-              Pharmaceutical Intelligence Platform
-            </p>
           </div>
 
-          <p className="mt-8 text-lg sm:text-xl max-w-3xl sm:mx-auto leading-relaxed text-[#334155] dark:text-slate-300">
+          <p className="mt-5 text-lg sm:text-xl max-w-3xl sm:mx-auto leading-relaxed text-[#334155] dark:text-slate-300">
             From query to comprehensive insights in minutes. Our AI agents orchestrate dynamic,
             data-driven reports to accelerate your strategic decisions in drug discovery,
             competitive intelligence, and market analysis.
           </p>
 
-          <ul className="mt-10 flex flex-wrap sm:justify-center gap-x-8 gap-y-2 text-sm font-semibold text-[#1E293B] dark:text-slate-200">
+          <ul className="mt-6 flex flex-wrap sm:justify-center gap-x-8 gap-y-2 text-sm font-semibold text-[#1E293B] dark:text-slate-200">
             {['Multi-Agent AI', 'Real-time Analysis', 'Advanced Reporting'].map((label) => (
               <li key={label} className="flex items-center gap-2">
                 <span className="inline-block w-2 h-2 bg-[#06b6d4]" aria-hidden="true"></span>
@@ -100,7 +97,7 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
             ))}
           </ul>
 
-          <div className="mt-10">
+          <div className="mt-8">
             <ShimmerButton
               onClick={handleDemoClick}
               onMouseEnter={() => explainFeature('workspace')}
@@ -111,14 +108,12 @@ const Hero: React.FC<HeroProps> = ({ onTryDemo }) => {
               </svg>
             </ShimmerButton>
 
-            <div className="mt-5 flex justify-start sm:justify-center">
-              <p className="inline-flex items-center rounded-md border border-[#cbd5e1] bg-[#F8FAFC]/95 px-3 py-1.5 text-sm font-medium text-[#0f172a] dark:border-slate-600 dark:bg-[#0f1a24]/95 dark:text-slate-100">
-                No signup required • Instant access • Professional results
-              </p>
-            </div>
+            <p className="mt-4 text-sm font-medium text-[#334155] dark:text-slate-300">
+              No signup required. Free while in beta.
+            </p>
           </div>
 
-          <Reveal className="mt-14 p-6 rounded-md border border-[#94a3b8] bg-[#F8FAFC]/95 shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:border-slate-600 dark:bg-[#0f1a24]/95 text-left">
+          <Reveal className="mt-12 p-6 rounded-md border border-[#94a3b8] bg-[#F8FAFC]/95 shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:border-slate-600 dark:bg-[#0f1a24]/95 text-left">
             <h2 className="text-xs font-bold uppercase tracking-wider mb-4 text-[#334155] dark:text-slate-200">
               Explore Our Platform
             </h2>
