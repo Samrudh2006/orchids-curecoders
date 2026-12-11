@@ -275,7 +275,7 @@ const Architecture: React.FC = () => {
           <p className="-mt-5 mb-4 text-center text-xs text-slate-400 lg:hidden">Swipe the diagram sideways to see the full flow</p>
 
           <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Animated data flow diagram, scrollable">
-            <div className="min-w-[1100px] p-6">
+            <div className="min-w-[1180px] p-6">
               {/* Animated flow lines */}
               <svg className="absolute inset-0 w-full h-full pointer-events-none print:hidden" style={{ zIndex: 0 }}>
                 <defs>
@@ -351,11 +351,11 @@ const Architecture: React.FC = () => {
                         
                       </div>
 
-                      <div className="grid grid-cols-4 gap-3">
+                      <div className="grid grid-cols-4 gap-2.5">
                         {agents.slice(0, 4).map((agent, idx) => (
                           <div
                             key={agent.id}
-                            className={`group relative bg-slate-800 rounded-lg p-3 border transition-all hover:shadow-lg ${activeFlow === 2 ? 'border-slate-400 animate-pulse' : 'border-slate-600 hover:border-slate-400'}`}
+                            className={`group relative bg-slate-800 rounded-lg p-2.5 border transition-all hover:shadow-lg ${activeFlow === 2 ? 'border-slate-400 animate-pulse' : 'border-slate-600 hover:border-slate-400'}`}
                             style={{ animationDelay: `${idx * 150}ms` }}
                           >
                             <div
@@ -370,11 +370,11 @@ const Architecture: React.FC = () => {
                         ))}
                       </div>
 
-                      <div className="grid grid-cols-3 gap-3 mt-3">
+                      <div className="grid grid-cols-3 gap-2.5 mt-3">
                         {agents.slice(4, 7).map((agent, idx) => (
                           <div
                             key={agent.id}
-                            className={`group relative bg-slate-800 rounded-lg p-3 border transition-all hover:shadow-lg ${activeFlow === 2 ? 'border-slate-400 animate-pulse' : 'border-slate-600 hover:border-slate-400'}`}
+                            className={`group relative bg-slate-800 rounded-lg p-2.5 border transition-all hover:shadow-lg ${activeFlow === 2 ? 'border-slate-400 animate-pulse' : 'border-slate-600 hover:border-slate-400'}`}
                             style={{ animationDelay: `${(idx + 4) * 150}ms` }}
                           >
                             <div
