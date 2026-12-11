@@ -1,6 +1,8 @@
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from 'tailwindcss';
+import autoprefixer from 'autoprefixer';
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
@@ -16,6 +18,15 @@ export default defineConfig(({ mode }) => {
         }
       },
       plugins: [react()],
+      // PostCSS plugins are declared here, not left to config discovery: on a
+      // Vercel build the search can walk past the project and load the
+      // builder's own postcss config, which needs packages this project does
+      // not have.
+      css: {
+        postcss: {
+          plugins: [tailwindcss(), autoprefixer()],
+        },
+      },
       test: {
         environment: 'jsdom',
         setupFiles: './vitest.setup.ts',
