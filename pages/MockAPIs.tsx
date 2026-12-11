@@ -115,7 +115,7 @@ const MockAPIs: React.FC = () => {
                     }`}
                   >
                     <span className="font-medium">{api.name}</span>
-                    <span className={`block text-xs ${selectedApi.id === api.id ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'}`}>
+                    <span className={`block text-xs ${selectedApi.id === api.id ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`}>
                       {api.endpoints.length} endpoint{api.endpoints.length > 1 ? 's' : ''}
                     </span>
                   </button>
@@ -202,7 +202,7 @@ const MockAPIs: React.FC = () => {
 
                 <div className="p-6">
                   <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Response shape</h4>
-                  <pre className="p-4 bg-slate-900 text-green-400 rounded-lg overflow-x-auto text-xs font-mono">
+                  <pre tabIndex={0} aria-label="Example response shape" className="p-4 bg-slate-900 text-green-400 rounded-lg overflow-x-auto text-xs font-mono">
                     {endpoint.response}
                   </pre>
                 </div>
