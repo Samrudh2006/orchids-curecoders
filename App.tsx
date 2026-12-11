@@ -229,7 +229,7 @@ function AppContent() {
 function App() {
   return (
     <ARIAEnhancedWrapper>
-      <Router>
+      <Router basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
         <AppContent />
       </Router>
     </ARIAEnhancedWrapper>

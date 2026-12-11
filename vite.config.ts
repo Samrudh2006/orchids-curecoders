@@ -6,7 +6,12 @@ import autoprefixer from 'autoprefixer';
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
+    // The same build serves two hosts: Vercel at the domain root, and the
+    // GitHub Pages mirror under /<repo>/. The mirror passes VITE_BASE so its
+    // asset URLs and router basename line up; Vercel builds keep the root.
+    const base = process.env.VITE_BASE || env.VITE_BASE || '/';
     return {
+      base,
       server: {
         port: 3000,
         host: '0.0.0.0',
