@@ -32,13 +32,13 @@ export default function NotFound() {
         </Link>
         <Link
           to="/samples"
-          className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-primary hover:text-primary dark:text-primary-light dark:border-slate-700 dark:text-slate-200"
+          className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-primary hover:text-primary dark:border-slate-700 dark:text-slate-200"
         >
           See worked examples
         </Link>
         <Link
           to="/apis"
-          className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-primary hover:text-primary dark:text-primary-light dark:border-slate-700 dark:text-slate-200"
+          className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-primary hover:text-primary dark:border-slate-700 dark:text-slate-200"
         >
           API reference
         </Link>
