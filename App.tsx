@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import NotFound from './components/NotFound';
+import ServiceStatusBanner from './components/system/ServiceStatusBanner';
 import {
   BrowserRouter as Router,
   Routes,
@@ -230,6 +231,7 @@ function App() {
   return (
     <ARIAEnhancedWrapper>
       <Router basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
+        <ServiceStatusBanner />
         <AppContent />
       </Router>
     </ARIAEnhancedWrapper>
