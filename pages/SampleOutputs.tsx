@@ -116,12 +116,13 @@ const SampleOutputs: React.FC = () => {
 
         <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl shadow-xl overflow-hidden border border-slate-700">
           <div className="border-b border-slate-700">
-            <nav className="flex overflow-x-auto">
+            {/* Two columns on phones so no tab is hidden off the edge; a single row from sm up. */}
+            <nav className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:overflow-x-auto">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => { setActiveTab(tab.id); setError(null); }}
-                  className={`flex-1 min-w-[140px] px-6 py-4 text-sm font-medium transition-colors ${
+                  className={`w-full lg:w-auto lg:flex-1 lg:min-w-[140px] px-4 lg:px-6 py-3.5 lg:py-4 text-sm font-medium text-left transition-colors ${
                     activeTab === tab.id
                       ? 'text-primary-light border-b-2 border-primary-light bg-cyan-900/20'
                       : 'text-slate-400 hover:text-slate-200'
