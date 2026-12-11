@@ -7,7 +7,7 @@
 | `1.x` (latest)  | ✅ Yes |
 | `< 1.0`         | ❌ No  |
 
-The CureCoders demo at https://orchids-curecoders-beta.vercel.app/ always tracks
+The CureCoders demo at https://cure-coders.vercel.app/ always tracks
 the latest `main` build. Older deployments are not patched.
 
 ---

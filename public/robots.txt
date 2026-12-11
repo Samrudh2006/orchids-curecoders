@@ -3,4 +3,4 @@ Allow: /
 Disallow: /history
 Disallow: /api/
 
-Sitemap: https://orchids-curecoders-beta.vercel.app/sitemap.xml
+Sitemap: https://cure-coders.vercel.app/sitemap.xml

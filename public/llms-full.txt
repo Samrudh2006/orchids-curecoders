@@ -6,9 +6,9 @@
 > exports to PDF, Excel and PowerPoint. Free to use while in beta. No payment is taken on
 > the site and there are no paid plans.
 
-Canonical URL: https://orchids-curecoders-beta.vercel.app/
-Sitemap: https://orchids-curecoders-beta.vercel.app/sitemap.xml
-Machine-readable summary: https://orchids-curecoders-beta.vercel.app/llms.txt
+Canonical URL: https://cure-coders.vercel.app/
+Sitemap: https://cure-coders.vercel.app/sitemap.xml
+Machine-readable summary: https://cure-coders.vercel.app/llms.txt
 
 ## How a run works
 1. You type a research question in the workspace, or pick one of the example queries.

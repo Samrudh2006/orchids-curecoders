@@ -13,13 +13,13 @@
 - Export: PDF, Excel and PowerPoint from the run on screen.
 
 ## Pages
-- [Home](https://orchids-curecoders-beta.vercel.app/): ask a question and run the agents.
-- [Architecture](https://orchids-curecoders-beta.vercel.app/architecture): the agents and the measured status of each data source.
-- [Data Source APIs](https://orchids-curecoders-beta.vercel.app/apis): the endpoints the platform calls and their response shapes.
-- [Agent Outputs](https://orchids-curecoders-beta.vercel.app/samples): run one agent and read its raw output.
-- [Queries](https://orchids-curecoders-beta.vercel.app/queries): example research questions and the agents they activate.
-- [Reports](https://orchids-curecoders-beta.vercel.app/reports): how a report is built and exported.
-- [Product Journey](https://orchids-curecoders-beta.vercel.app/journey): the five stages from molecule discovery to market.
+- [Home](https://cure-coders.vercel.app/): ask a question and run the agents.
+- [Architecture](https://cure-coders.vercel.app/architecture): the agents and the measured status of each data source.
+- [Data Source APIs](https://cure-coders.vercel.app/apis): the endpoints the platform calls and their response shapes.
+- [Agent Outputs](https://cure-coders.vercel.app/samples): run one agent and read its raw output.
+- [Queries](https://cure-coders.vercel.app/queries): example research questions and the agents they activate.
+- [Reports](https://cure-coders.vercel.app/reports): how a report is built and exported.
+- [Product Journey](https://cure-coders.vercel.app/journey): the five stages from molecule discovery to market.
 
 ## Honest limits
 - No market or trade data source is connected, so no market size or trade figure is shown.
@@ -27,6 +27,6 @@
 - Nothing on the site is a paid plan, and no payment is collected.
 
 ## Machine-readable
-- Sitemap: https://orchids-curecoders-beta.vercel.app/sitemap.xml
-- Metrics: https://orchids-curecoders-beta.vercel.app/api/metrics
-- Health: https://orchids-curecoders-beta.vercel.app/api/health
+- Sitemap: https://cure-coders.vercel.app/sitemap.xml
+- Metrics: https://cure-coders.vercel.app/api/metrics
+- Health: https://cure-coders.vercel.app/api/health
