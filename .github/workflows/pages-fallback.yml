@@ -1,0 +1,59 @@
+name: Deploy fallback mirror to GitHub Pages
+
+# Vercel is the primary host. This mirror exists so that a Vercel outage or its
+# daily deploy cap cannot take the site down: the same commit is built here and
+# served from GitHub Pages under /orchids-curecoders/.
+#
+# It builds the same source with VITE_BASE set, so asset URLs and the router
+# basename line up with the mirror path. VITE_API_URL stays unset on purpose:
+# the mirror calls /api on its own origin, which has no API, and the app shows
+# its "service unavailable" state rather than pretending an answer came back.
+#
+# The built files are published to the gh-pages branch, which is what the
+# Pages site serves. A push made with GITHUB_TOKEN does not trigger workflows,
+# so this cannot loop.
+
+on:
+  push:
+    branches: [main, fallback/pages-mirror]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-mirror
+  cancel-in-progress: true
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          VITE_BASE: /orchids-curecoders/
+      # The canonical-host guard sends every non-canonical host back to the
+      # canonical one. That would make this mirror bounce visitors onto the host
+      # it is meant to stand in for, so the mirror build removes it.
+      - run: node scripts/mirror-strip-canonical-guard.mjs
+      # BrowserRouter deep links: GitHub Pages answers an unknown path with
+      # 404.html, so it has to be the app shell for the router to resolve it.
+      - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
+      - run: test -f dist/index.html && grep -q '/orchids-curecoders/assets/' dist/index.html
+      - name: Publish dist to the gh-pages branch
+        env:
+          MIRROR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist
+          git init -q -b gh-pages .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Mirror build of ${GITHUB_SHA}"
+          git push -q --force "https://x-access-token:${MIRROR_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
