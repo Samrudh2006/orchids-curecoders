@@ -92,14 +92,16 @@ const VoiceChatWidget: React.FC = () => {
 
           {/* Status indicator */}
           <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" role="status" aria-live="polite">
               <div
                 className={`w-2.5 h-2.5 rounded-full ${
                   isRecording || isSpeakingAudio
                     ? "bg-red-500 animate-pulse"
                     : isProcessing
                       ? "bg-amber-500 animate-pulse"
-                      : "bg-green-500"
+                      : isEnabled
+                        ? "bg-green-500"
+                        : "bg-slate-300 dark:bg-slate-600"
                 }`}
               />
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
