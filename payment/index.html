@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/orchids-curecoders/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/orchids-curecoders/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plans | CureCoders</title>
+    <meta name="description" content="CureCoders is free to use right now. No payment is taken on this site and there are no paid plans yet." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://curecoders-ai.vercel.app/payment" />
+    <meta name="theme-color" content="#06b6d4" />
+    <!-- Fonts are self-hosted and subset (see styles/fonts.css): no third-party round trip. -->
+    <link rel="preload" as="font" type="font/woff2" href="/orchids-curecoders/fonts/inter-subset.woff2" crossorigin />
+    <!-- The hero photograph is the largest paint; start it with the document. -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      href="/orchids-curecoders/images/bg/cc-hero-lab-light-1280.avif"
+      imagesrcset="/orchids-curecoders/images/bg/cc-hero-lab-light-800.avif 800w, /orchids-curecoders/images/bg/cc-hero-lab-light-1280.avif 1280w"
+      imagesizes="100vw"
+      fetchpriority="high"
+    />
+
+    <!-- Link previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CureCoders" />
+    <meta property="og:title" content="Plans | CureCoders" />
+    <meta property="og:description" content="CureCoders is free to use right now. No payment is taken on this site and there are no paid plans yet." />
+    <meta property="og:url" content="https://curecoders-ai.vercel.app/payment" />
+    <meta property="og:image" content="https://curecoders-ai.vercel.app/cc-logo-dark.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Plans | CureCoders" />
+    <meta name="twitter:description" content="CureCoders is free to use right now. No payment is taken on this site and there are no paid plans yet." />
+    <meta name="twitter:image" content="https://curecoders-ai.vercel.app/cc-logo-dark.png" />
+
+    <!-- Structured data: what the site is, in a form search engines and answer engines read -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://curecoders-ai.vercel.app/#website",
+            "url": "https://curecoders-ai.vercel.app/",
+            "name": "CureCoders",
+            "description": "Multi-agent pharmaceutical research: clinical trials, patents, news, market and trade data in one report.",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://curecoders-ai.vercel.app/#app",
+            "name": "CureCoders",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "url": "https://curecoders-ai.vercel.app/",
+            "description": "Ask one pharmaceutical research question and get clinical trial, patent and news evidence from the sources that own it, with PDF, Excel and PowerPoint export.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR",
+              "description": "Free to use while in beta. No payment is taken on the site."
+            }
+          }
+        ]
+      }
+    </script>
+    <!-- Export libraries (html2canvas, jsPDF, Chart.js, SheetJS, PptxGenJS) are loaded on
+         first use by services/lazyScripts.ts so they no longer block the first paint. -->
+    <script>
+      try {
+        var saved = localStorage.getItem('curecoders_theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="/orchids-curecoders/assets/index-C8Bh5o0x.js"></script>
+    <link rel="modulepreload" crossorigin href="/orchids-curecoders/assets/vendor-Eug0NXX5.js">
+    <link rel="stylesheet" crossorigin href="/orchids-curecoders/assets/index-oya4Z796.css">
+  </head>
+  <body>
+    <!-- Only the canonical host serves the app. Anything else that renders this
+         file (an old alias, a static copy, a Pages mirror) sends the visitor to
+         the same path on the canonical host before React mounts. Local
+         development is exempt by host, and the build strips this block for
+         Vercel preview deployments so their own URLs keep working. -->
+    <script id="canonical-host-guard">
+      (function () {
+        var CANONICAL = 'curecoders-ai.vercel.app';
+        var host = window.location.hostname;
+        if (host === CANONICAL || host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return;
+        var target = 'https://' + CANONICAL + window.location.pathname + window.location.search + window.location.hash;
+        var line = document.createElement('p');
+        line.style.cssText = 'margin:0;padding:16px 20px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;background:#f8fafc;border-bottom:1px solid #e2e8f0';
+        line.appendChild(document.createTextNode('This copy of CureCoders is not the live site. Taking you to '));
+        var link = document.createElement('a');
+        link.href = target;
+        link.textContent = CANONICAL;
+        link.style.cssText = 'color:#0e7490';
+        line.appendChild(link);
+        document.body.appendChild(line);
+        window.location.replace(target);
+      })();
+    </script>
+    <div id="root"><!-- Static shell: paints the hero before the app bundle runs. React replaces it on mount. -->
+      <div class="relative overflow-hidden min-h-[85vh] flex items-center bg-[#F8FAFC] dark:bg-[#0f1a24]">
+        <div class="absolute inset-0 z-0" aria-hidden="true">
+          <img
+            id="shell-hero-img"
+            src="/orchids-curecoders/images/bg/cc-hero-lab-light-800.webp"
+            srcset="/orchids-curecoders/images/bg/cc-hero-lab-light-800.webp 800w, /orchids-curecoders/images/bg/cc-hero-lab-light-1280.webp 1280w"
+            sizes="100vw"
+            alt=""
+            class="w-full h-full object-cover object-[78%_center]"
+            fetchpriority="high"
+          />
+          <div class="absolute inset-0 bg-[radial-gradient(ellipse_70%_70%_at_50%_46%,rgba(248,250,252,0.42)_0%,rgba(248,250,252,0.30)_55%,rgba(248,250,252,0.10)_82%,rgba(248,250,252,0.0)_100%)] dark:bg-[radial-gradient(ellipse_70%_70%_at_50%_46%,rgba(15,26,36,0.55)_0%,rgba(15,26,36,0.42)_55%,rgba(15,26,36,0.16)_82%,rgba(15,26,36,0.0)_100%)]"></div>
+          <div class="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#F8FAFC]/95 via-[#F8FAFC]/45 to-transparent dark:from-[#0f1a24]/95 dark:via-[#0f1a24]/45"></div>
+        </div>
+        <div class="relative z-20 w-full container mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 [text-shadow:0_1px_3px_rgba(248,250,252,0.9)] dark:[text-shadow:0_1px_3px_rgba(15,26,36,0.85)]">
+          <div class="max-w-4xl mx-auto text-left sm:text-center rounded-3xl px-5 py-7 sm:px-10 sm:py-9 sm:bg-[#F8FAFC]/50 sm:ring-1 sm:ring-white/50 sm:backdrop-blur-[3px] dark:sm:bg-[#0f1a24]/50 dark:sm:ring-white/10">
+            <div class="mb-8">
+              <div class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-semibold mb-6 bg-[#ecf6f8] dark:bg-[#14303a] text-[#0b5565] dark:text-[#7dd3e4] border border-[#b9dce4] dark:border-[#1f4a58]">AI-Powered Pharmaceutical Intelligence</div>
+              <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-[#0b3a47] dark:text-[#e6f4f7]">Ask a pharmaceutical question. Get a sourced research report.</h1>
+            </div>
+            <p class="mt-8 text-lg sm:text-xl max-w-3xl sm:mx-auto leading-relaxed text-[#334155] dark:text-slate-300">From query to comprehensive insights in minutes. Our AI agents orchestrate dynamic, data-driven reports to accelerate your strategic decisions in drug discovery, competitive intelligence, and market analysis.</p>
+            <div class="mt-10">
+              <div class="inline-flex items-center justify-center gap-2 rounded-md px-7 py-3.5 text-base font-semibold text-white bg-[#0b7a8f]"><span>Start Your Analysis</span><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5-5 5M6 12h12" /></svg></div>
+              <div class="mt-5 flex justify-start sm:justify-center">
+                <p class="inline-flex items-center rounded-md border border-[#cbd5e1] bg-[#F8FAFC]/95 px-3 py-1.5 text-sm font-medium text-[#0f172a] dark:border-slate-600 dark:bg-[#0f1a24]/95 dark:text-slate-100">No signup required • Instant access • Professional results</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var img = document.getElementById('shell-hero-img');
+        if (img && document.documentElement.classList.contains('dark')) {
+          img.src = '/orchids-curecoders/images/bg/cc-hero-lab-dark-800.webp';
+          img.srcset = '/orchids-curecoders/images/bg/cc-hero-lab-dark-800.webp 800w, /orchids-curecoders/images/bg/cc-hero-lab-dark-1280.webp 1280w';
+        }
+      })();
+    </script>
+  </body>
+</html>
