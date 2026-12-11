@@ -10,7 +10,7 @@ export default class GroqProvider extends OpenAICompatibleProvider {
       ...opts,
       name: "groq",
       baseUrl: opts.baseUrl || "https://api.groq.com/openai/v1",
-      model: opts.model || "llama-3.3-70b-versatile",
+      model: opts.model || process.env.GROQ_MODEL || "openai/gpt-oss-120b",
     });
   }
 }

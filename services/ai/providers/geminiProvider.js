@@ -14,8 +14,9 @@ import { AIProviderError, normalizeError } from "../errors.js";
 export default class GeminiProvider extends AIProvider {
   constructor(opts) {
     super(opts);
+    this.aliasName = opts.aliasName || null;
     // Default Gemini model.
-    this.model = opts.model || "gemini-2.0-flash";
+    this.model = opts.model || process.env.GEMINI_MODEL || "gemini-flash-latest";
     this.apiVersion = opts.apiVersion || "v1beta";
     this.streamSupported = true;
   }
@@ -39,7 +40,7 @@ export default class GeminiProvider extends AIProvider {
   }
 
   providerName() {
-    return "gemini";
+    return this.aliasName || "gemini";
   }
 
   _toGeminiContents(prompt) {

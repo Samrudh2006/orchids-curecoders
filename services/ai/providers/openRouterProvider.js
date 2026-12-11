@@ -10,7 +10,7 @@ export default class OpenRouterProvider extends OpenAICompatibleProvider {
       ...opts,
       name: "openrouter",
       baseUrl: opts.baseUrl || "https://openrouter.ai/api/v1",
-      model: opts.model || process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini",
+      model: opts.model || process.env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free",
     });
   }
 }
