@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://orchids-curecoders.vercel.app/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://orchids-curecoders.vercel.app/architecture</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://orchids-curecoders.vercel.app/apis</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://orchids-curecoders.vercel.app/samples</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://orchids-curecoders.vercel.app/queries</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://orchids-curecoders.vercel.app/reports</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://orchids-curecoders.vercel.app/journey</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://orchids-curecoders.vercel.app/payment</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://orchids-curecoders-beta.vercel.app/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://orchids-curecoders-beta.vercel.app/architecture</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://orchids-curecoders-beta.vercel.app/apis</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://orchids-curecoders-beta.vercel.app/samples</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://orchids-curecoders-beta.vercel.app/queries</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://orchids-curecoders-beta.vercel.app/reports</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://orchids-curecoders-beta.vercel.app/journey</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://orchids-curecoders-beta.vercel.app/payment</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
 </urlset>
