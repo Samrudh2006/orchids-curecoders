@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -22,7 +23,31 @@ export default defineConfig(({ mode }) => {
           }
         }
       },
-      plugins: [react()],
+      plugins: [
+        react(),
+        // Paths written as "/images/..." or "/assistant-avatar.webp" in the
+        // source are root-absolute, and Vite only rewrites the ones it resolves
+        // through imports. On the GitHub Pages mirror, which serves this build
+        // under /orchids-curecoders/, those would point at the root of
+        // github.io and 404. Prefix them with the base, using the names that
+        // actually exist in public/.
+        {
+          name: 'prefix-public-assets-with-base',
+          apply: 'build',
+          transform(code: string) {
+            if (base === '/') return null;
+            const prefix = base.replace(/\/$/, '');
+            const names = fs
+              .readdirSync(path.resolve(__dirname, 'public'))
+              .filter((name) => !/^(test\.html|sw\.js|robots\.txt|sitemap\.xml|llms\.txt|manifest\.json)$/.test(name))
+              .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            if (names.length === 0) return null;
+            const pattern = new RegExp(`(["'\`])/(${names.join('|')})`, 'g');
+            const next = code.replace(pattern, `$1${prefix}/$2`);
+            return next === code ? null : { code: next, map: null };
+          },
+        },
+      ],
       // PostCSS plugins are declared here, not left to config discovery: on a
       // Vercel build the search can walk past the project and load the
       // builder's own postcss config, which needs packages this project does
