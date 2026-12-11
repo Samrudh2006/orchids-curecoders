@@ -275,7 +275,7 @@ const Architecture: React.FC = () => {
           <p className="-mt-5 mb-4 text-center text-xs text-slate-400 lg:hidden">Swipe the diagram sideways to see the full flow</p>
 
           <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Animated data flow diagram, scrollable">
-            <div className="min-w-[1180px] p-6">
+            <div className="min-w-[1100px] p-6">
               {/* Animated flow lines */}
               <svg className="absolute inset-0 w-full h-full pointer-events-none print:hidden" style={{ zIndex: 0 }}>
                 <defs>
