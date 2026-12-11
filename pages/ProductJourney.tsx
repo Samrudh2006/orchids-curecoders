@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { loadPptxLib } from '../services/lazyScripts';
 
 const slides = [
   {
@@ -291,21 +292,51 @@ const ProductJourney: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
 
-  const handleDownloadPPT = () => {
+  const downloadJourneyHtml = () => {
+    const pptContent = generateJourneyPPT();
+    const blob = new Blob([pptContent], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'CureCoders_Product_Journey.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // A real .pptx built from the same five slides the page shows. If the
+  // PowerPoint library cannot load, the self-contained HTML deck is offered
+  // instead rather than a broken download.
+  const handleDownloadPPT = async () => {
     setIsGenerating(true);
-    setTimeout(() => {
-      const pptContent = generateJourneyPPT();
-      const blob = new Blob([pptContent], { type: 'text/html' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'CureCoders_Product_Journey.html';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+    try {
+      await loadPptxLib();
+      const PptxGenJS = (window as any).PptxGenJS;
+      if (!PptxGenJS) throw new Error('PowerPoint library unavailable');
+      const pptx = new PptxGenJS();
+      pptx.layout = 'LAYOUT_WIDE';
+      slides.forEach((s: any, idx: number) => {
+        const slide = pptx.addSlide();
+        slide.background = { color: '0F172A' };
+        slide.addText(`${s.icon}  ${s.title}`, { x: 0.6, y: 0.45, w: 11.8, h: 0.9, fontSize: 34, bold: true, color: 'FFFFFF' });
+        slide.addText(s.subtitle, { x: 0.6, y: 1.3, w: 11.8, h: 0.5, fontSize: 18, color: '7DD3FC' });
+        slide.addText(s.content.description, { x: 0.6, y: 1.95, w: 11.8, h: 0.9, fontSize: 14, color: 'E2E8F0' });
+        slide.addText('Key actions', { x: 0.6, y: 3.0, w: 6.0, h: 0.4, fontSize: 13, bold: true, color: '67E8F9' });
+        slide.addText(
+          s.content.keyActions.map((a: string) => ({ text: a, options: { bullet: true } })),
+          { x: 0.6, y: 3.4, w: 7.4, h: 2.4, fontSize: 13, color: 'E2E8F0' }
+        );
+        slide.addText('Agents used', { x: 8.3, y: 3.0, w: 4.1, h: 0.4, fontSize: 13, bold: true, color: '67E8F9' });
+        slide.addText(s.content.agentsUsed.join('\n'), { x: 8.3, y: 3.4, w: 4.1, h: 2.0, fontSize: 13, color: 'E2E8F0' });
+        slide.addText(`CureCoders  |  Slide ${idx + 1} of ${slides.length}`, { x: 0.6, y: 6.85, w: 6.0, h: 0.3, fontSize: 10, color: '94A3B8' });
+      });
+      await pptx.writeFile({ fileName: 'CureCoders_Product_Journey.pptx' });
+    } catch (err) {
+      downloadJourneyHtml();
+    } finally {
       setIsGenerating(false);
-    }, 1500);
+    }
   };
 
   if (isFullscreen) {
@@ -423,7 +454,7 @@ const ProductJourney: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex justify-center gap-4 mb-8">
+        <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mb-8">
           <button
             onClick={() => setIsFullscreen(true)}
             className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-primary-dark text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition"
@@ -454,6 +485,12 @@ const ProductJourney: React.FC = () => {
                 Download PPT
               </>
             )}
+          </button>
+          <button
+            onClick={downloadJourneyHtml}
+            className="inline-flex items-center gap-2 px-4 py-3 bg-slate-700 text-slate-100 font-medium rounded-lg hover:bg-slate-600 transition"
+          >
+            Download slides (HTML)
           </button>
         </div>
 
