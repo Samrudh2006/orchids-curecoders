@@ -4,13 +4,13 @@
 
 ### AI-Powered Multi-Agent Research for Drug Discovery, Competitive Intelligence & Market Analysis
 
-[![Live Demo](https://img.shields.io/badge/Live-Demo-22c55e?style=for-the-badge&logo=vercel)](https://orchids-curecoders.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Live-Demo-22c55e?style=for-the-badge&logo=vercel)](https://curecoders-ai.vercel.app/)
 [![License](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](./LICENSE)
-[![Built with TanStack](https://img.shields.io/badge/TanStack-Start-FF4154?style=for-the-badge&logo=react)](https://tanstack.com/start)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)](https://react.dev)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-38BDF8?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com)
 [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-blueviolet?style=for-the-badge)](./CONTRIBUTING.md)
 
-**🌐 Live App:** [orchids-curecoders.vercel.app](https://orchids-curecoders.vercel.app/)
+**🌐 Live App:** [curecoders-ai.vercel.app](https://curecoders-ai.vercel.app/)
 
 [Watch the concept film](https://drive.google.com/file/d/1Y8aVCpZnZ1AtjsC-njp746tRjf_IX-VI/view)
 
@@ -27,7 +27,7 @@
 | [🏗️ Architecture](#️-architecture) | 7 AI agents under the hood |
 | [🛠️ Tech Stack](#️-tech-stack) | Technologies used |
 | [🚀 Getting Started](#-getting-started) | Run it yourself |
-| [🔌 Mock APIs & Data](#-mock-apis--data-sources) | Where insights come from |
+| [🔌 Data Sources](#-data-sources) | Where insights come from |
 | [📄 Reports](#-reports--outputs) | PDF / Excel / PPT exports |
 | [🔒 Security](#-security) | How we protect data |
 | [🗺️ Roadmap](#️-roadmap) | What's coming next |
@@ -74,7 +74,7 @@
 | Feature | Description |
 |---|---|
 | 💬 **Master Agent Workspace** | Enter a research query and deploy autonomous agents |
-| 🤖 **7 Specialized Agents** | Market, Competitor, Patent, Clinical, Pipeline, Doc-Intel, Reporter |
+| 🤖 **7 Specialized Agents** | Market & Competitor, EXIM trade flows, Patents, Clinical trials, Internal documents, Web intelligence, Synthesis |
 | 📁 **Internal Doc Upload** | PDF, Word, Excel, PowerPoint, Text — RAG over your data |
 | ⚡ **Real-time Streaming** | Watch agents work; results render as they arrive |
 | 💡 **30+ Instant Queries** | One-click examples for common pharma questions |
@@ -90,9 +90,9 @@
 | 🚀 **Pipeline Visualization** | Molecule-by-molecule competitor pipelines |
 | 📄 **Export Anywhere** | PDF reports, Excel models, 5-slide PPT decks |
 
-### 🔌 Data Sources (Mock APIs)
+### 🔌 Data Sources
 
-Connectors for FDA, ClinicalTrials.gov, USPTO, EMA, PubMed, EvaluatePharma-style endpoints — see [/apis](https://orchids-curecoders.vercel.app/apis).
+Live connectors for ClinicalTrials.gov, patent search and web research, plus the AI providers that write the synthesis. Every number and citation on the site comes from one of them at run time — see [/apis](https://curecoders-ai.vercel.app/apis) for the exact endpoints and response shapes.
 
 ---
 
@@ -120,9 +120,9 @@ Connectors for FDA, ClinicalTrials.gov, USPTO, EMA, PubMed, EvaluatePharma-style
                     └────────────────────┘
 ```
 
-Frontend: **TanStack Start (React 19 + Vite 7)** · Edge runtime: **Cloudflare Workers** · Styling: **Tailwind v4 + shadcn/ui**
+Frontend: **React 19 + Vite 6** · API: **Express on Vercel Functions** · Styling: **Tailwind 3 + Radix primitives**
 
-See the live diagram at [/architecture](https://orchids-curecoders.vercel.app/architecture).
+See the live diagram at [/architecture](https://curecoders-ai.vercel.app/architecture).
 
 ---
 
@@ -134,17 +134,13 @@ See the live diagram at [/architecture](https://orchids-curecoders.vercel.app/ar
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![TanStack](https://img.shields.io/badge/TanStack_Start-1.x-FF4154?logo=react&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
-![Tailwind](https://img.shields.io/badge/Tailwind-v4-38BDF8?logo=tailwindcss&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind-3-38BDF8?logo=tailwindcss&logoColor=white)
 ![shadcn/ui](https://img.shields.io/badge/shadcn/ui-latest-000000)
 
 **Infrastructure**
 
 ![Vercel](https://img.shields.io/badge/Vercel-Hosting-000000?logo=vercel)
-![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)
-![TanStack Query](https://img.shields.io/badge/TanStack-Query-FF4154?logo=react)
-![Zod](https://img.shields.io/badge/Zod-Validation-3E67B1)
 
 </div>
 
@@ -179,18 +175,17 @@ npm run preview    # preview the production build
 
 ---
 
-## 🔌 Mock APIs & Data Sources
+## 🔌 Data Sources
 
-| Source | Purpose | Endpoint |
+| Source | Purpose | Where it runs |
 |---|---|---|
-| 🏛️ **FDA Drugs@FDA** | Approved drugs, labels | `/api/mock/fda` |
-| 🧪 **ClinicalTrials.gov** | Trial phase, status, sponsor | `/api/mock/trials` |
-| ⚖️ **USPTO** | Patent filings & expiry | `/api/mock/patents` |
-| 📚 **PubMed** | Literature signals | `/api/mock/pubmed` |
-| 📈 **Market (Evaluate-style)** | Sizing, share, forecasts | `/api/mock/market` |
-| 💊 **EMA** | EU approvals & pipelines | `/api/mock/ema` |
+| 🧪 **ClinicalTrials.gov API v2** | Registered trials, phase, status, sponsor | `GET /api/agent-data` (`clinical_trials`) |
+| 🔎 **Web research (Tavily)** | Literature and news signals | `POST /api/agent-data` (`web_research`) |
+| ⚖️ **Patent search (Google Patents)** | Patent filings and expiry | `POST /api/agent-data` (`patents`) |
+| 🤖 **AI providers** | Synthesis text, with a fallback chain | `POST /api/synthesize` |
+| 📈 **Status API** | Measured reachability and latency for each of the above | `GET /api/status` |
 
-Browse the interactive catalog at [/apis](https://orchids-curecoders.vercel.app/apis).
+A connector with no key configured reports `not configured` in `/api/status` and returns an empty result. It never returns invented data.
 
 ---
 
@@ -198,10 +193,10 @@ Browse the interactive catalog at [/apis](https://orchids-curecoders.vercel.app/
 
 | Format | Use case | Where |
 |---|---|---|
-| 📄 **PDF** | Executive briefings | [/reports](https://orchids-curecoders.vercel.app/reports) |
-| 📊 **Excel** | Models & raw tables | [/reports](https://orchids-curecoders.vercel.app/reports) |
-| 🎬 **5-Slide PPT** | Product journey deck | [/journey](https://orchids-curecoders.vercel.app/journey) |
-| 📊 **Sample Outputs** | Live demos | [/samples](https://orchids-curecoders.vercel.app/samples) |
+| 📄 **PDF** | Executive briefings | [/reports](https://curecoders-ai.vercel.app/reports) |
+| 📊 **Excel** | Models & raw tables | [/reports](https://curecoders-ai.vercel.app/reports) |
+| 🎬 **5-Slide PPT** | Product journey deck | [/journey](https://curecoders-ai.vercel.app/journey) |
+| 📊 **Sample Outputs** | Live demos | [/samples](https://curecoders-ai.vercel.app/samples) |
 
 ---
 
@@ -210,12 +205,59 @@ Browse the interactive catalog at [/apis](https://orchids-curecoders.vercel.app/
 | Layer | Implementation |
 |---|---|
 | 🔐 **Transport** | HTTPS enforced on all routes |
-| 🛡️ **Input Validation** | Zod schemas on every server function |
+| 🛡️ **Input Validation** | Explicit per-route validation of required fields and types |
 | 🔑 **Secrets** | Environment-only; never bundled |
-| 📁 **Uploads** | Type/size validated; sandboxed parsing |
-| 🚫 **No PII Persistence** | Demo mode does not store user uploads |
+| 🪪 **Authorization** | JWT on every user route; rows are scoped to the caller's user id |
+| 📁 **Uploads** | Type/size validated before parsing |
+| 🚦 **Rate Limiting** | Per-IP limits on the AI and agent routes |
+| 🧱 **Headers** | CSP (report-only), HSTS, nosniff, frame and referrer policy in `vercel.json` |
 
 See [SECURITY.md](./SECURITY.md) for responsible-disclosure details.
+
+### ⚡ Performance budget
+
+`npm run build` emits a compiled Tailwind stylesheet (about 17 KB gzipped) and route-split chunks. The hero photograph ships as AVIF with a WebP fallback at two widths, the export libraries (html2canvas, jsPDF, Chart.js, SheetJS, PptxGenJS) load only when someone exports, and the two fonts are self-hosted and subset. Lighthouse mobile on the deployed build, 2026-12-10: Performance 90, Accessibility 100, Best Practices 96, SEO 100.
+
+### 🔦 Lighthouse CI (regression guard)
+
+`npm run lighthouse` builds nothing by itself; run `npx vite build` first, then it
+starts a preview server, audits `/`, `/architecture`, `/samples` and `/queries`,
+runs each page three times and asserts against the median, so a single noisy run cannot fail the build, and fails the run if a budget is broken:
+
+| Budget | Threshold |
+|---|---|
+| Accessibility | 95, hard failure |
+| SEO | 95, hard failure |
+| Performance | 90, hard failure |
+| LCP | 2.5s, hard failure |
+| CLS | 0.1, hard failure |
+| Total Blocking Time | 300ms, warning |
+
+Every page, including the animated `/architecture` explainer, is held to the same
+budgets; with three runs per page its median sits at 94 to 97. Reports are written
+to `.lighthouseci/`.
+Set `CHROME_PATH` if Chrome is not on the default path.
+
+### 📈 Monitoring (open source)
+
+Both endpoints are dependency-free and need no account:
+
+| Endpoint | Format | Scrape with |
+|---|---|---|
+| `GET /api/health` | JSON: uptime, database reachability, provider status | Uptime Kuma, any HTTP monitor |
+| `GET /api/metrics` | Prometheus text format: request counts by route and status, 5xx total, memory, uptime, provider failures | Prometheus, then Grafana dashboards |
+
+Run them yourself with Docker:
+
+```bash
+# Uptime Kuma - one container, add /api/health as an HTTP(s) monitor
+docker run -d -p 3001:3001 louislam/uptime-kuma:1
+
+# Prometheus - scrape https://<your-deployment>/api/metrics
+# Grafana - point it at Prometheus and graph curecoders_requests_total
+docker run -d -p 9090:9090 -v "$PWD/prometheus.yml:/etc/prometheus/prometheus.yml" prom/prometheus
+docker run -d -p 3000:3000 grafana/grafana-oss
+```
 
 ---
 
@@ -224,7 +266,7 @@ See [SECURITY.md](./SECURITY.md) for responsible-disclosure details.
 | Status | Feature |
 |---|---|
 | ✅ | Master Agent Workspace |
-| ✅ | 7 specialized agents (mock) |
+| ✅ | 7 specialized agents, each on a real connector |
 | ✅ | Document upload & ingest UI |
 | ✅ | PDF / Excel / PPT export demos |
 | ✅ | 30+ instant query catalog |
@@ -271,6 +313,6 @@ This project is made publicly visible for **demonstration and portfolio purposes
 
 **Built with ❤️ for pharmaceutical researchers worldwide 🧬**
 
-[🌐 Live Demo](https://orchids-curecoders.vercel.app/) · [🐛 Report Bug](https://github.com/Samrudh2006/orchids-curecoders/issues) · [💡 Request Feature](https://github.com/Samrudh2006/orchids-curecoders/issues)
+[🌐 Live Demo](https://curecoders-ai.vercel.app/) · [🐛 Report Bug](https://github.com/Samrudh2006/orchids-curecoders/issues) · [💡 Request Feature](https://github.com/Samrudh2006/orchids-curecoders/issues)
 
 </div>
