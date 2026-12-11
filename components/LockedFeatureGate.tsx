@@ -34,7 +34,7 @@ const LockedFeatureGate: React.FC<LockedFeatureGateProps> = ({
       <p className="text-slate-500 dark:text-slate-400 mb-2 max-w-xs text-sm leading-relaxed">
         {featureName} is available to registered users only.
       </p>
-      <p className="text-slate-400 dark:text-slate-500 mb-6 max-w-xs text-xs">
+      <p className="text-slate-500 dark:text-slate-400 mb-6 max-w-xs text-xs">
         Create a free account to unlock full access — no credit card needed.
       </p>
       <button

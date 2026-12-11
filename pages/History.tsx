@@ -191,7 +191,7 @@ const History = () => {
             <h3 className="text-xl font-semibold text-slate-600 dark:text-slate-400 mb-2">
               No search history yet
             </h3>
-            <p className="text-slate-500 dark:text-slate-500 mb-6">
+            <p className="text-slate-600 dark:text-slate-400 mb-6">
               Start by running your first query from the home page
             </p>
             <button
@@ -207,7 +207,7 @@ const History = () => {
             <h3 className="text-xl font-semibold text-slate-600 dark:text-slate-400 mb-2">
               No results found
             </h3>
-            <p className="text-slate-500 dark:text-slate-500 mb-6">
+            <p className="text-slate-600 dark:text-slate-400 mb-6">
               Try adjusting your search terms or filters
             </p>
             <button

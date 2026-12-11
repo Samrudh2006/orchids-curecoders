@@ -389,6 +389,8 @@ const ProductJourney: React.FC = () => {
                 <button
                   key={idx}
                   onClick={() => setActiveSlide(idx)}
+                  aria-label={`Go to slide ${idx + 1} of ${slides.length}`}
+                  aria-current={activeSlide === idx ? 'true' : undefined}
                   className={`w-4 h-4 rounded-full transition-all ${
                     activeSlide === idx ? 'bg-white w-8' : 'bg-white/40 hover:bg-white/60'
                   }`}
@@ -559,6 +561,8 @@ const ProductJourney: React.FC = () => {
                   <button
                     key={idx}
                     onClick={() => setActiveSlide(idx)}
+                    aria-label={`Go to slide ${idx + 1} of ${slides.length}`}
+                    aria-current={activeSlide === idx ? 'true' : undefined}
                     className={`w-3 h-3 rounded-full transition-all ${
                       activeSlide === idx ? 'bg-white w-6' : 'bg-white/40 hover:bg-white/60'
                     }`}

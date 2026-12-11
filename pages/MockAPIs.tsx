@@ -115,7 +115,7 @@ const MockAPIs: React.FC = () => {
                     }`}
                   >
                     <span className="font-medium">{api.name.split(' ')[0]}</span>
-                    <span className="block text-xs opacity-80">
+                    <span className="block text-xs text-white">
                       {api.endpoints.length} endpoint{api.endpoints.length > 1 ? 's' : ''}
                     </span>
                   </button>
@@ -134,7 +134,7 @@ const MockAPIs: React.FC = () => {
               </div>
               <p className="text-slate-600 dark:text-slate-300 mb-4">{selectedApi.description}</p>
               <div className="flex items-center gap-2 p-3 bg-slate-100 dark:bg-slate-900 rounded-lg font-mono text-sm">
-                <span className="text-slate-500">Base URL:</span>
+                <span className="text-slate-600 dark:text-slate-400">Base URL:</span>
                 <span className="text-primary">{selectedApi.baseUrl}</span>
               </div>
               {selectedApi.docsUrl && (

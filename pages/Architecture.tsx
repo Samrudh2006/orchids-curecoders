@@ -273,7 +273,7 @@ const Architecture: React.FC = () => {
         <div ref={flowRef} className="bg-slate-800/50 backdrop-blur-sm rounded-2xl shadow-2xl border border-slate-700 p-8 mb-12">
           <h2 className="text-2xl font-bold text-white mb-8 text-center">Animated Data Flow Architecture</h2>
 
-          <div className="relative overflow-x-auto">
+          <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Animated data flow diagram, scrollable">
             <div className="min-w-[1100px] p-6">
               {/* Animated flow lines */}
               <svg className="absolute inset-0 w-full h-full pointer-events-none print:hidden" style={{ zIndex: 0 }}>
@@ -525,7 +525,7 @@ const Architecture: React.FC = () => {
 
         <div className="mt-12 bg-slate-800/50 backdrop-blur-sm rounded-2xl p-8 border border-slate-700">
           <h2 className="text-2xl font-bold text-white mb-6 text-center">Agent Interaction Matrix</h2>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Agent interaction matrix, scrollable">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-700">
@@ -558,7 +558,7 @@ const Architecture: React.FC = () => {
         {/* Competitor Comparison Table */}
         <div className="mt-12 bg-slate-800/50 backdrop-blur-sm rounded-2xl p-8 border border-slate-700">
           <h2 className="text-2xl font-bold text-white mb-6 text-center">CureCoders vs Competitors</h2>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Competitor comparison table, scrollable">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-700">
