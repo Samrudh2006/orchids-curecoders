@@ -9,25 +9,234 @@ import { OAuth2Client } from "google-auth-library";
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 const pptxgen = require("pptxgenjs");
+const ExcelJS = require("exceljs");
 
-import collaborationRouter from "./routes/collaboration.js";
+import collaborationRouter, { accessFor, canComment } from "./routes/collaboration.js";
 import uploadRouter from "./routes/upload.js";
 import historyRouter from "./routes/history.js";
 import createChatRouter from "./routes/chat.js";
 import createVoiceRouter from "./routes/voice.js";
 import { textToSpeech } from "./services/sarvamTts.js";
+import { fetchPatents } from "./services/patentSearch.js";
+import { splitReportAndVoice, degradedReason } from "./services/synthesisFallback.js";
 
 import { searchSimilarChunks } from "./services/vectorSearch.js";
 import { generateEmbedding } from "./services/embeddingService.js";
-import prisma from "./services/prismaClient.js";
+import prisma, { withTenant } from "./services/prismaClient.js";
+import { canDownloadReport, isGuestOwner, isSessionGuest, GUEST_EMAIL } from "./services/exportAccess.js";
+import { buildFallbackSummary } from "./services/synthesisFallback.js";
+import { normaliseEmail, emailProblem, passwordProblem } from "./services/authInput.js";
 
 // Shared Multi-LLM provider service (Phase 3).
 import AIService from "./services/ai/aiService.js";
 import { AIUnavailableError } from "./services/ai/errors.js";
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+
+// ---------------------------------------------------------------------------
+// Security headers (no external dependency, applied on every response)
+// ---------------------------------------------------------------------------
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  if (req.headers["x-forwarded-proto"] === "https") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
+
+// ---------------------------------------------------------------------------
+// CORS: same-origin plus this project's own domains and localhost only.
+// Anything else is refused instead of silently allowed.
+// ---------------------------------------------------------------------------
+const SAME_ORIGIN_PATTERNS = [
+  /^https:\/\/orchids-curecoders[a-z0-9-]*\.vercel\.app$/i,
+  /^https:\/\/curecoders[a-z0-9-]*\.vercel\.app$/i,
+  /^http:\/\/localhost:(\d+)$/i,
+  /^http:\/\/127\.0\.0\.1:(\d+)$/i,
+];
+const EXTRA_ORIGINS = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true); // same-origin / server-to-server
+      if (EXTRA_ORIGINS.includes(origin)) return callback(null, true);
+      if (SAME_ORIGIN_PATTERNS.some((re) => re.test(origin))) return callback(null, true);
+      return callback(null, false);
+    },
+    credentials: true,
+  }),
+);
+
+app.use(express.json({ limit: "2mb" }));
+
+// ---------------------------------------------------------------------------
+// Rate limiting: a small in-process sliding window per IP. No dependency and
+// no external store; each serverless instance keeps its own counters, which
+// is enough to stop a single client hammering auth or the paid AI providers.
+// ---------------------------------------------------------------------------
+const RATE_BUCKETS = new Map();
+// ==========================================
+// Open-source monitoring surface
+// ==========================================
+// Prometheus scrapes /api/metrics; Uptime Kuma polls /api/health. Both are
+// dependency-free and count only what this process actually sees.
+const metrics = {
+  startedAt: Date.now(),
+  requests: new Map(), // "METHOD path status" -> count
+  totalRequests: 0,
+  totalErrors: 0,
+};
+
+function metricKey(req, status) {
+  // Collapse ids so the label set stays small: /api/collaboration/<uuid>/comments
+  const path = (req.originalUrl || req.url || "").split("?")[0].replace(
+    /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+    "/:id",
+  );
+  return `${req.method} ${path} ${status}`;
+}
+
+app.use((req, res, next) => {
+  metrics.totalRequests += 1;
+  res.on("finish", () => {
+    const key = metricKey(req, res.statusCode);
+    metrics.requests.set(key, (metrics.requests.get(key) || 0) + 1);
+    if (res.statusCode >= 500) metrics.totalErrors += 1;
+  });
+  next();
+});
+
+// Operational detail (database state, which providers hold keys, uptime) is
+// only served to a caller that presents OPS_TOKEN. The public health check
+// answers one question: is this instance up.
+const OPS_TOKEN = String(process.env.OPS_TOKEN || process.env.METRICS_TOKEN || "");
+
+function opsAuthorized(req) {
+  if (!OPS_TOKEN) return false;
+  const header = String(req.headers.authorization || "");
+  const bearer = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  const direct = String(req.headers["x-ops-token"] || "");
+  return bearer === OPS_TOKEN || direct === OPS_TOKEN;
+}
+
+app.get("/api/health", async (req, res) => {
+  let db = "unknown";
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    db = "up";
+  } catch {
+    db = "down";
+  }
+  const ok = db === "up";
+  if (!opsAuthorized(req)) {
+    return res.status(ok ? 200 : 503).json({ status: ok ? "ok" : "degraded" });
+  }
+  res.status(ok ? 200 : 503).json({
+    status: ok ? "ok" : "degraded",
+    uptimeSeconds: Math.round((Date.now() - metrics.startedAt) / 1000),
+    database: db,
+    aiProviders: ai ? ai.status() : [],
+  });
+});
+
+app.get("/api/metrics", async (req, res) => {
+  const lines = [];
+  const mem = process.memoryUsage();
+  lines.push("# HELP curecoders_uptime_seconds Seconds since this process started");
+  lines.push("# TYPE curecoders_uptime_seconds gauge");
+  lines.push(`curecoders_uptime_seconds ${Math.round((Date.now() - metrics.startedAt) / 1000)}`);
+  lines.push("# HELP curecoders_requests_total HTTP requests handled");
+  lines.push("# TYPE curecoders_requests_total counter");
+  if (opsAuthorized(req)) {
+    // Per-route labels name the endpoints and their traffic mix. Only the
+    // operator sees that breakdown; the public scrape gets the totals.
+    for (const [key, count] of metrics.requests) {
+      const [method, path, status] = key.split(" ");
+      lines.push(
+        `curecoders_requests_total{method="${method}",path="${path}",status="${status}"} ${count}`,
+      );
+    }
+  } else {
+    lines.push(`curecoders_requests_total ${metrics.totalRequests}`);
+  }
+  lines.push("# HELP curecoders_server_errors_total Responses with status 5xx");
+  lines.push("# TYPE curecoders_server_errors_total counter");
+  lines.push(`curecoders_server_errors_total ${metrics.totalErrors}`);
+  lines.push("# HELP curecoders_memory_bytes Resident memory by area");
+  lines.push("# TYPE curecoders_memory_bytes gauge");
+  lines.push(`curecoders_memory_bytes{area="rss"} ${mem.rss}`);
+  lines.push(`curecoders_memory_bytes{area="heap_used"} ${mem.heapUsed}`);
+  lines.push("# HELP curecoders_ai_provider_failures Providers whose last call failed");
+  lines.push("# TYPE curecoders_ai_provider_failures gauge");
+  lines.push(
+    `curecoders_ai_provider_failures ${ai && ai.manager && ai.manager.lastErrors ? ai.manager.lastErrors.size : 0}`,
+  );
+  res.set("Content-Type", "text/plain; version=0.0.4; charset=utf-8");
+  res.send(lines.join("\n") + "\n");
+});
+
+function rateLimit({ windowMs, max, scope }) {
+  return (req, res, next) => {
+    // The edge proxy appends the real client address to the end of the chain, so
+    // the last entry is the one the caller cannot forge. The first entry is
+    // whatever the client sent, which would let it rotate its own bucket.
+    const forwarded = String(req.headers["x-forwarded-for"] || "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const ip =
+      forwarded[forwarded.length - 1] ||
+      req.headers["x-real-ip"] ||
+      req.socket?.remoteAddress ||
+      "unknown";
+    const key = `${scope}:${ip}`;
+    const now = Date.now();
+    const hits = (RATE_BUCKETS.get(key) || []).filter((t) => now - t < windowMs);
+    if (hits.length >= max) {
+      const retryAfter = Math.ceil((windowMs - (now - hits[0])) / 1000);
+      res.setHeader("Retry-After", String(Math.max(retryAfter, 1)));
+      return res.status(429).json({
+        error: "Too many requests. Please slow down and try again shortly.",
+        retryAfterSeconds: Math.max(retryAfter, 1),
+      });
+    }
+    hits.push(now);
+    RATE_BUCKETS.set(key, hits);
+    if (RATE_BUCKETS.size > 5000) {
+      for (const [k, v] of RATE_BUCKETS) {
+        if (!v.length || now - v[v.length - 1] > windowMs) RATE_BUCKETS.delete(k);
+      }
+    }
+    next();
+  };
+}
+
+app.use("/api/auth", rateLimit({ windowMs: 60_000, max: 12, scope: "auth" }));
+app.use("/api/waitlist", rateLimit({ windowMs: 60_000, max: 5, scope: "waitlist" }));
+app.use("/api/ai", rateLimit({ windowMs: 60_000, max: 30, scope: "ai" }));
+app.use("/api/generate", rateLimit({ windowMs: 60_000, max: 20, scope: "generate" }));
+app.use("/api/voice", rateLimit({ windowMs: 60_000, max: 30, scope: "voice" }));
+// The two routes that spend provider quota. Without these, an anonymous caller
+// can drain the AI free tiers.
+app.use("/api/synthesize", rateLimit({ windowMs: 60_000, max: 20, scope: "synthesize" }));
+app.use("/api/agent-data", rateLimit({ windowMs: 60_000, max: 40, scope: "agent-data" }));
+// The routes above each have their own bucket, so a caller could still spread
+// its calls across them. This one budget covers all of them together.
+app.use(
+  ["/api/ai", "/api/generate", "/api/synthesize", "/api/agent-data", "/api/voice"],
+  rateLimit({ windowMs: 60_000, max: 45, scope: "provider-quota" }),
+);
+// Backstop for everything else under /api.
+app.use("/api", rateLimit({ windowMs: 60_000, max: 150, scope: "api" }));
 
 // Path normalization for Vercel Serverless Functions
 app.use((req, res, next) => {
@@ -38,7 +247,16 @@ app.use((req, res, next) => {
 });
 
 const PORT = 3001;
-const JWT_SECRET = process.env.JWT_SECRET || "curecoders_super_secret_key_2026";
+// No fallback value on purpose: a committed default secret would let anyone
+// forge a valid session token. If it is missing the auth routes refuse with a
+// clear 503 instead of quietly signing tokens with a public string.
+const JWT_SECRET = process.env.JWT_SECRET || null;
+const JWT_READY = Boolean(JWT_SECRET && JWT_SECRET.length >= 32);
+const JWT_NOT_CONFIGURED = {
+  error:
+    "Sign-in is not configured on this deployment: JWT_SECRET is missing or shorter than 32 characters.",
+  code: "JWT_NOT_CONFIGURED",
+};
 
 // Determine whether the database is actually configured. If DATABASE_URL is
 // missing or still a placeholder, we avoid crashing the whole server at module
@@ -59,10 +277,53 @@ const googleClient =
     ? new OAuth2Client(process.env.VITE_GOOGLE_CLIENT_ID)
     : null;
 
+// ---------------------------------------------------------------------------
+// Database guard: routes that read or write Postgres answer with an honest 503
+// when the deployment has no database, instead of throwing and returning 500.
+// ---------------------------------------------------------------------------
+const DB_READY = Boolean(DB_IS_CONFIGURED && prisma);
+function requireDb(req, res, next) {
+  if (DB_READY) return next();
+  return res.status(503).json({
+    error:
+      "The database is not configured on this deployment. Set DATABASE_URL (and DIRECT_URL) in the environment.",
+    code: "DB_NOT_CONFIGURED",
+  });
+}
+
+// A database that is configured but unreachable is a different failure from a
+// bug in a route: it is temporary and it is not the visitor's fault. Auth used
+// to answer every one of these with a bare 500 "Internal Server Error", which
+// told the person nothing and looked like a broken password. Prisma reports the
+// connection failure with P1001 and its own initialisation error class.
+function isDatabaseUnreachable(error) {
+  const code = error && error.errorCode;
+  const name = error && error.name;
+  const message = String((error && error.message) || "");
+  return (
+    code === "P1001" ||
+    code === "P1002" ||
+    name === "PrismaClientInitializationError" ||
+    /can't reach database server|timed out fetching a new connection/i.test(message)
+  );
+}
+
+const DB_UNREACHABLE = {
+  error:
+    "Sign-in is temporarily unavailable: this deployment cannot reach its database. Try again in a moment.",
+  code: "DB_UNREACHABLE",
+};
+
+const DB_UNREACHABLE_API = {
+  error:
+    "This deployment cannot reach its database right now. Try again in a moment.",
+  code: "DB_UNREACHABLE",
+};
+
 // Mount Modular Routes (bookmarks handled inline below with JWT auth)
-app.use("/api/collaboration", collaborationRouter);
-app.use("/api/upload", uploadRouter);
-app.use("/api/history", historyRouter);
+app.use("/api/collaboration", requireDb, (req, res, next) => authenticateToken(req, res, next), collaborationRouter);
+app.use("/api/upload", requireDb, uploadRouter);
+app.use("/api/history", requireDb, historyRouter);
 
 // ============================================================
 // 🤖 SHARED MULTI-LLM PROVIDER SERVICE (Phase 3)
@@ -76,10 +337,11 @@ app.use("/api/history", historyRouter);
 // The service exposes a backward-compatible models object so the voice
 // assistant and existing routes keep working exactly as before.
 //
-// Fallback order (configurable via AI_PROVIDER_FALLBACK_ORDER):
-//   gemini → groq → openrouter → mistral → nvidia → cohere → legacy
+// Fallback order (configurable via AI_PROVIDER_FALLBACK_ORDER). Open-weight
+// models come first and the proprietary model is the last resort:
+//   groq → openrouter → mistral → nvidia → cohere → gemini → gemini_backup → legacy
 const ai = new AIService({
-  defaultProvider: process.env.DEFAULT_AI_PROVIDER || "gemini",
+  defaultProvider: process.env.DEFAULT_AI_PROVIDER || "groq",
   includeLegacy: true,
 });
 
@@ -98,20 +360,288 @@ app.use(
 );
 
 // Health / status endpoint for the multi-provider AI service.
-app.get("/api/ai/providers", async (req, res) => {
-  try {
-    const status = ai.status();
-    const health = await ai.healthCheckAll();
-    res.json({
-      defaultProvider: ai.providerName(),
-      fallbackOrder: ai.manager.fallbackOrder,
-      providers: status,
-      health,
+// Provider status. The default answer is cheap and truthful: which providers
+// exist, which have a key, and which one answers first. A live probe is a real
+// request to every provider, so it is opt-in, cached for ten minutes, shared
+// between concurrent callers and cut off long before the platform's 30s limit.
+const PROBE_TTL_MS = 10 * 60 * 1000;
+const PROBE_TIMEOUT_MS = 8000;
+let probeCache = { at: 0, body: null };
+let probeInFlight = null;
+
+function knownProviderState() {
+  const providers = ai.status();
+  return {
+    checkedAt: new Date().toISOString(),
+    defaultProvider: ai.providerName(),
+    fallbackOrder: ai.manager.fallbackOrder,
+    providers,
+    configured: providers.filter((p) => p.hasKey).map((p) => p.name),
+  };
+}
+
+// Planner call budget. The default agent list is a fine answer, so waiting
+// longer than this buys nothing and costs the whole request.
+const DECOMPOSE_TIMEOUT_MS = Number(process.env.DECOMPOSE_TIMEOUT_MS || 6000);
+// The synthesis has to answer inside the function budget even when a provider
+// is slow: past these limits the route returns the honest degraded summary
+// instead of being killed by the platform.
+const SYNTHESIS_TIMEOUT_MS = Number(process.env.SYNTHESIS_TIMEOUT_MS || 25000);
+const VOICE_SUMMARY_TIMEOUT_MS = Number(process.env.VOICE_SUMMARY_TIMEOUT_MS || 8000);
+
+function withTimeout(promise, ms, onTimeout) {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(onTimeout()), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+async function probeProviders() {
+  if (probeCache.body && Date.now() - probeCache.at < PROBE_TTL_MS) {
+    return { ...probeCache.body, cached: true };
+  }
+  if (!probeInFlight) {
+    probeInFlight = (async () => {
+      const health = await withTimeout(ai.healthCheckAll(), PROBE_TIMEOUT_MS, () => null);
+      probeCache = {
+        at: Date.now(),
+        body: {
+          ...knownProviderState(),
+          health,
+          probeTimedOut: health === null,
+        },
+      };
+      return probeCache.body;
+    })().finally(() => {
+      probeInFlight = null;
     });
+  }
+  const body = await probeInFlight;
+  return { ...body, cached: false };
+}
+
+app.get("/api/ai/providers", async (req, res) => {
+  const wantsProbe = req.query.probe === "1" || req.query.probe === "true";
+  try {
+    if (!wantsProbe) {
+      res.set("Cache-Control", "public, max-age=60");
+      return res.json({ ...knownProviderState(), health: null, probed: false });
+    }
+    const body = await probeProviders();
+    res.set("Cache-Control", "public, max-age=300");
+    res.json(body);
   } catch (error) {
     console.error("AI provider status error:", error);
     res.status(500).json({ error: error.message || "Failed to get AI status" });
   }
+});
+
+// Load a saved query for a report route. The row is only readable inside a
+// tenant context, so each context the caller can prove is tried in turn: their
+// own account, the anonymous session token, then the legacy shared guest (rows
+// written before anonymous runs got their own accounts). Nothing is resolved by
+// id alone, so holding an id is not enough to read a row.
+async function loadReportQuery(req, queryId) {
+  const id = String(queryId);
+  const include = { results: true };
+  const read = (user) =>
+    user ? withTenant(user, (tx) => tx.searchQuery.findUnique({ where: { id }, include })) : null;
+
+  const bearer =
+    (req.query && typeof req.query.token === "string" && req.query.token) ||
+    (req.headers.authorization || "").split(" ")[1];
+  if (bearer && JWT_READY) {
+    try {
+      const decoded = jwt.verify(bearer, JWT_SECRET);
+      const query = await read({ id: decoded.id, email: decoded.email });
+      if (query) return { ok: true, query };
+    } catch {
+      return { ok: false, status: 403 };
+    }
+  }
+
+  const sessionGuest = await resolveGuestSession(req);
+  if (sessionGuest) {
+    const query = await read(sessionGuest);
+    if (query) return { ok: true, query };
+  }
+
+  const legacyGuest = await prisma.user.findFirst({ where: { email: GUEST_EMAIL } });
+  if (legacyGuest) {
+    const query = await read(legacyGuest);
+    if (query) return { ok: true, query };
+  }
+
+  return { ok: false, status: bearer ? 403 : 404 };
+}
+
+// A saved report belongs to the workspace that holds it. Guest-workspace
+// reports stay open, because an anonymous visitor has no account to prove
+// anything with; everything else needs the owner's token.
+async function reportAccess(req, query) {
+  const workspace =
+    query.workspace ||
+    (query.workspaceId
+      ? await prisma.workspace.findUnique({
+          where: { id: query.workspaceId },
+          include: { user: true },
+        })
+      : null);
+  const owner = workspace && workspace.user ? workspace.user : null;
+  if (isGuestOwner(owner && owner.email)) return { ok: true };
+  // A per-session guest row is readable only with the session token that made it.
+  if (isSessionGuest(owner && owner.email)) {
+    const sessionGuestId = guestTokenFromRequest(req);
+    const allowed = canDownloadReport({
+      ownerEmail: owner.email,
+      ownerUserId: owner.id,
+      requesterUserId: null,
+      guestSessionUserId: sessionGuestId,
+    });
+    return allowed ? { ok: true } : { ok: false, status: 403 };
+  }
+  const token =
+    (req.query && typeof req.query.token === "string" && req.query.token) ||
+    (req.headers.authorization || "").split(" ")[1];
+  if (!token || !JWT_READY) return { ok: false, status: 401 };
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const allowed = canDownloadReport({
+      ownerEmail: owner.email,
+      ownerUserId: owner.id,
+      requesterUserId: decoded.id,
+    });
+    return allowed ? { ok: true } : { ok: false, status: 403 };
+  } catch {
+    return { ok: false, status: 403 };
+  }
+}
+
+// Anonymous visitors get their own guest account and a signed session token.
+// Before this, every anonymous run went into one shared guest workspace whose
+// reports were open to anyone holding the query id. Now the row belongs to the
+// session that created it, and the token is the only thing that can open it.
+function issueGuestToken(userId) {
+  return jwt.sign({ guest: userId, kind: "guest" }, JWT_SECRET, { expiresIn: "30d" });
+}
+
+function guestTokenFromRequest(req) {
+  const raw = req.headers["x-guest-token"];
+  const token = Array.isArray(raw) ? raw[0] : raw;
+  if (!token || !JWT_READY) return null;
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded && decoded.kind === "guest" && typeof decoded.guest === "string") return decoded.guest;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveGuestSession(req) {
+  const guestId = guestTokenFromRequest(req);
+  if (!guestId) return null;
+  const user = await prisma.user.findUnique({ where: { id: guestId } });
+  if (!user || !isSessionGuest(user.email)) return null;
+  return user;
+}
+
+// Every pipeline row needs an owner. The policies refuse a write that carries no
+// tenant context, so a run is owned by the signed-in caller when there is one,
+// otherwise by this browser's own anonymous session, created here the first time
+// it is needed and handed back as a token so the browser can open its own run.
+async function resolveRunOwner(req) {
+  const bearer = (req.headers.authorization || "").split(" ")[1];
+  if (bearer && JWT_READY) {
+    try {
+      const decoded = jwt.verify(bearer, JWT_SECRET);
+      if (decoded && decoded.id) return { user: decoded, guestToken: null };
+    } catch {
+      // An expired or forged token falls through to an anonymous session
+      // rather than failing the run: the caller gets a fresh owner.
+    }
+  }
+  const sessionGuest = await resolveGuestSession(req);
+  if (sessionGuest) return { user: sessionGuest, guestToken: null };
+  const guest = await prisma.user.create({
+    data: {
+      email: `guest+${require("crypto").randomUUID()}@curecoders.local`,
+      password: await bcrypt.hash(require("crypto").randomBytes(32).toString("hex"), 10),
+    },
+  });
+  return { user: guest, guestToken: issueGuestToken(guest.id) };
+}
+
+// The workspace a run belongs to, found or created inside the owner's own
+// context: without it the policy hides the row and rejects the create.
+async function ensureRunWorkspace(user) {
+  return withTenant(user, async (tx) => {
+    const existing = await tx.workspace.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: "asc" },
+    });
+    return existing || tx.workspace.create({
+      data: { name: "Default Workspace", userId: user.id },
+    });
+  });
+}
+
+// Paid-plan waitlist: stores an email so the owner can reach people if paid plans ever exist.
+app.post("/api/waitlist", requireDb, async (req, res) => {
+  const email = String((req.body && req.body.email) || "").trim().toLowerCase();
+  const note = String((req.body && req.body.note) || "").trim().slice(0, 500);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
+    return res.status(400).json({ error: "Enter a valid email address." });
+  }
+  try {
+    await prisma.waitlist.upsert({
+      where: { email },
+      update: { note: note || undefined },
+      create: { email, note: note || null },
+    });
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    console.error("Waitlist save failed:", error);
+    res.status(503).json({ error: "The waitlist is not available right now. Please try again later." });
+  }
+});
+
+// Real connectivity status for the data sources this app actually uses.
+// Latency is measured per request; nothing here is a fixed number.
+// This route is the page someone opens to find out whether a key has just
+// landed, so it must never answer from a cache: no server-side memo and no
+// client or CDN caching. Every call probes the services for real.
+app.get("/api/status", async (req, res) => {
+  res.set("Cache-Control", "no-store, max-age=0");
+  const probe = async (name, url, configured) => {
+    if (!configured) {
+      return { name, status: "not configured", latencyMs: null };
+    }
+    const started = Date.now();
+    try {
+      const r = await fetch(url, { method: "GET", signal: AbortSignal.timeout(5000) });
+      // Any HTTP answer proves the service is reachable; 5xx means it is unhealthy.
+      return {
+        name,
+        status: r.status >= 500 ? "degraded" : "operational",
+        latencyMs: Date.now() - started,
+      };
+    } catch (e) {
+      return { name, status: "unreachable", latencyMs: null };
+    }
+  };
+  const hasGemini = !!(process.env.GEMINI_API_KEY || process.env.DEFAULT_AI_API_KEY);
+  const results = await Promise.all([
+    probe("ClinicalTrials.gov", "https://clinicaltrials.gov/api/v2/version", true),
+    probe("Gemini API", "https://generativelanguage.googleapis.com/", hasGemini),
+    probe("Tavily Search", "https://api.tavily.com/", !!process.env.TAVILY_API_KEY),
+    // PatentsView is deliberately absent: USPTO retired the service in March 2026
+    // and its host no longer resolves, so there is no key that could make this
+    // work. A status tile for something that cannot be configured is not status.
+    probe("Sarvam Speech", "https://api.sarvam.ai/", !!process.env.SARVAM_API_KEY),
+  ]);
+  res.json({ checkedAt: new Date().toISOString(), services: results });
 });
 
 // Generic endpoint to run a request through the shared AI service.
@@ -158,6 +688,10 @@ const authenticateToken = async (req, res, next) => {
   const authHeader = req.headers["authorization"];
   const token = authHeader && authHeader.split(" ")[1];
 
+  if (!JWT_READY) {
+    return res.status(503).json(JWT_NOT_CONFIGURED);
+  }
+
   if (!token) {
     return res.status(401).json({ error: "Authentication token required" });
   }
@@ -172,14 +706,25 @@ const authenticateToken = async (req, res, next) => {
 };
 
 // User Registration
+// One shape for every email that reaches the database. Without this, registering
+// as Alice@Example.com and logging in as alice@example.com are different
+// accounts, and the second one cannot get in.
+function findUserByEmail(email) {
+  return prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+    include: { workspaces: true },
+  });
+}
+
 app.post("/api/auth/register", async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required" });
-    }
+    if (!JWT_READY) return res.status(503).json(JWT_NOT_CONFIGURED);
+    const email = normaliseEmail(req.body && req.body.email);
+    const password = typeof (req.body && req.body.password) === "string" ? req.body.password : "";
+    const problem = emailProblem(email) || passwordProblem(password);
+    if (problem) return res.status(400).json({ error: problem });
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingUser = await findUserByEmail(email);
     if (existingUser) {
       return res
         .status(400)
@@ -187,20 +732,16 @@ app.post("/api/auth/register", async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const user = await prisma.user.create({
-      data: {
-        email,
-        password: hashedPassword,
-        workspaces: {
-          create: {
-            name: "Default Workspace",
-          },
-        },
-      },
-      include: {
-        workspaces: true,
-      },
+    // Two steps, because the workspace row is tenant data: the user is created
+    // first (User is outside row level security), then the workspace is created
+    // with the new user's own context, or the policy would reject it.
+    const created = await prisma.user.create({
+      data: { email, password: hashedPassword },
     });
+    const workspace = await withTenant(created, (tx) =>
+      tx.workspace.create({ data: { name: "Default Workspace", userId: created.id } }),
+    );
+    const user = { ...created, workspaces: [workspace] };
 
     const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
       expiresIn: "7d",
@@ -212,6 +753,7 @@ app.post("/api/auth/register", async (req, res) => {
     });
   } catch (error) {
     console.error("Register Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
@@ -219,15 +761,14 @@ app.post("/api/auth/register", async (req, res) => {
 // User Login
 app.post("/api/auth/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
+    if (!JWT_READY) return res.status(503).json(JWT_NOT_CONFIGURED);
+    const email = normaliseEmail(req.body && req.body.email);
+    const password = typeof (req.body && req.body.password) === "string" ? req.body.password : "";
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required" });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-      include: { workspaces: true },
-    });
+    const user = await findUserByEmail(email);
     if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
@@ -242,6 +783,7 @@ app.post("/api/auth/login", async (req, res) => {
     });
   } catch (error) {
     console.error("Login Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
@@ -249,6 +791,7 @@ app.post("/api/auth/login", async (req, res) => {
 // Google Sign-In / Sign-Up
 app.post("/api/auth/google", async (req, res) => {
   try {
+    if (!JWT_READY) return res.status(503).json(JWT_NOT_CONFIGURED);
     const { token } = req.body;
     if (!token) return res.status(400).json({ error: "Token is required" });
     if (!googleClient) {
@@ -280,16 +823,15 @@ app.post("/api/auth/google", async (req, res) => {
       const randomPassword = require("crypto").randomBytes(32).toString("hex");
       const hashedPassword = await bcrypt.hash(randomPassword, 10);
 
-      user = await prisma.user.create({
-        data: {
-          email,
-          password: hashedPassword,
-          workspaces: {
-            create: { name: "Default Workspace" },
-          },
-        },
-        include: { workspaces: true },
+      // Same two-step create as registration: the user first, then the
+      // workspace with that user's own tenant context.
+      const created = await prisma.user.create({
+        data: { email, password: hashedPassword },
       });
+      const workspace = await withTenant(created, (tx) =>
+        tx.workspace.create({ data: { name: "Default Workspace", userId: created.id } }),
+      );
+      user = { ...created, workspaces: [workspace] };
     }
 
     const jwtToken = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
@@ -302,12 +844,13 @@ app.post("/api/auth/google", async (req, res) => {
     });
   } catch (error) {
     console.error("Google Auth Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE);
     res.status(500).json({ error: "Google Authentication Failed" });
   }
 });
 
 // Get Profile
-app.get("/api/profile", authenticateToken, async (req, res) => {
+app.get("/api/profile", requireDb, authenticateToken, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.user.id },
@@ -318,12 +861,13 @@ app.get("/api/profile", authenticateToken, async (req, res) => {
     res.json({ id: user.id, email: user.email, role: user.role });
   } catch (error) {
     console.error("Get Profile Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to fetch profile" });
   }
 });
 
 // Update Profile
-app.post("/api/profile/update", authenticateToken, async (req, res) => {
+app.post("/api/profile/update", requireDb, authenticateToken, async (req, res) => {
   try {
     const { email, role } = req.body;
     if (!email) {
@@ -360,6 +904,7 @@ app.post("/api/profile/update", authenticateToken, async (req, res) => {
     });
   } catch (error) {
     console.error("Update Profile Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to update profile" });
   }
 });
@@ -367,7 +912,7 @@ app.post("/api/profile/update", authenticateToken, async (req, res) => {
 // Update Profile (PUT) — used by the frontend ProfilePanel
 // Accepts the frontend payload { role } (and optionally { email }).
 // Uses the authenticated user's ID from the JWT, does NOT require email.
-app.put("/api/profile/update", authenticateToken, async (req, res) => {
+app.put("/api/profile/update", requireDb, authenticateToken, async (req, res) => {
   try {
     const { email, role } = req.body;
 
@@ -412,12 +957,13 @@ app.put("/api/profile/update", authenticateToken, async (req, res) => {
     });
   } catch (error) {
     console.error("Update Profile Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to update profile" });
   }
 });
 
 // Change Password (PUT) — used by the frontend ProfilePanel
-app.put("/api/profile/change-password", authenticateToken, async (req, res) => {
+app.put("/api/profile/change-password", requireDb, authenticateToken, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
     if (!currentPassword || !newPassword) {
@@ -440,6 +986,7 @@ app.put("/api/profile/change-password", authenticateToken, async (req, res) => {
     res.json({ message: "Password changed successfully" });
   } catch (error) {
     console.error("Change Password Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to change password" });
   }
 });
@@ -471,36 +1018,39 @@ app.post(
       res.json({ message: "Password changed successfully" });
     } catch (error) {
       console.error("Change Password Error:", error);
+      if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
       res.status(500).json({ error: "Failed to change password" });
     }
   },
 );
 
 // Get Workspaces
-app.get("/api/workspaces", authenticateToken, async (req, res) => {
+app.get("/api/workspaces", requireDb, authenticateToken, async (req, res) => {
   try {
-    const workspaces = await prisma.workspace.findMany({
+    const workspaces = await withTenant(req.user, (tx) => tx.workspace.findMany({
       where: { userId: req.user.id },
       include: { files: true },
-    });
+    }));
     res.json(workspaces);
   } catch (error) {
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to fetch workspaces" });
   }
 });
 
 // Create Workspace
-app.post("/api/workspaces", authenticateToken, async (req, res) => {
+app.post("/api/workspaces", requireDb, authenticateToken, async (req, res) => {
   try {
     const { name } = req.body;
-    const workspace = await prisma.workspace.create({
+    const workspace = await withTenant(req.user, (tx) => tx.workspace.create({
       data: {
         name: name || "New Workspace",
         userId: req.user.id,
       },
-    });
+    }));
     res.status(201).json(workspace);
   } catch (error) {
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to create workspace" });
   }
 });
@@ -519,25 +1069,15 @@ function chunkText(text, size = 1000, overlap = 200) {
   return chunks;
 }
 
-async function getEmbedding(text, aiClient) {
-  if (!aiClient) {
-    // Return a mock vector of 768 dimensions
-    return Array(768)
-      .fill(0)
-      .map(() => (Math.random() - 0.5) * 0.1);
-  }
-  try {
-    const response = await aiClient.models.embedContent({
-      model: "text-embedding-004",
-      contents: text,
-    });
-    return response.embedding.values;
-  } catch (e) {
-    console.error("AI embedding failed, returning mock:", e);
-    return Array(768)
-      .fill(0)
-      .map(() => (Math.random() - 0.5) * 0.1);
-  }
+// Embeddings either come from the provider or fail loudly. A fabricated vector
+// would make retrieval return unrelated chunks while looking healthy.
+async function getEmbedding(text) {
+  // One embedding model for the whole codebase. This used to call
+  // text-embedding-004 through a different client while ingestion and search
+  // used gemini-embedding-001, and vectors from two models are not comparable:
+  // ranking them silently returns nonsense. It now delegates, so a future caller
+  // cannot drift back to a second model.
+  return generateEmbedding(text);
 }
 
 function cosineSimilarity(vecA, vecB) {
@@ -559,37 +1099,7 @@ function cosineSimilarity(vecA, vecB) {
 
 // 1. Clinical Trials API (ClinicalTrials.gov v2)
 async function fetchClinicalTrials(query, aiClient) {
-  if (aiClient) {
-    try {
-      const schema = {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          properties: {
-            id: { type: Type.STRING },
-            title: { type: Type.STRING },
-            phase: { type: Type.STRING },
-            status: { type: Type.STRING },
-            sponsor: { type: Type.STRING },
-            summary: { type: Type.STRING },
-          },
-          required: ["id", "title", "phase", "status", "sponsor", "summary"],
-        },
-      };
-      const response = await aiClient.models.generateContent({
-        contents: `Find or simulate 3 clinical trials for: "${query}". Return pure JSON matching schema.`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-      return JSON.parse(response.text.replace(/```json|```/g, "").trim());
-    } catch (e) {
-      console.error("AI ClinicalTrials fetch failed, using fallback:", e);
-    }
-  }
-
-  // Fallback logic
+  // Real data only: ClinicalTrials.gov API v2. The model is never asked to invent trials.
   try {
     const url = `https://clinicaltrials.gov/api/v2/studies?query.term=${encodeURIComponent(query)}&pageSize=5`;
     const response = await fetch(url);
@@ -597,7 +1107,7 @@ async function fetchClinicalTrials(query, aiClient) {
     const json = await response.json();
 
     if (!json.studies || json.studies.length === 0) {
-      return getFallbackTrials(query);
+      return [];
     }
 
     return json.studies.map((study) => {
@@ -609,7 +1119,7 @@ async function fetchClinicalTrials(query, aiClient) {
       const designModule = protocol.designModule || {};
 
       return {
-        id: identification.nctId || "NCT00000000",
+        id: identification.nctId || "",
         title:
           identification.briefTitle ||
           identification.officialTitle ||
@@ -623,228 +1133,28 @@ async function fetchClinicalTrials(query, aiClient) {
       };
     });
   } catch (error) {
-    console.error("ClinicalTrials fetch failed, using fallback:", error);
-    return getFallbackTrials(query);
+    console.error("ClinicalTrials fetch failed:", error);
+    return [];
   }
-}
-
-function getFallbackTrials(query) {
-  return [
-    {
-      id: "NCT05912341",
-      title: `A Safety & Efficacy Evaluation of ${query} Formulations in Adults`,
-      phase: "Phase 2",
-      status: "Recruiting",
-      sponsor: "Novartis Pharmaceuticals",
-      summary: "",
-    },
-    {
-      id: "NCT05822152",
-      title: `Comparative Study of ${query} vs Standard of Care for Therapy`,
-      phase: "Phase 3",
-      status: "Active, not recruiting",
-      sponsor: "Eli Lilly and Company",
-      summary: "",
-    },
-    {
-      id: "NCT05291233",
-      title: `Long-term Cardiovascular Tolerability Profile of ${query}`,
-      phase: "Phase 4",
-      status: "Completed",
-      sponsor: "Novo Nordisk A/S",
-      summary: "",
-    },
-  ];
-}
-
-// 2. Patent search (PatentsView API)
-async function fetchPatents(query, aiClient) {
-  if (aiClient) {
-    try {
-      const schema = {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING },
-            url: { type: Type.STRING },
-            expiryDate: { type: Type.STRING },
-            owner: { type: Type.STRING },
-            ftRisk: { type: Type.STRING },
-          },
-          required: ["title", "url", "expiryDate", "owner", "ftRisk"],
-        },
-      };
-      const response = await aiClient.models.generateContent({
-        contents: `Find or simulate 3 pharmaceutical patents for: "${query}". Return pure JSON matching schema. ftRisk should be High, Medium, or Low.`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-      return JSON.parse(response.text.replace(/```json|```/g, "").trim());
-    } catch (e) {
-      console.error("AI Patents fetch failed, using fallback:", e);
-    }
-  }
-
-  try {
-    const url = `https://api.patentsview.org/patents/query?q={"_or":[{"patent_title":"${query}"},{"patent_abstract":"${query}"}]}&f=["patent_number","patent_title","patent_date","patent_abstract","assignee_organization"]&o={"limit":5}`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("PatentsView API failed");
-    const json = await response.json();
-
-    if (!json.patents || json.patents.length === 0) {
-      return getFallbackPatents(query);
-    }
-
-    return json.patents.map((p) => {
-      const date = p.patent_date || "2024-01-01";
-      const year = parseInt(date.split("-")[0]);
-      const expiryYear = year + 20;
-      const expiryDate = `${expiryYear}-${date.split("-").slice(1).join("-")}`;
-      const assignee =
-        p.assignees && p.assignees[0]
-          ? p.assignees[0].assignee_organization
-          : "Global Pharma";
-
-      const yearsToExpiry = expiryYear - new Date().getFullYear();
-      const ftRisk =
-        yearsToExpiry <= 3 ? "High" : yearsToExpiry <= 7 ? "Medium" : "Low";
-
-      return {
-        title: p.patent_title || "Pharma Patent formulation",
-        url: `https://patents.google.com/patent/US${p.patent_number}/en`,
-        expiryDate,
-        owner: assignee,
-        ftRisk,
-      };
-    });
-  } catch (error) {
-    console.error("Patents fetch failed, using fallback:", error);
-    return getFallbackPatents(query);
-  }
-}
-
-function getFallbackPatents(query) {
-  return [
-    {
-      title: `Controlled release delivery of ${query} compounds`,
-      url: "https://patents.google.com/patent/US10245678",
-      expiryDate: "2032-11-14",
-      owner: "AstraZeneca PLC",
-      ftRisk: "Medium",
-    },
-    {
-      title: `Method of treating metabolic indications with ${query}`,
-      url: "https://patents.google.com/patent/US9876543",
-      expiryDate: "2027-08-01",
-      owner: "Merck & Co.",
-      ftRisk: "High",
-    },
-  ];
 }
 
 // 3. EXIM Sourcing data (UN Comtrade preview helper)
 async function fetchTradeData(query, aiClient) {
-  if (aiClient) {
-    try {
-      const schema = {
-        type: Type.OBJECT,
-        properties: {
-          apiName: { type: Type.STRING },
-          exportVolumes: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                country: { type: Type.STRING },
-                value: { type: Type.STRING },
-              },
-              required: ["country", "value"],
-            },
-          },
-          importDependency: { type: Type.STRING },
-          topSourcingCountries: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                country: { type: Type.STRING },
-                share: { type: Type.STRING },
-              },
-              required: ["country", "share"],
-            },
-          },
-        },
-        required: [
-          "apiName",
-          "exportVolumes",
-          "importDependency",
-          "topSourcingCountries",
-        ],
-      };
-      const response = await aiClient.models.generateContent({
-        contents: `Generate sourcing and trade data (export volumes, import dependency, top sourcing countries) for: "${query}". Return pure JSON matching schema.`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-      return JSON.parse(response.text.replace(/```json|```/g, "").trim());
-    } catch (e) {
-      console.error("AI TradeData fetch failed, using fallback:", e);
-    }
-  }
-
+  // No trade-data source is connected (UN Comtrade and the Indian EXIM portal need
+  // credentials). Return an empty, clearly labelled result instead of invented figures.
   return {
     apiName: query,
-    exportVolumes: [
-      { country: "Denmark", value: "USD 8.4B" },
-      { country: "Switzerland", value: "USD 5.1B" },
-      { country: "Germany", value: "USD 3.2B" },
-      { country: "USA", value: "USD 1.8B" },
-    ],
-    importDependency: "High Dependency",
-    topSourcingCountries: [
-      { country: "Denmark", share: "58%" },
-      { country: "Switzerland", share: "22%" },
-      { country: "India", share: "12%" },
-    ],
+    exportVolumes: [],
+    importDependency: "",
+    topSourcingCountries: [],
+    note: "No trade data source is connected, so no export or sourcing figures are shown.",
   };
 }
 
 // 4. Web Signals (Tavily search or fallback)
 async function fetchWebSignals(query, aiClient) {
-  if (aiClient) {
-    try {
-      const schema = {
-        type: Type.ARRAY,
-        items: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING },
-            url: { type: Type.STRING },
-            source: { type: Type.STRING },
-            excerpt: { type: Type.STRING },
-            sentiment: { type: Type.NUMBER },
-          },
-          required: ["title", "url", "source", "excerpt", "sentiment"],
-        },
-      };
-      const response = await aiClient.models.generateContent({
-        contents: `Generate 3 recent web news signals for: "${query}". Return pure JSON matching schema. sentiment should be 0.0 to 1.0.`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-      return JSON.parse(response.text.replace(/```json|```/g, "").trim());
-    } catch (e) {
-      console.error("AI WebSignals fetch failed, using fallback:", e);
-    }
-  }
-
+  // Real headlines only: Tavily when a key is set, otherwise Google News RSS (no key).
+  // No generated or hardcoded items, and no sentiment score unless a real one exists.
   if (process.env.TAVILY_API_KEY) {
     try {
       const response = await fetch("https://api.tavily.com/search", {
@@ -855,157 +1165,75 @@ async function fetchWebSignals(query, aiClient) {
           query: `${query} pharma clinical trial news`,
           max_results: 3,
         }),
+        signal: AbortSignal.timeout(15000),
       });
       if (response.ok) {
         const json = await response.json();
-        return json.results.map((r) => {
-          const sentiment =
-            r.title.toLowerCase().includes("concern") ||
-            r.title.toLowerCase().includes("risk")
-              ? 0.35
-              : 0.8;
-          return {
-            title: r.title,
-            url: r.url,
-            source: new URL(r.url).hostname || "Web News",
-            excerpt: r.content,
-            sentiment,
-          };
-        });
+        return (json.results || []).map((r) => ({
+          title: r.title,
+          url: r.url,
+          source: new URL(r.url).hostname || "Web",
+          excerpt: r.content,
+        }));
       }
     } catch (e) {
       console.error("Tavily search query error:", e);
     }
   }
 
-  return [
-    {
-      title: `Breakthrough clinical benefits announced for next-generation ${query}`,
-      url: "#",
-      source: "BioPharma Dive",
-      excerpt: `Research highlights outstanding efficacy profiles with ${query} formulations over previous standards.`,
-      sentiment: 0.9,
-    },
-    {
-      title: `Production challenges hit global supply chains for ${query}`,
-      url: "#",
-      source: "SupplyChainNews",
-      excerpt:
-        "Manufacturing delays in European hubs trigger minor market shortages.",
-      sentiment: 0.4,
-    },
-  ];
+  try {
+    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(`${query} pharma`)}&hl=en-US&gl=US&ceid=US:en`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error(`News RSS failed: ${response.status}`);
+    const xml = await response.text();
+    const decode = (t) =>
+      t
+        .replace(/<!\[CDATA\[|\]\]>/g, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/\s+/g, " ")
+        .trim();
+    const pick = (block, tag) => {
+      const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`));
+      return m ? m[1] : "";
+    };
+    return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)]
+      .slice(0, 5)
+      .map((m) => {
+        const block = m[1];
+        const title = decode(pick(block, "title"));
+        const source = decode(pick(block, "source")) || "Google News";
+        return {
+          title,
+          url: decode(pick(block, "link")),
+          source,
+          excerpt: `Published ${decode(pick(block, "pubDate"))}`,
+        };
+      })
+      .filter((x) => x.title && x.url);
+  } catch (e) {
+    console.error("News RSS fetch failed:", e);
+    return [];
+  }
 }
 
 // 5. Market Sizing
 async function fetchMarketData(query, aiClient) {
-  if (aiClient) {
-    try {
-      const schema = {
-        type: Type.OBJECT,
-        properties: {
-          therapy: { type: Type.STRING },
-          molecule: { type: Type.STRING },
-          marketSizeUSD: { type: Type.STRING },
-          cagr: { type: Type.STRING },
-          topCompetitors: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                name: { type: Type.STRING },
-                share: { type: Type.STRING },
-              },
-            },
-          },
-          insights: { type: Type.STRING },
-          marketGrowth: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                year: { type: Type.NUMBER },
-                sizeB: { type: Type.NUMBER },
-              },
-            },
-          },
-        },
-        required: [
-          "therapy",
-          "molecule",
-          "marketSizeUSD",
-          "cagr",
-          "topCompetitors",
-          "insights",
-          "marketGrowth",
-        ],
-      };
-      const response = await aiClient.models.generateContent({
-        model: "gemini-2.0-flash",
-        contents: `Analyze the global market size (USD), CAGR (%), top competitors, and 4 years of historical sales growth data for molecule/therapy: "${query}". Return the result in pure JSON matching the schema.`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-      const parsed = JSON.parse(
-        response.text.replace(/```json|```/g, "").trim(),
-      );
-      return {
-        therapy: parsed.therapy || query,
-        molecule: parsed.molecule || query,
-        marketSizeUSD:
-          parsed.marketSizeUSD ||
-          parsed.market_size ||
-          parsed.totalMarketSize ||
-          "35.2B",
-        cagr: parsed.cagr || parsed.growth_rate || "17.5%",
-        topCompetitors: Array.isArray(parsed.topCompetitors)
-          ? parsed.topCompetitors
-          : Array.isArray(parsed.competitors)
-            ? parsed.competitors
-            : [
-                { name: "Biogen", share: "30%" },
-                { name: "Roche", share: "25%" },
-                { name: "Novartis", share: "20%" },
-                { name: "Others", share: "25%" },
-              ],
-        insights:
-          parsed.insights ||
-          parsed.summary ||
-          parsed.description ||
-          `Market analysis for query: ${query}`,
-        marketGrowth: Array.isArray(parsed.marketGrowth)
-          ? parsed.marketGrowth
-          : [
-              { year: 2021, sizeB: 18 },
-              { year: 2022, sizeB: 22 },
-              { year: 2023, sizeB: 28 },
-              { year: 2024, sizeB: 35 },
-            ],
-      };
-    } catch (e) {
-      console.error("AI Market Generation failed, falling back:", e);
-    }
-  }
+  // No market-research data source is connected. The model is not asked to estimate
+  // market size, CAGR or competitor shares, because those would be invented figures.
   return {
     therapy: query,
-    molecule: query,
-    marketSizeUSD: "65B",
-    cagr: "13.4%",
-    topCompetitors: [
-      { name: "Novo Nordisk", share: "52%" },
-      { name: "Eli Lilly", share: "36%" },
-      { name: "Others", share: "12%" },
-    ],
-    insights:
-      "Rapidly expanding therapeutic segment driven by high consumer adoption and therapeutic label expansions.",
-    marketGrowth: [
-      { year: 2021, sizeB: 40 },
-      { year: 2022, sizeB: 47 },
-      { year: 2023, sizeB: 55 },
-      { year: 2024, sizeB: 65 },
-    ],
+    molecule: "",
+    marketSizeUSD: "",
+    cagr: "",
+    topCompetitors: [],
+    insights: "",
+    marketGrowth: [],
+    note: "No market data source is connected, so no market size, growth or competitor figures are shown.",
   };
 }
 
@@ -1045,7 +1273,9 @@ app.post("/api/generate", async (req, res) => {
 
     // We check if a workspace/file exists
     // If there's an uploaded file in the database, we can also trigger the "internal_documents" agent
-    const hasFile = await prisma.uploadedFile.findFirst();
+    const owner = await resolveRunOwner(req);
+    const tenant = owner.user;
+    const hasFile = await withTenant(tenant, (tx) => tx.uploadedFile.findFirst());
     if (hasFile) availableAgents.push("internal_documents");
 
     let agentsToRun = [
@@ -1068,7 +1298,6 @@ app.post("/api/generate", async (req, res) => {
           required: ["agents"],
         };
         const decompResponse = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
           contents: `Based on prompt "${prompt}", identify which agents are required to answer this. Choose from: ${availableAgents.join(", ")}`,
           config: {
             responseMimeType: "application/json",
@@ -1084,29 +1313,19 @@ app.post("/api/generate", async (req, res) => {
       }
     }
 
-    // Create query record
-    // Create an anonymous or default workspace if not set
-    let workspace = await prisma.workspace.findFirst();
-    if (!workspace) {
-      const defaultUser = await prisma.user.create({
-        data: {
-          email: "system_default@curecoders.com",
-          password: "system_password",
-        },
-      });
-      workspace = await prisma.workspace.create({
-        data: { name: "Default Workspace", userId: defaultUser.id },
-      });
-    }
+    // The run's workspace is the owner's own, created on first use inside that
+    // owner's context. There is no shared fallback workspace any more: a run
+    // with no owner is a run the policies would refuse to store.
+    const workspace = await ensureRunWorkspace(tenant);
 
-    const searchQuery = await prisma.searchQuery.create({
+    const searchQuery = await withTenant(tenant, (tx) => tx.searchQuery.create({
       data: {
         prompt,
         synthesis: "Orchestrating agents...",
         workspaceId: workspace.id,
         agents: JSON.stringify(agentsToRun),
       },
-    });
+    }));
 
     // 2. Run child agents concurrently
     const agentResults = [];
@@ -1152,19 +1371,25 @@ app.post("/api/generate", async (req, res) => {
             break;
           case "internal_documents":
             // RAG Search
-            const file = await prisma.uploadedFile.findFirst({
+            const file = await withTenant(tenant, (tx) => tx.uploadedFile.findFirst({
               orderBy: { createdAt: "desc" },
-            });
+            }));
             if (file) {
-              const matchedChunks = await searchVectorChunks(
-                prompt,
-                file.id,
-                getAgentAi("internal_documents"),
-                3,
-              );
+              // Same search /api/agent-data runs: embed the question with the one
+              // embedding model this codebase uses, then rank this workspace's
+              // chunks against it. The call that used to sit here named a function
+              // that exists nowhere in the repository, so this agent failed with a
+              // ReferenceError every time it was selected.
+              const queryEmbedding = await generateEmbedding(prompt);
+              const chunks = await withTenant(tenant, (tx) => tx.documentChunk.findMany({
+                where: { fileId: file.id },
+              }));
+              const matchedChunks = searchSimilarChunks(queryEmbedding, chunks, 3);
               data = {
                 internal_documents: {
-                  summary: matchedChunks.map((c) => c.chunkText),
+                  summary: matchedChunks.length
+                    ? matchedChunks.map((c) => c.chunkText)
+                    : ["No relevant passages in the uploaded files."],
                   filename: file.filename,
                 },
               };
@@ -1183,15 +1408,16 @@ app.post("/api/generate", async (req, res) => {
         data = { error: e.message };
       }
 
-      // Save agent result
-      const agentResult = await prisma.agentResult.create({
+      // Save agent result in the owner's context, the same way the run itself
+      // was written.
+      await withTenant(tenant, (tx) => tx.agentResult.create({
         data: {
           queryId: searchQuery.id,
           agentName: agent,
           resultJson: JSON.stringify(data),
           status,
         },
-      });
+      }));
 
       return { agent, data };
     });
@@ -1206,7 +1432,6 @@ app.post("/api/generate", async (req, res) => {
     if (ai) {
       try {
         const response = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
           contents: `Synthesize an executive summary based on user prompt: "${prompt}" and these agent results:\n${JSON.stringify(unifiedData, null, 2)}`,
         });
         synthesisText = response.text;
@@ -1216,14 +1441,17 @@ app.post("/api/generate", async (req, res) => {
     }
 
     if (!synthesisText) {
-      synthesisText = `### Executive Summary for ${prompt}\n\nOur intelligence agents compiled market sizing, patent cliffs, clinical trials, and trade dependencies. Novo Nordisk and Eli Lilly control the competitive share. Primary patent cliffs are expected in the mid-2030s. Click on individual tabs to inspect agent data tables.`;
+      // No model answered. Say that, and point at the agent tables. Do not write a
+      // summary out of thin air: the sentence that used to sit here named two
+      // companies and a patent timeline that no agent had returned.
+      synthesisText = `### Executive Summary for ${prompt}\n\nThe summary model was unavailable, so no written summary was produced. The agent tables below are exactly what each source returned.`;
     }
 
     // Update Search Query with synthesis
-    await prisma.searchQuery.update({
+    await withTenant(tenant, (tx) => tx.searchQuery.update({
       where: { id: searchQuery.id },
       data: { synthesis: synthesisText },
-    });
+    }));
 
     // Format and return response compatible with what frontend's geminiService expected
     // The frontend geminiService expects GenerateContentResponse containing JSON or markdown
@@ -1240,6 +1468,7 @@ app.post("/api/generate", async (req, res) => {
       ],
       synthesis: synthesisText,
       queryId: searchQuery.id,
+      ...(owner.guestToken ? { guestToken: owner.guestToken } : {}),
     });
   } catch (error) {
     console.error("Master Agent execution error:", error);
@@ -1412,9 +1641,6 @@ app.post("/api/decompose", async (req, res) => {
     const { prompt, fileUploaded } = req.body;
     if (!prompt) return res.status(400).json({ error: "Prompt is required" });
 
-    // Artificial delay for realism
-    await delay(1500 + Math.random() * 1000);
-
     const availableAgents = [
       "market_data",
       "patents",
@@ -1438,18 +1664,25 @@ app.post("/api/decompose", async (req, res) => {
           },
           required: ["agents"],
         };
-        const response = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
-          contents: `Identify which of these agents are required to answer user prompt: "${prompt}". Choose from: ${availableAgents.join(", ")}`,
-          config: {
-            responseMimeType: "application/json",
-            responseSchema: schema,
-          },
-        });
-        const parsed = JSON.parse(
-          response.text.replace(/```json|```/g, "").trim(),
+        // A slow provider must not hold this route open: the caller gets the
+        // deterministic agent list instead of a 504 from the platform timeout.
+        const response = await withTimeout(
+          ai.models.generateContent({
+            contents: `Identify which of these agents are required to answer user prompt: "${prompt}". Choose from: ${availableAgents.join(", ")}`,
+            config: {
+              responseMimeType: "application/json",
+              responseSchema: schema,
+            },
+          }),
+          DECOMPOSE_TIMEOUT_MS,
+          () => null,
         );
-        agents = parsed.agents || agents;
+        if (response && typeof response.text === "string") {
+          const parsed = JSON.parse(
+            response.text.replace(/```json|```/g, "").trim(),
+          );
+          agents = parsed.agents || agents;
+        }
       } catch (e) {
         console.error("AI Decompose failed:", e);
       }
@@ -1469,8 +1702,10 @@ app.post("/api/agent-data", async (req, res) => {
         .status(400)
         .json({ error: "agentName and prompt are required" });
 
-    // Artificial delay for realism (varies per agent to look natural)
-    await delay(2000 + Math.random() * 3000);
+    // Document reads are tenant rows: they only come back inside the caller's
+    // own context, so this route resolves the same owner the run pipeline uses.
+    const owner = await resolveRunOwner(req);
+    if (owner.guestToken) res.set("x-guest-token", owner.guestToken);
 
     let data = {};
     switch (agentName) {
@@ -1499,15 +1734,15 @@ app.post("/api/agent-data", async (req, res) => {
         data = await fetchTradeData(prompt, getAgentAi("exim_sourcing"));
         break;
       case "internal_documents":
-        const file = await prisma.uploadedFile.findFirst({
+        const file = await withTenant(owner.user, (tx) => tx.uploadedFile.findFirst({
           orderBy: { createdAt: "desc" },
-        });
+        }));
         if (file) {
           // Semantic Search Pipeline
           const queryEmbedding = await generateEmbedding(prompt);
-          const allChunks = await prisma.documentChunk.findMany({
+          const allChunks = await withTenant(owner.user, (tx) => tx.documentChunk.findMany({
             where: { fileId: file.id },
-          });
+          }));
 
           const topChunks = searchSimilarChunks(queryEmbedding, allChunks, 3);
           const chunkTexts = topChunks.map((c) => c.chunkText);
@@ -1541,37 +1776,70 @@ app.post("/api/synthesize", async (req, res) => {
   try {
     const { results, prompt } = req.body;
 
-    // Artificial delay for synthesis realism
-    await delay(2000 + Math.random() * 2000);
-
     if (!prompt) return res.status(400).json({ error: "prompt is required" });
 
     let synthesis = "";
     let voiceSummary = "";
+    let synthesisError = "";
+    let synthesisProvider = "";
     if (ai && results) {
       try {
-        const response = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
-          contents: `Synthesize a professional report based on the user's prompt "${prompt}" and these gathered results:\n${JSON.stringify(results, null, 2)}`,
-        });
-        synthesis = response.text;
+        // One call writes both the report and the spoken summary. Asking for the
+        // report and then, in a second call, for a summary of it made every
+        // synthesis two model round trips: 15-17s each on a single key, which is
+        // what pushed this route past the function limit.
+        const response = await withTimeout(
+          ai.generateResponse(
+            `Synthesize a professional report based on the user's prompt "${prompt}" and these gathered results:\n${JSON.stringify(results, null, 2)}\n\n` +
+              `After the report, on its own line, write exactly ---VOICE--- and then a 2-3 sentence friendly summary that a voice assistant will speak out loud. ` +
+              `No markdown in the spoken part.`,
+          ),
+          SYNTHESIS_TIMEOUT_MS,
+          () => null,
+        );
+        if (!response) {
+          throw new Error(`the model did not answer within ${Math.round(SYNTHESIS_TIMEOUT_MS / 1000)}s`);
+        }
+        const parts = splitReportAndVoice(response.text);
+        synthesis = parts.report;
+        synthesisProvider = response.provider || "";
+        voiceSummary = parts.voice;
 
-        const voiceResponse = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
-          contents: `Based on this report, write a 2-3 sentence friendly summary that an AI voice assistant will speak out loud to the user. Do not use markdown or complex formatting:\n${synthesis}`,
-        });
-        voiceSummary = voiceResponse.text;
+        // A model that ignored the marker still owes a spoken line, but it must
+        // not be able to run the route out of time: this one is bounded and
+        // optional.
+        if (synthesis && !voiceSummary) {
+          const voiceResponse = await withTimeout(
+            ai.generateResponse(
+              `Write a 2-3 sentence friendly summary of this report that a voice assistant will speak out loud. No markdown:\n${synthesis}`,
+            ),
+            VOICE_SUMMARY_TIMEOUT_MS,
+            () => null,
+          );
+          if (voiceResponse && typeof voiceResponse.text === "string") {
+            voiceSummary = voiceResponse.text.trim();
+          }
+        }
       } catch (e) {
+        synthesisError = e && e.message ? e.message : "unknown error";
         console.error("AI Synthesis failed:", e);
       }
     }
 
     if (!synthesis) {
-      synthesis = `### Synthesis for ${prompt}\n\nNo Gemini API Key is configured on the backend server. A direct analysis is not possible. Presenting compiled datasets.`;
-      voiceSummary = "Here is the compiled data for your request.";
+      // Every provider failed or none is configured. Say which, in plain words, and
+      // still hand back what the worker agents did collect instead of a dead end.
+      synthesis = buildFallbackSummary({ prompt, results });
+      voiceSummary = "The AI summary is not available right now. The agent results are on screen.";
+      // The reason is for the logs and for whoever operates the deployment; the
+      // page shows the plain sentence above.
+      console.error("Synthesis degraded:", degradedReason(synthesisError));
+      return res
+        .status(200)
+        .json({ synthesis, voiceSummary, degraded: true, provider: "", reason: degradedReason(synthesisError) });
     }
 
-    res.json({ synthesis, voiceSummary });
+    res.json({ synthesis, voiceSummary, provider: synthesisProvider });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -1583,31 +1851,69 @@ app.post("/api/save-query", async (req, res) => {
     const { prompt, synthesis, agents, results } = req.body;
     if (!prompt) return res.status(400).json({ error: "prompt is required" });
 
-    // Get or create workspace
-    let workspace = await prisma.workspace.findFirst();
+    // Save into the caller's own workspace (token), else the guest workspace.
+    let workspace = null;
+    const authHeader = req.headers["authorization"];
+    const bearer = authHeader && authHeader.split(" ")[1];
+    if (bearer && JWT_READY) {
+      try {
+        const decoded = jwt.verify(bearer, JWT_SECRET);
+        // Inside the caller's own context, or the row level security policy
+        // would hide the workspace and reject the create.
+        workspace = await withTenant(decoded, async (tx) => {
+          const existing = await tx.workspace.findFirst({
+            where: { userId: decoded.id },
+            orderBy: { createdAt: "asc" },
+          });
+          return existing || tx.workspace.create({
+            data: { name: "Default Workspace", userId: decoded.id },
+          });
+        });
+      } catch {
+        return res.status(403).json({ error: "Invalid or expired token" });
+      }
+    }
+    // Anonymous runs belong to this browser's own guest account, not to a
+    // workspace shared by every visitor.
+    let guestToken = null;
     if (!workspace) {
-      // Find default guest user
-      let guest = await prisma.user.findFirst({
-        where: { email: "guest@curecoders.com" },
-      });
+      const sessionGuest = await resolveGuestSession(req);
+      let guest = sessionGuest;
       if (!guest) {
         guest = await prisma.user.create({
-          data: { email: "guest@curecoders.com", password: "guest_password" },
+          data: {
+            // Random, unguessable address and password: this account exists only
+            // to own one browser session's runs, and can never be signed into.
+            email: `guest+${require("crypto").randomUUID()}@curecoders.local`,
+            password: await bcrypt.hash(require("crypto").randomBytes(32).toString("hex"), 10),
+          },
         });
       }
-      workspace = await prisma.workspace.create({
-        data: { name: "Default Workspace", userId: guest.id },
+      guestToken = issueGuestToken(guest.id);
+      // The guest account is a tenant like any other: its workspace is created
+      // and read with its own context.
+      workspace = await withTenant(guest, async (tx) => {
+        const existing = await tx.workspace.findFirst({
+          where: { userId: guest.id },
+          orderBy: { createdAt: "asc" },
+        });
+        return existing || tx.workspace.create({
+          data: { name: "Default Workspace", userId: guest.id },
+        });
       });
     }
 
-    const searchQuery = await prisma.searchQuery.create({
-      data: {
-        prompt,
-        synthesis: synthesis || "",
-        workspaceId: workspace.id,
-        agents: JSON.stringify(agents || []),
-      },
-    });
+    // The run and its agent results are tenant rows: one transaction, with the
+    // workspace owner's context set first.
+    const searchQuery = await withTenant({ id: workspace.userId }, async (tx) => {
+      const created = await tx.searchQuery.create({
+        data: {
+          prompt,
+          synthesis: synthesis || "",
+          workspaceId: workspace.id,
+          agents: JSON.stringify(agents || []),
+        },
+      });
 
     if (results && Array.isArray(results)) {
       for (const r of results) {
@@ -1622,9 +1928,9 @@ app.post("/api/save-query", async (req, res) => {
           }
         }
 
-        await prisma.agentResult.create({
+        await tx.agentResult.create({
           data: {
-            queryId: searchQuery.id,
+            queryId: created.id,
             agentName: agentName || "",
             resultJson: JSON.stringify(agentData),
             status: r.status || "DONE",
@@ -1632,8 +1938,10 @@ app.post("/api/save-query", async (req, res) => {
         });
       }
     }
+      return created;
+    });
 
-    res.json({ queryId: searchQuery.id });
+    res.json(guestToken ? { queryId: searchQuery.id, guestToken } : { queryId: searchQuery.id });
   } catch (error) {
     console.error("Failed to save query:", error);
     res.status(500).json({ error: error.message });
@@ -1650,12 +1958,13 @@ app.get("/api/reports/excel", async (req, res) => {
     const { queryId } = req.query;
     if (!queryId) return res.status(400).send("Query ID required");
 
-    const query = await prisma.searchQuery.findUnique({
-      where: { id: queryId },
-      include: { results: true },
-    });
-
-    if (!query) return res.status(404).send("Query not found");
+    const gate = await loadReportQuery(req, queryId);
+    if (!gate.ok) {
+      return res
+        .status(gate.status)
+        .send(gate.status === 401 ? "Sign in to download this report." : gate.status === 403 ? "This report belongs to another account." : "Query not found");
+    }
+    const query = gate.query;
 
     const workbook = new ExcelJS.Workbook();
 
@@ -1739,12 +2048,13 @@ app.get("/api/reports/pptx", async (req, res) => {
     const { queryId } = req.query;
     if (!queryId) return res.status(400).send("Query ID required");
 
-    const query = await prisma.searchQuery.findUnique({
-      where: { id: queryId },
-      include: { results: true },
-    });
-
-    if (!query) return res.status(404).send("Query not found");
+    const gate = await loadReportQuery(req, queryId);
+    if (!gate.ok) {
+      return res
+        .status(gate.status)
+        .send(gate.status === 401 ? "Sign in to download this report." : gate.status === 403 ? "This report belongs to another account." : "Query not found");
+    }
+    const query = gate.query;
 
     const pptx = new pptxgen();
 
@@ -1778,9 +2088,11 @@ app.get("/api/reports/pptx", async (req, res) => {
       color: "4F46E5",
       bold: true,
     });
+    const synthesisText = (query.synthesis || "").trim();
     summarySlide.addText(
-      query.synthesis.slice(0, 800) +
-        (query.synthesis.length > 800 ? "..." : ""),
+      synthesisText
+        ? synthesisText.slice(0, 800) + (synthesisText.length > 800 ? "..." : "")
+        : "No summary was generated for this report. The agent results are on the next slide.",
       {
         x: 0.5,
         y: 1.2,
@@ -1801,11 +2113,34 @@ app.get("/api/reports/pptx", async (req, res) => {
       bold: true,
     });
 
+    // Say what each agent actually returned. "Completed successfully" was
+    // printed for every row, including agents that came back empty.
+    const countRecords = (json) => {
+      try {
+        const parsed = JSON.parse(json || "null");
+        if (!parsed) return 0;
+        if (Array.isArray(parsed)) return parsed.length;
+        let total = 0;
+        for (const value of Object.values(parsed)) {
+          if (Array.isArray(value)) total += value.length;
+          else if (value && typeof value === "object") total += 1;
+        }
+        return total;
+      } catch {
+        return 0;
+      }
+    };
+
     let yPos = 1.2;
     query.results.forEach((r, idx) => {
       if (idx < 5) {
+        const records = countRecords(r.resultJson);
+        const found =
+          records === 0
+            ? "no records returned"
+            : `${records} record${records === 1 ? "" : "s"} returned`;
         dataSlide.addText(
-          `• Agent [${r.agentName.toUpperCase()}]: completed successfully (Status: ${r.status})`,
+          `• Agent [${r.agentName.toUpperCase()}]: ${found} (status ${r.status})`,
           {
             x: 0.5,
             y: yPos,
@@ -1839,9 +2174,9 @@ app.get("/api/reports/pptx", async (req, res) => {
 // ==========================================
 
 // Get all bookmarks for user
-app.get("/api/bookmarks", authenticateToken, async (req, res) => {
+app.get("/api/bookmarks", requireDb, authenticateToken, async (req, res) => {
   try {
-    const bookmarks = await prisma.bookmark.findMany({
+    const bookmarks = await withTenant(req.user, (tx) => tx.bookmark.findMany({
       where: { userId: req.user.id },
       include: {
         query: {
@@ -1851,7 +2186,7 @@ app.get("/api/bookmarks", authenticateToken, async (req, res) => {
         },
       },
       orderBy: { createdAt: "desc" },
-    });
+    }));
 
     const formatted = bookmarks.map((b) => ({
       id: b.id,
@@ -1863,24 +2198,38 @@ app.get("/api/bookmarks", authenticateToken, async (req, res) => {
     res.json(formatted);
   } catch (error) {
     console.error("Fetch Bookmarks Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to fetch bookmarks" });
   }
 });
 
 // Create a new bookmark
-app.post("/api/bookmarks", authenticateToken, async (req, res) => {
+app.post("/api/bookmarks", requireDb, authenticateToken, async (req, res) => {
   try {
     const { queryId, tags } = req.body;
     if (!queryId) return res.status(400).json({ error: "queryId is required" });
 
-    const query = await prisma.searchQuery.findUnique({
-      where: { id: queryId },
-    });
-    if (!query) return res.status(404).json({ error: "Query not found" });
+    // A bookmark list returns the saved query and its results, so being able to
+    // bookmark an id is the same as being able to read it. The owner is resolved
+    // first, the caller is checked against it, and only then is the row read.
+    const gate = await loadReportQuery(req, queryId);
+    if (!gate.ok) {
+      return res
+        .status(gate.status)
+        .json({
+          error:
+            gate.status === 401
+              ? "Sign in to bookmark this report."
+              : gate.status === 403
+                ? "This report belongs to another account."
+                : "Query not found",
+        });
+    }
+    const query = gate.query;
 
-    const existing = await prisma.bookmark.findFirst({
-      where: { userId: req.user.id, queryId },
-    });
+    const existing = await withTenant(req.user, (tx) =>
+      tx.bookmark.findFirst({ where: { userId: req.user.id, queryId } }),
+    );
     if (existing) {
       return res.json({
         id: existing.id,
@@ -1892,13 +2241,19 @@ app.post("/api/bookmarks", authenticateToken, async (req, res) => {
     }
 
     const tagsString = JSON.stringify(tags || []);
-    const bookmark = await prisma.bookmark.create({
+    // title, summary and agentResults are required columns with no defaults, so a
+    // new bookmark has to carry them; without this the create failed and the
+    // Bookmark button returned 500 for every report that was not already saved.
+    const bookmark = await withTenant(req.user, (tx) => tx.bookmark.create({
       data: {
         userId: req.user.id,
         queryId,
+        title: (query.prompt || "Untitled Research").slice(0, 120),
+        summary: query.synthesis || "",
+        agentResults: JSON.stringify(query.results || []),
         tags: tagsString,
       },
-    });
+    }));
 
     res.status(201).json({
       id: bookmark.id,
@@ -1909,48 +2264,50 @@ app.post("/api/bookmarks", authenticateToken, async (req, res) => {
     });
   } catch (error) {
     console.error("Create Bookmark Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to create bookmark" });
   }
 });
 
 // Delete a bookmark
-app.delete("/api/bookmarks/:id", authenticateToken, async (req, res) => {
+app.delete("/api/bookmarks/:id", requireDb, authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const bookmark = await prisma.bookmark.findUnique({ where: { id } });
+    const bookmark = await withTenant(req.user, (tx) => tx.bookmark.findUnique({ where: { id } }));
     if (!bookmark) return res.status(404).json({ error: "Bookmark not found" });
 
     if (bookmark.userId !== req.user.id) {
       return res.status(403).json({ error: "Unauthorized" });
     }
 
-    await prisma.bookmark.delete({ where: { id } });
+    await withTenant(req.user, (tx) => tx.bookmark.delete({ where: { id } }));
     res.json({ message: "Bookmark deleted successfully" });
   } catch (error) {
     console.error("Delete Bookmark Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to delete bookmark" });
   }
 });
 
 // Update tags for a bookmark
-app.put("/api/bookmarks/:id/tags", authenticateToken, async (req, res) => {
+app.put("/api/bookmarks/:id/tags", requireDb, authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const { tags } = req.body;
     if (!Array.isArray(tags))
       return res.status(400).json({ error: "tags must be an array" });
 
-    const bookmark = await prisma.bookmark.findUnique({ where: { id } });
+    const bookmark = await withTenant(req.user, (tx) => tx.bookmark.findUnique({ where: { id } }));
     if (!bookmark) return res.status(404).json({ error: "Bookmark not found" });
 
     if (bookmark.userId !== req.user.id) {
       return res.status(403).json({ error: "Unauthorized" });
     }
 
-    const updated = await prisma.bookmark.update({
+    const updated = await withTenant(req.user, (tx) => tx.bookmark.update({
       where: { id },
       data: { tags: JSON.stringify(tags) },
-    });
+    }));
 
     res.json({
       id: updated.id,
@@ -1959,6 +2316,7 @@ app.put("/api/bookmarks/:id/tags", authenticateToken, async (req, res) => {
     });
   } catch (error) {
     console.error("Update Bookmark Tags Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to update tags" });
   }
 });
@@ -1967,121 +2325,72 @@ app.put("/api/bookmarks/:id/tags", authenticateToken, async (req, res) => {
 // 👥 TEAM COLLABORATION API ENDPOINTS
 // ==========================================
 
-// Get all shared queries
-app.get("/api/collaboration/shared", authenticateToken, async (req, res) => {
-  try {
-    const shared = await prisma.sharedQuery.findMany({
-      include: {
-        query: true,
-        comments: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
+// Note: GET /api/collaboration/shared and POST /api/collaboration/share are
+// served by routes/collaboration.js, which is mounted earlier on the same path.
+// The copies that used to live here referenced a sharedQuery model that does not
+// exist in prisma/schema.prisma, so they could only ever answer 500.
 
-    const users = await prisma.user.findMany();
-    const userMap = new Map(users.map((u) => [u.id, u.email]));
-
-    const formatted = shared.map((s) => ({
-      id: s.id,
-      queryId: s.queryId,
-      query: s.query.prompt,
-      sharedBy: userMap.get(s.sharedById) || "Unknown Analyst",
-      timestamp: s.createdAt.toLocaleString(),
-      comments: s.comments.length,
-    }));
-
-    res.json(formatted);
-  } catch (error) {
-    console.error("Fetch Shared Queries Error:", error);
-    res.status(500).json({ error: "Failed to fetch shared queries" });
-  }
-});
-
-// Share a query with the team
-app.post("/api/collaboration/share", authenticateToken, async (req, res) => {
-  try {
-    const { queryId } = req.body;
-    if (!queryId) return res.status(400).json({ error: "queryId is required" });
-
-    const query = await prisma.searchQuery.findUnique({
-      where: { id: queryId },
-    });
-    if (!query) return res.status(404).json({ error: "Query not found" });
-
-    const existing = await prisma.sharedQuery.findFirst({ where: { queryId } });
-    if (existing) {
-      const users = await prisma.user.findMany();
-      const userMap = new Map(users.map((u) => [u.id, u.email]));
-      const commentsCount = await prisma.comment.count({
-        where: { sharedQueryId: existing.id },
-      });
-
-      return res.json({
-        id: existing.id,
-        queryId: existing.queryId,
-        query: query.prompt,
-        sharedBy: userMap.get(existing.sharedById) || "Unknown Analyst",
-        timestamp: existing.createdAt.toLocaleString(),
-        comments: commentsCount,
-      });
-    }
-
-    const shared = await prisma.sharedQuery.create({
-      data: {
-        queryId,
-        sharedById: req.user.id,
-      },
-      include: {
-        query: true,
-      },
-    });
-
-    res.status(201).json({
-      id: shared.id,
-      queryId: shared.queryId,
-      query: shared.query.prompt,
-      sharedBy: req.user.email,
-      timestamp: shared.createdAt.toLocaleString(),
-      comments: 0,
-    });
-  } catch (error) {
-    console.error("Share Query Error:", error);
-    res.status(500).json({ error: "Failed to share query" });
-  }
-});
-
-// Get comments for shared query
+// Comments for a shared result. The id is the shared workspace id.
 app.get(
   "/api/collaboration/comments/:sharedQueryId",
   authenticateToken,
   async (req, res) => {
     try {
       const { sharedQueryId } = req.params;
+      const workspace = await prisma.sharedWorkspace.findUnique({
+        where: { id: sharedQueryId },
+      });
+      if (!workspace) {
+        return res.status(404).json({ error: "That shared result no longer exists." });
+      }
+      const access = accessFor(workspace, req.user.id, req.user.email);
+      if (!access) {
+        return res.status(403).json({ error: "You do not have access to this result." });
+      }
       const comments = await prisma.comment.findMany({
-        where: { sharedQueryId },
+        where: { sharedWorkspaceId: sharedQueryId },
         orderBy: { createdAt: "asc" },
       });
       res.json(comments);
     } catch (error) {
       console.error("Fetch Comments Error:", error);
+      if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
       res.status(500).json({ error: "Failed to fetch comments" });
     }
   },
 );
 
-// Add a comment to a shared query
+// Add a comment to a shared result. The id is the shared workspace id.
 app.post("/api/collaboration/comments", authenticateToken, async (req, res) => {
   try {
-    const { sharedQueryId, content } = req.body;
+    const sharedQueryId = req.body.sharedQueryId || req.body.sharedWorkspaceId;
+    const content = String(req.body.content || "").trim();
     if (!sharedQueryId || !content) {
+      return res.status(400).json({ error: "A shared result and a comment are required." });
+    }
+    if (content.length > 2000) {
+      return res.status(400).json({ error: "Comments are limited to 2000 characters." });
+    }
+
+    const workspace = await prisma.sharedWorkspace.findUnique({
+      where: { id: sharedQueryId },
+    });
+    if (!workspace) {
+      return res.status(404).json({ error: "That shared result no longer exists." });
+    }
+    const access = accessFor(workspace, req.user.id, req.user.email);
+    if (!access) {
+      return res.status(403).json({ error: "You do not have access to this result." });
+    }
+    if (!canComment(access)) {
       return res
-        .status(400)
-        .json({ error: "sharedQueryId and content are required" });
+        .status(403)
+        .json({ error: "You have view-only access to this result, so you cannot comment." });
     }
 
     const comment = await prisma.comment.create({
       data: {
-        sharedQueryId,
+        sharedWorkspaceId: sharedQueryId,
         userId: req.user.id,
         userEmail: req.user.email,
         content,
@@ -2090,6 +2399,7 @@ app.post("/api/collaboration/comments", authenticateToken, async (req, res) => {
     res.status(201).json(comment);
   } catch (error) {
     console.error("Add Comment Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to add comment" });
   }
 });
@@ -2104,6 +2414,7 @@ app.get("/api/collaboration/chat", authenticateToken, async (req, res) => {
     res.json(messages);
   } catch (error) {
     console.error("Fetch Chat Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to fetch chat" });
   }
 });
@@ -2111,8 +2422,11 @@ app.get("/api/collaboration/chat", authenticateToken, async (req, res) => {
 // Send team chat message
 app.post("/api/collaboration/chat", authenticateToken, async (req, res) => {
   try {
-    const { content } = req.body;
-    if (!content) return res.status(400).json({ error: "content is required" });
+    const content = String(req.body.content || "").trim();
+    if (!content) return res.status(400).json({ error: "A message is required." });
+    if (content.length > 2000) {
+      return res.status(400).json({ error: "Messages are limited to 2000 characters." });
+    }
 
     const namePart = req.user.email.split("@")[0];
     const userName = namePart.charAt(0).toUpperCase() + namePart.slice(1);
@@ -2129,6 +2443,7 @@ app.post("/api/collaboration/chat", authenticateToken, async (req, res) => {
     res.status(201).json(chatMsg);
   } catch (error) {
     console.error("Send Chat Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to send message" });
   }
 });
@@ -2153,16 +2468,17 @@ app.get("/api/collaboration/members", authenticateToken, async (req, res) => {
       return {
         id: u.id,
         name,
-        email: u.email,
+        email: u.email.replace(/^(.{2}).*(@.*)$/, "$1***$2"),
         avatar: initials,
-        status: "online",
         role: u.role,
+        joinedAt: u.createdAt,
       };
     });
 
     res.json(formatted);
   } catch (error) {
     console.error("Fetch Members Error:", error);
+    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
     res.status(500).json({ error: "Failed to fetch members" });
   }
 });

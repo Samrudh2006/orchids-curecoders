@@ -1,6 +1,6 @@
 import express from "express";
 import multer from "multer";
-import prisma from "../services/prismaClient.js";
+import prisma, { withTenant } from "../services/prismaClient.js";
 import fs from "fs";
 import path from "path";
 import jwt from "jsonwebtoken";
@@ -27,7 +27,30 @@ const upload = multer({
   limits: { fileSize: 50 * 1024 * 1024 }, // 50MB limit
 });
 
-router.post("/", upload.single("file"), async (req, res) => {
+// The token is checked before multer runs. Multer writes the upload to disk
+// first, so without this an anonymous caller could fill the server's temp
+// directory with 50 MB files and never be turned away.
+function requireToken(req, res, next) {
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.split(" ")[1];
+  if (!token) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    return res.status(503).json({
+      error: "Sign-in is not configured on this deployment: JWT_SECRET is missing.",
+      code: "JWT_NOT_CONFIGURED",
+    });
+  }
+  try {
+    req.uploadUser = jwt.verify(token, process.env.JWT_SECRET);
+    return next();
+  } catch {
+    return res.status(403).json({ error: "Invalid or expired token" });
+  }
+}
+
+router.post("/", requireToken, upload.single("file"), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded" });
@@ -39,18 +62,24 @@ router.post("/", upload.single("file"), async (req, res) => {
       return res.status(401).json({ error: "Authentication required" });
     }
 
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+      return res.status(503).json({
+        error: "Sign-in is not configured on this deployment: JWT_SECRET is missing.",
+        code: "JWT_NOT_CONFIGURED",
+      });
+    }
+
     let decoded;
     try {
-      decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET || "curecoders_super_secret_key_2026",
-      );
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
     } catch (err) {
       return res.status(403).json({ error: "Invalid or expired token" });
     }
 
     const userId = decoded.id; // From server.js token sign
-    let workspace = await prisma.workspace.findFirst({ where: { userId } });
+    // Tenant rows: the workspace, the file and its chunks all run with the
+    // uploading user's context.
+    let workspace = await withTenant({ id: userId }, (tx) => tx.workspace.findFirst({ where: { userId } }));
 
     if (!workspace) {
       return res
@@ -66,7 +95,7 @@ router.post("/", upload.single("file"), async (req, res) => {
     } = req.file;
 
     // 1. Create UploadedFile record
-    const uploadedFile = await prisma.uploadedFile.create({
+    const uploadedFile = await withTenant({ id: userId }, (tx) => tx.uploadedFile.create({
       data: {
         filename,
         filepath: filePath,
@@ -74,7 +103,7 @@ router.post("/", upload.single("file"), async (req, res) => {
         filetype,
         workspaceId: workspace.id,
       },
-    });
+    }));
 
     // 2. Parse text
     const extractedText = await parseDocument(filePath, filetype, filename);
@@ -86,13 +115,13 @@ router.post("/", upload.single("file"), async (req, res) => {
     for (const chunk of chunks) {
       const embeddingVector = await generateEmbedding(chunk);
 
-      await prisma.documentChunk.create({
+      await withTenant({ id: userId }, (tx) => tx.documentChunk.create({
         data: {
           fileId: uploadedFile.id,
           chunkText: chunk,
           embedding: JSON.stringify(embeddingVector),
         },
-      });
+      }));
     }
 
     res.status(201).json({
