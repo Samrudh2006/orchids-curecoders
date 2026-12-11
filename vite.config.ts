@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -6,7 +7,11 @@ import autoprefixer from 'autoprefixer';
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
+    // The same build serves two hosts: the live one at the domain root, and
+    // the GitHub Pages mirror under /<repo>/. The mirror passes VITE_BASE.
+    const base = process.env.VITE_BASE || env.VITE_BASE || '/';
     return {
+      base,
       server: {
         port: 3000,
         host: '0.0.0.0',
@@ -22,7 +27,27 @@ export default defineConfig(({ mode }) => {
           }
         }
       },
-      plugins: [react()],
+      plugins: [
+        react(),
+        {
+          name: 'prefix-public-assets-with-base',
+          apply: 'build',
+          transform(code: string) {
+            if (base === '/') return null;
+            const prefix = base.replace(/\/$/, '');
+            const names = fs
+              .readdirSync(path.resolve(__dirname, 'public'))
+              .filter((name) => !/^(test\.html|sw\.js|robots\.txt|sitemap\.xml|llms\.txt|manifest\.json)$/.test(name))
+              .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            if (names.length === 0) return null;
+            const pattern = new RegExp(`(["'\`])/(${names.join('|')})|, /(${names.join('|')})`, 'g');
+            const next = code.replace(pattern, (match, quote, first, later) =>
+              quote ? `${quote}${prefix}/${first}` : `, ${prefix}/${later}`,
+            );
+            return next === code ? null : { code: next, map: null };
+          },
+        },
+      ],
       // PostCSS plugins are declared here, not left to config discovery: on a
       // Vercel build the search can walk past the project and load the
       // builder's own postcss config, which needs packages this project does
