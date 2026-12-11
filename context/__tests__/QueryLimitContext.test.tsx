@@ -33,7 +33,7 @@ describe('QueryLimitProvider', () => {
     localStorage.clear();
   });
 
-  it('restores stored usage and enforces limits', async () => {
+  it('restores stored usage and never blocks queries (limit removed)', async () => {
     const today = new Date().toDateString();
     localStorage.setItem('curecoders_query_data', JSON.stringify({
       queries: 2,
@@ -51,15 +51,15 @@ describe('QueryLimitProvider', () => {
       expect(screen.getByTestId('used')).toHaveTextContent('2');
     });
 
-    expect(screen.getByTestId('remaining')).toHaveTextContent('1');
+    expect(screen.getByTestId('remaining')).toHaveTextContent('999997');
     expect(screen.getByTestId('can-query')).toHaveTextContent('yes');
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /increment/i }));
 
     expect(screen.getByTestId('used')).toHaveTextContent('3');
-    expect(screen.getByTestId('remaining')).toHaveTextContent('0');
-    expect(screen.getByTestId('can-query')).toHaveTextContent('no');
+    expect(screen.getByTestId('remaining')).toHaveTextContent('999996');
+    expect(screen.getByTestId('can-query')).toHaveTextContent('yes');
   });
 
   it('resets usage when the stored reset date is stale', async () => {

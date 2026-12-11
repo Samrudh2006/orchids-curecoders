@@ -1,6 +1,8 @@
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from 'tailwindcss';
+import autoprefixer from 'autoprefixer';
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
@@ -8,23 +10,35 @@ export default defineConfig(({ mode }) => {
       server: {
         port: 3000,
         host: '0.0.0.0',
+        // The key keeps its trailing slash on purpose: Vite matches a proxy key
+        // by string prefix, so '/api' also swallows the '/apis' page and makes
+        // `vite preview` answer that page with a 500 from the API port. The
+        // deployed rewrites in vercel.json use '/api/(.*)', which never
+        // matches the page, so this only ever bites a local server.
         proxy: {
-          '/api': {
+          '/api/': {
             target: 'http://localhost:3001',
             changeOrigin: true
           }
         }
       },
       plugins: [react()],
+      // PostCSS plugins are declared here, not left to config discovery: on a
+      // Vercel build the search can walk past the project and load the
+      // builder's own postcss config, which needs packages this project does
+      // not have.
+      css: {
+        postcss: {
+          plugins: [tailwindcss(), autoprefixer()],
+        },
+      },
       test: {
         environment: 'jsdom',
         setupFiles: './vitest.setup.ts',
         css: true
       },
-      define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
-      },
+      // API keys are never inlined into the client bundle; LLM calls go through server.js.
+      define: {},
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),
@@ -37,14 +51,16 @@ export default defineConfig(({ mode }) => {
         rollupOptions: {
           output: {
             manualChunks: (id) => {
-              if (id.includes('node_modules')) {
-                if (id.includes('react')) {
-                  return 'vendor';
-                }
-                if (id.includes('chart')) {
-                  return 'charts';
-                }
+              if (!id.includes('node_modules')) return;
+              // Only the framework goes in the chunk the first paint downloads.
+              // Everything else stays in the chunk that imports it, so libraries
+              // used by one lazy route or one export button are not pulled into
+              // the initial download.
+              if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) {
                 return 'vendor';
+              }
+              if (id.includes('chart.js') || id.includes('chartjs-adapter')) {
+                return 'charts';
               }
             }
           }

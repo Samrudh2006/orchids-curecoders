@@ -32,3 +32,4 @@ dist-ssr
 
 # Uploaded files
 uploads/
+.lighthouseci/
