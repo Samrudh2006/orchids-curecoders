@@ -195,10 +195,14 @@ const SampleOutputs: React.FC = () => {
               </p>
             )}
 
-            {activeTab === 'trials' && list.map((t: any) => (
-              <div key={t.id} className="p-4 bg-slate-900/60 rounded-lg border border-slate-700">
-                <a href={`https://clinicaltrials.gov/study/${t.id}`} target="_blank" rel="noreferrer" className="font-semibold text-cyan-300 hover:underline">{t.title}</a>
-                <p className="text-xs text-slate-400 mt-1">{t.id} · {t.phase} · {t.status} · {t.sponsor}</p>
+            {activeTab === 'trials' && list.map((t: any, i: number) => (
+              <div key={t.id || i} className="p-4 bg-slate-900/60 rounded-lg border border-slate-700">
+                {t.id ? (
+                  <a href={`https://clinicaltrials.gov/study/${t.id}`} target="_blank" rel="noreferrer" className="font-semibold text-cyan-300 hover:underline">{t.title}</a>
+                ) : (
+                  <span className="font-semibold text-slate-200">{t.title}</span>
+                )}
+                <p className="text-xs text-slate-400 mt-1">{[t.id, t.phase, t.status, t.sponsor].filter(Boolean).join(' · ')}</p>
                 {t.summary && <p className="text-sm mt-2 text-slate-300">{t.summary}</p>}
               </div>
             ))}

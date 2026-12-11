@@ -965,7 +965,7 @@ async function fetchClinicalTrials(query, aiClient) {
       const designModule = protocol.designModule || {};
 
       return {
-        id: identification.nctId || "NCT00000000",
+        id: identification.nctId || "",
         title:
           identification.briefTitle ||
           identification.officialTitle ||
@@ -982,35 +982,6 @@ async function fetchClinicalTrials(query, aiClient) {
     console.error("ClinicalTrials fetch failed:", error);
     return [];
   }
-}
-
-function getFallbackTrials(query) {
-  return [
-    {
-      id: "NCT05912341",
-      title: `A Safety & Efficacy Evaluation of ${query} Formulations in Adults`,
-      phase: "Phase 2",
-      status: "Recruiting",
-      sponsor: "Novartis Pharmaceuticals",
-      summary: "",
-    },
-    {
-      id: "NCT05822152",
-      title: `Comparative Study of ${query} vs Standard of Care for Therapy`,
-      phase: "Phase 3",
-      status: "Active, not recruiting",
-      sponsor: "Eli Lilly and Company",
-      summary: "",
-    },
-    {
-      id: "NCT05291233",
-      title: `Long-term Cardiovascular Tolerability Profile of ${query}`,
-      phase: "Phase 4",
-      status: "Completed",
-      sponsor: "Novo Nordisk A/S",
-      summary: "",
-    },
-  ];
 }
 
 // 2. Patent search (PatentsView API)
@@ -1063,25 +1034,6 @@ async function fetchPatents(query, aiClient) {
     console.error("Patents fetch failed:", error);
     return [];
   }
-}
-
-function getFallbackPatents(query) {
-  return [
-    {
-      title: `Controlled release delivery of ${query} compounds`,
-      url: "https://patents.google.com/patent/US10245678",
-      expiryDate: "2032-11-14",
-      owner: "AstraZeneca PLC",
-      ftRisk: "Medium",
-    },
-    {
-      title: `Method of treating metabolic indications with ${query}`,
-      url: "https://patents.google.com/patent/US9876543",
-      expiryDate: "2027-08-01",
-      owner: "Merck & Co.",
-      ftRisk: "High",
-    },
-  ];
 }
 
 // 3. EXIM Sourcing data (UN Comtrade preview helper)
