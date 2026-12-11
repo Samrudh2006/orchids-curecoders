@@ -483,6 +483,10 @@ app.get("/api/status", async (req, res) => {
     probe("Tavily Search", "https://api.tavily.com/", !!process.env.TAVILY_API_KEY),
     probe("PatentsView", "https://search.patentsview.org/", !!process.env.PATENTSVIEW_API_KEY),
     probe("Sarvam Speech", "https://api.sarvam.ai/", !!process.env.SARVAM_API_KEY),
+    // Keyless literature sources: always available, no account or key involved.
+    probe("Europe PMC", "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=aspirin&format=json&pageSize=1", true),
+    probe("OpenAlex", "https://api.openalex.org/works?search=aspirin&per-page=1", true),
+    probe("PubMed", "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=aspirin&retmode=json&retmax=1", true),
   ]);
   statusCache = { at: Date.now(), body: { checkedAt: new Date().toISOString(), services: results } };
   res.set("Cache-Control", "public, max-age=300");
@@ -1167,6 +1171,122 @@ async function fetchWebSignals(query, aiClient) {
   }
 }
 
+
+// 4b. Literature (keyless): Europe PMC, OpenAlex and PubMed E-utilities.
+// None of these needs a key or an account, so real citations are available even
+// when no search provider is configured. Every item is returned as the source
+// published it; nothing here is generated.
+async function fetchLiterature(query) {
+  const term = String(query || "").trim();
+  if (!term) return { articles: [], sources: [], note: "No query given." };
+
+  const timeout = (ms) => AbortSignal.timeout(ms);
+  const clean = (v) => (typeof v === "string" ? v.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() : "");
+
+  const europePmc = async () => {
+    const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(term)}&format=json&pageSize=5&resultType=core`;
+    const r = await fetch(url, { signal: timeout(12000) });
+    if (!r.ok) throw new Error(`Europe PMC answered ${r.status}`);
+    const json = await r.json();
+    return (json?.resultList?.result || []).map((item) => ({
+      title: clean(item.title),
+      authors: clean(item.authorString),
+      journal: clean(item.journalInfo?.journal?.title || item.journalTitle),
+      year: item.pubYear ? Number(item.pubYear) : null,
+      doi: item.doi || "",
+      pmid: item.pmid || "",
+      url: item.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${item.pmid}/` : item.doi ? `https://doi.org/${item.doi}` : "",
+      abstract: clean(item.abstractText).slice(0, 600),
+      source: "Europe PMC",
+    }));
+  };
+
+  const openAlex = async () => {
+    const url = `https://api.openalex.org/works?search=${encodeURIComponent(term)}&per-page=5`;
+    const r = await fetch(url, { signal: timeout(12000) });
+    if (!r.ok) throw new Error(`OpenAlex answered ${r.status}`);
+    const json = await r.json();
+    return (json?.results || []).map((w) => ({
+      title: clean(w.title || w.display_name),
+      authors: (w.authorships || []).slice(0, 6).map((a) => a.author?.display_name).filter(Boolean).join(", "),
+      journal: clean(w.primary_location?.source?.display_name),
+      year: w.publication_year || null,
+      doi: (w.doi || "").replace("https://doi.org/", ""),
+      pmid: "",
+      url: w.doi || w.id || "",
+      abstract: "",
+      citations: w.cited_by_count ?? null,
+      source: "OpenAlex",
+    }));
+  };
+
+  const pubmed = async () => {
+    const search = await fetch(
+      `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(term)}&retmode=json&retmax=5`,
+      { signal: timeout(12000) },
+    );
+    if (!search.ok) throw new Error(`PubMed search answered ${search.status}`);
+    const ids = (await search.json())?.esearchresult?.idlist || [];
+    if (!ids.length) return [];
+    const summary = await fetch(
+      `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${ids.join(",")}&retmode=json`,
+      { signal: timeout(12000) },
+    );
+    if (!summary.ok) throw new Error(`PubMed summary answered ${summary.status}`);
+    const json = await summary.json();
+    return ids.map((id) => {
+      const item = json?.result?.[id] || {};
+      return {
+        title: clean(item.title),
+        authors: (item.authors || []).map((a) => a.name).filter(Boolean).join(", "),
+        journal: clean(item.fulljournalname || item.source),
+        year: item.pubdate ? Number(String(item.pubdate).slice(0, 4)) || null : null,
+        doi: (item.articleids || []).find((a) => a.idtype === "doi")?.value || "",
+        pmid: id,
+        url: `https://pubmed.ncbi.nlm.nih.gov/${id}/`,
+        abstract: "",
+        source: "PubMed",
+      };
+    });
+  };
+
+  const settled = await Promise.allSettled([europePmc(), openAlex(), pubmed()]);
+  const sources = [];
+  const failed = [];
+  const all = [];
+  settled.forEach((res, i) => {
+    const name = ["Europe PMC", "OpenAlex", "PubMed"][i];
+    if (res.status === "fulfilled") {
+      sources.push(name);
+      all.push(...res.value);
+    } else {
+      failed.push(`${name}: ${res.reason?.message || "failed"}`);
+    }
+  });
+
+  // One entry per paper: same DOI or same normalised title counts once.
+  const seen = new Set();
+  const articles = [];
+  for (const item of all) {
+    if (!item.title) continue;
+    const key = (item.doi || item.title).toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    articles.push(item);
+    if (articles.length >= 8) break;
+  }
+
+  return {
+    articles,
+    sources,
+    searched: term,
+    note: articles.length
+      ? ""
+      : "Europe PMC, OpenAlex and PubMed returned no papers for this query.",
+    failed: failed.length ? failed : undefined,
+  };
+}
+
 // 5. Market Sizing
 async function fetchMarketData(query, aiClient) {
   // No market-research data source is connected. The model is not asked to estimate
@@ -1213,6 +1333,7 @@ app.post("/api/generate", async (req, res) => {
       "market_data",
       "patents",
       "clinical_trials",
+      "literature",
       "web_signals",
       "exim_sourcing",
     ];
@@ -1226,6 +1347,7 @@ app.post("/api/generate", async (req, res) => {
       "market_data",
       "patents",
       "clinical_trials",
+      "literature",
       "web_signals",
     ]; // Default
 
@@ -1310,6 +1432,11 @@ app.post("/api/generate", async (req, res) => {
                 prompt,
                 getAgentAi("clinical_trials"),
               ),
+            };
+            break;
+          case "literature":
+            data = {
+              literature: await fetchLiterature(prompt),
             };
             break;
           case "web_signals":
