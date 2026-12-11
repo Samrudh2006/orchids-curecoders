@@ -1,3 +1,11 @@
+// UNUSED FIXTURE DATA. DO NOT IMPORT THIS INTO A USER-FACING PATH.
+//
+// Every number below (market sizes, shares, growth rates) is invented. Nothing
+// in the app imports this file, and nothing should: the product rule for this
+// repo is that no demo, mock, sample or fake data reaches a visitor, and every
+// figure a user sees must come from a real source. It is kept only as a record
+// of what the early prototype returned. If you need data, call the agent.
+//
 // High-fidelity structured mock answers for the top 10 obesity/GLP-1 pharmaceutical queries.
 // This ensures premium data representations and syntheses even when external APIs or AI keys are unavailable.
 

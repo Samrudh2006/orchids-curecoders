@@ -96,7 +96,10 @@ export const generateAgentData = async (agentName: AgentName, prompt: string, fi
     }
 };
 
-export const synthesizeResults = async (results: AgentResultData[], prompt: string): Promise<string> => {
+export const synthesizeResults = async (
+    results: AgentResultData[],
+    prompt: string,
+): Promise<{ synthesis: string; voiceSummary: string; degraded: boolean }> => {
     try {
         const response = await fetch(`${BACKEND_URL}/api/synthesize`, {
             method: 'POST',
@@ -107,21 +110,45 @@ export const synthesizeResults = async (results: AgentResultData[], prompt: stri
             body: JSON.stringify({ results, prompt })
         });
 
+        const data = await response.json().catch(() => ({}));
         if (!response.ok) {
-            throw new Error(`Synthesis server responded with status: ${response.status}`);
+            throw new Error(data.error || `Synthesis server responded with status: ${response.status}`);
         }
-
-        const data = await response.json();
+        if (!data.synthesis) {
+            throw new Error("The synthesis response had no text.");
+        }
+        const provider = typeof data.provider === "string" ? data.provider : "";
         return {
-            synthesis: data.synthesis,
-            voiceSummary: data.voiceSummary
+            synthesis: provider
+                ? `${data.synthesis}\n\n---\n\nSummary produced by the ${provider} provider.`
+                : data.synthesis,
+            voiceSummary: data.voiceSummary || "",
+            // The server marks a run it could not summarize, so the UI does not claim
+            // an analysis that never happened.
+            degraded: Boolean(data.degraded),
         };
     } catch (error) {
         console.error("Error in synthesizeResults:", error);
-        throw new AgentError(
-            "The Synthesis Agent failed to generate a summary.",
-            "This usually happens if the worker agents did not return enough data. Check if individual agents have errors and try again."
-        );
+        // Do not dead-end the run: report what the worker agents returned, in their
+        // own words, and say plainly that the summary model was unavailable.
+        const sections = results
+            .map((agent) => {
+                const payload: any = (agent as any).data || (agent as any).result;
+                if (!payload) return null;
+                const text = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+                return `### ${(agent as any).name || "Agent"}\n\n${text}`;
+            })
+            .filter(Boolean);
+        const reason = error instanceof Error ? error.message : "unknown error";
+        const synthesis =
+            `### Summary for ${prompt}\n\nThe summary model could not be reached (${reason}). ` +
+            `The agent results below are exactly what each source returned.\n\n` +
+            sections.join("\n\n");
+        return {
+            synthesis,
+            voiceSummary: "The summary model was unavailable. The agent results are on screen.",
+            degraded: true,
+        };
     }
 };
 
@@ -137,6 +164,11 @@ export const saveQueryResults = async (prompt: string, synthesis: string, agents
         });
         if (!response.ok) throw new Error("Failed to save query on server");
         const data = await response.json();
+        // Anonymous runs get a session token that owns the row. Keep it, or the
+        // report can never be reopened by this browser.
+        if (data && typeof data.guestToken === 'string' && data.guestToken) {
+            localStorage.setItem('curecoders_guest_token', data.guestToken);
+        }
         return data.queryId || '';
     } catch (error) {
         console.error("Failed to save query:", error);
