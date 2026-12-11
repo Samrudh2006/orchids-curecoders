@@ -365,7 +365,7 @@ const Architecture: React.FC = () => {
                               {agent.shortName.substring(0, 2)}
                             </div>
                             <h5 className="text-white text-xs font-semibold">{agent.shortName}</h5>
-                            <p className="text-slate-400 text-[10px] mt-1">{agent.dataSource}</p>
+                            <p className="text-slate-400 text-[10px] leading-tight mt-1 break-words">{agent.dataSource}</p>
                           </div>
                         ))}
                       </div>
@@ -384,7 +384,7 @@ const Architecture: React.FC = () => {
                               {agent.shortName.substring(0, 2)}
                             </div>
                             <h5 className="text-white text-xs font-semibold">{agent.shortName}</h5>
-                            <p className="text-slate-400 text-[10px] mt-1">{agent.dataSource}</p>
+                            <p className="text-slate-400 text-[10px] leading-tight mt-1 break-words">{agent.dataSource}</p>
                           </div>
                         ))}
                       </div>
