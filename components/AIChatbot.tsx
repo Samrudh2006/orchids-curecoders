@@ -53,11 +53,41 @@ const AIChatbot: React.FC = () => {
     voiceState,
   } = useVoiceAssistant();
   const [isOpen, setIsOpen] = useState(false);
+  // The little status dot used to pulse green no matter what. It now reports
+  // the assistant's real state, read from the same endpoint the app uses to
+  // decide which AI provider answers: green and pulsing only when a provider
+  // key is configured, grey while checking, amber when nothing is configured.
+  const [aiStatus, setAiStatus] = useState<'checking' | 'available' | 'unavailable'>('checking');
+  const [aiProvider, setAiProvider] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${getApiUrl()}/api/ai/providers`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const configured = Array.isArray(data && data.configured)
+          ? data.configured.filter((name: unknown): name is string => typeof name === 'string')
+          : [];
+        setAiProvider(configured[0] || '');
+        setAiStatus(configured.length > 0 ? 'available' : 'unavailable');
+      })
+      .catch(() => { if (!cancelled) setAiStatus('unavailable'); });
+    return () => { cancelled = true; };
+  }, []);
+  const aiStatusLabel =
+    aiStatus === 'available'
+      ? `AI service available${aiProvider ? `: ${aiProvider}` : ''}`
+      : aiStatus === 'checking'
+        ? 'Checking the AI service'
+        : 'AI service not configured';
+  const aiDotClass =
+    aiStatus === 'available' ? 'bg-green-400 animate-pulse' : aiStatus === 'checking' ? 'bg-slate-300' : 'bg-amber-400';
   const [isExpanded, setIsExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([getInitialMessage()]);
   const [inputValue, setInputValue] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -89,13 +119,25 @@ const AIChatbot: React.FC = () => {
     localStorage.removeItem(STORAGE_KEY);
   };
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const scrollToBottom = (smooth = true) => {
+    const el = messagesRef.current;
+    if (!el) return;
+    if (smooth && typeof el.scrollTo === "function") {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
   };
 
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const id = requestAnimationFrame(() => scrollToBottom(false));
+    return () => cancelAnimationFrame(id);
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && inputRef.current) {
@@ -117,13 +159,14 @@ const AIChatbot: React.FC = () => {
     const currentInput = inputValue;
     setInputValue("");
     setIsLoading(true);
+    let botId: string | null = null;
 
     try {
       // Stream the AI response token-by-token so the bot text appears
       // immediately, then synthesize speech asynchronously (TTS no longer
       // blocks the chat UI).
       let fullText = "";
-      const botId = (Date.now() + 1).toString();
+      botId = (Date.now() + 1).toString();
       const botMessage: Message = {
         id: botId,
         content: "",
@@ -158,6 +201,11 @@ const AIChatbot: React.FC = () => {
         }
       }
 
+      // An empty reply (proxy error page, blank model output) is a failure, not a message.
+      if (!fullText.trim()) {
+        throw new Error("Empty reply from the chat service");
+      }
+
       // Finalize the message and kick off TTS asynchronously.
       setMessages((prev) =>
         prev.map((m) => (m.id === botId ? { ...m, isTyping: false } : m)),
@@ -172,6 +220,8 @@ const AIChatbot: React.FC = () => {
       }
     } catch (error) {
       console.error("Chat error:", error);
+      // Drop the empty placeholder bubble so no typing indicator is left behind.
+      setMessages((prev) => prev.filter((m) => !(botId && m.id === botId && !m.content)));
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         content: "Sorry, I had trouble connecting to the server.",
@@ -219,17 +269,18 @@ const AIChatbot: React.FC = () => {
       {/* Inline Button - Always visible in position */}
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center justify-center gap-3 w-full py-4 px-6 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-600 hover:via-teal-600 hover:to-cyan-600 text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02] group"
+        className="flex items-center justify-center gap-3 w-full py-4 px-6 bg-gradient-to-r from-emerald-700 via-teal-700 to-primary hover:from-emerald-800 hover:via-teal-800 hover:to-primary-dark text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02] group"
       >
         <div className="relative flex-shrink-0">
           <div className="w-8 h-8 rounded-full overflow-hidden border border-white/50 bg-white">
             <img
-              src="/assistant-avatar.png"
+              src="/assistant-avatar.webp"
               alt="AI Assistant"
               className="w-full h-full object-cover"
             />
           </div>
-          <div className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-green-400 rounded-full animate-pulse border-2 border-white"></div>
+          <div className={`absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${aiDotClass}`} aria-hidden="true"></div>
+          <span className="sr-only">{aiStatusLabel}</span>
         </div>
         <span className="text-lg">AI Chat Assistant</span>
         <MessageCircle className="w-5 h-5 opacity-80 group-hover:opacity-100 transition-opacity" />
@@ -242,7 +293,7 @@ const AIChatbot: React.FC = () => {
           onClick={() => setIsOpen(false)}
         >
           <div
-            className={`${isExpanded ? "w-full h-full max-w-none" : "w-full max-w-lg h-[600px]"} bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col transition-all duration-300 overflow-hidden`}
+            className={`${isExpanded ? "w-full h-full max-w-none" : "w-full max-w-lg h-[600px] max-h-[calc(100dvh-1.5rem)]"} bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col transition-all duration-300 overflow-hidden`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -251,12 +302,13 @@ const AIChatbot: React.FC = () => {
                 <div className="relative">
                   <div className="flex items-center justify-center w-12 h-12 rounded-xl overflow-hidden border border-teal-500 bg-white shadow-lg">
                     <img
-                      src="/assistant-avatar.png"
+                      src="/assistant-avatar.webp"
                       alt="AI Assistant"
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse"></div>
+                  <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-white dark:border-slate-900 ${aiDotClass}`} aria-hidden="true"></div>
+                  <span className="sr-only">{aiStatusLabel}</span>
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-800 dark:text-slate-200 text-lg">
@@ -299,20 +351,23 @@ const AIChatbot: React.FC = () => {
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50 dark:bg-slate-900/50">
+            <div
+              ref={messagesRef}
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4 bg-slate-50/50 dark:bg-slate-900/50"
+            >
               {messages.map((message) => (
                 <div
                   key={message.id}
                   className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[85%] ${message.sender === "user" ? "bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white" : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-md border border-slate-100 dark:border-slate-700"} rounded-2xl px-4 py-3`}
+                    className={`max-w-[85%] ${message.sender === "user" ? "bg-gradient-to-r from-emerald-500 via-teal-500 to-primary text-white" : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-md border border-slate-100 dark:border-slate-700"} rounded-2xl px-4 py-3`}
                   >
                     <div className="flex items-start space-x-3">
                       {message.sender === "bot" && (
                         <div className="w-8 h-8 rounded-full overflow-hidden border border-teal-100 dark:border-teal-900 bg-white flex-shrink-0 mt-0.5 shadow-sm">
                           <img
-                            src="/assistant-avatar.png"
+                            src="/assistant-avatar.webp"
                             alt="AI Assistant"
                             className="w-full h-full object-cover"
                           />
@@ -349,7 +404,7 @@ const AIChatbot: React.FC = () => {
                     <div className="flex items-center space-x-3">
                       <div className="w-8 h-8 rounded-full overflow-hidden border border-teal-100 dark:border-teal-900 bg-white flex-shrink-0 shadow-sm">
                         <img
-                          src="/assistant-avatar.png"
+                          src="/assistant-avatar.webp"
                           alt="AI Assistant"
                           className="w-full h-full object-cover"
                         />
@@ -378,12 +433,12 @@ const AIChatbot: React.FC = () => {
                 <p className="text-xs text-slate-500 dark:text-slate-400 mb-2 font-semibold uppercase tracking-wide">
                   Quick questions:
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                   {quickQuestions.map((question, index) => (
                     <button
                       key={index}
                       onClick={() => setInputValue(question)}
-                      className="text-xs px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-teal-100 dark:hover:bg-teal-900/30 hover:text-teal-700 dark:hover:text-teal-400 rounded-full transition-all duration-200 border border-transparent hover:border-teal-300 dark:hover:border-teal-800 font-medium"
+                      className="flex-shrink-0 whitespace-nowrap text-xs px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-teal-100 dark:hover:bg-teal-900/30 hover:text-teal-700 dark:hover:text-teal-400 rounded-full transition-all duration-200 border border-transparent hover:border-teal-300 dark:hover:border-teal-800 font-medium"
                     >
                       {question}
                     </button>
@@ -447,7 +502,7 @@ const AIChatbot: React.FC = () => {
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                     onKeyPress={handleKeyPress}
-                    placeholder="Ask me anything about CureCoders..."
+                    placeholder="Ask me anything..."
                     className="w-full px-4 py-3 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-200"
                     disabled={isLoading}
                   />
@@ -457,7 +512,7 @@ const AIChatbot: React.FC = () => {
                 <button
                   onClick={handleSendMessage}
                   disabled={!inputValue.trim() || isLoading}
-                  className="flex-shrink-0 p-3.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-600 hover:via-teal-600 hover:to-cyan-600 disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-600 dark:disabled:to-slate-700 text-white rounded-xl transition-all duration-200 disabled:cursor-not-allowed shadow-lg hover:shadow-xl disabled:shadow-none transform hover:scale-105 disabled:scale-100"
+                  className="flex-shrink-0 p-3.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-primary hover:from-emerald-600 hover:via-teal-600 hover:to-primary-dark disabled:from-slate-300 disabled:to-slate-400 dark:disabled:from-slate-600 dark:disabled:to-slate-700 text-white rounded-xl transition-all duration-200 disabled:cursor-not-allowed shadow-lg hover:shadow-xl disabled:shadow-none transform hover:scale-105 disabled:scale-100"
                   title="Send message"
                 >
                   <Send className="w-5 h-5" />

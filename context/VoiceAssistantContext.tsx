@@ -365,6 +365,18 @@ export const VoiceAssistantProvider: React.FC<VoiceAssistantProviderProps> = ({
         const result = await chatRequest(transcript, "en-IN");
         fullText = result.text || "";
       }
+      if (!fullText.trim()) {
+        // Empty model reply (proxy error page, blank output): say so instead of
+        // leaving the panel blank and playing silence.
+        const emptyReply =
+          "Sorry, I had trouble processing your voice. Please try again.";
+        setVoiceState(VOICE_STATES.ERROR);
+        setLastResponse(emptyReply);
+        speak(emptyReply);
+        setTimeout(() => setVoiceState(VOICE_STATES.IDLE), 1500);
+        perfLog("Total (empty reply)", totalStart);
+        return;
+      }
       setLastResponse(fullText);
       const llmMs = Date.now() - llmStart;
       perfLog("LLM", llmStart, `chars=${fullText.length}`);
@@ -408,10 +420,11 @@ export const VoiceAssistantProvider: React.FC<VoiceAssistantProviderProps> = ({
       console.error("Voice chat error:", error);
       setIsListening(false);
       setVoiceState(VOICE_STATES.ERROR);
-      speak(
-        error?.message ||
-          "Sorry, I had trouble processing your voice. Please try again.",
-      );
+      const failureMessage =
+        "Sorry, I had trouble processing your voice. Please try again.";
+      // Keep the panel readable: show the plain message, log the technical one.
+      setLastResponse(failureMessage);
+      speak(failureMessage);
       setTimeout(() => setVoiceState(VOICE_STATES.IDLE), 1500);
       perfLog("Total (error)", totalStart);
     } finally {
@@ -548,14 +561,14 @@ export const VoiceAssistantProvider: React.FC<VoiceAssistantProviderProps> = ({
           "Analyzing clinical data patterns, endpoint strategies, and regulatory approval pathways.",
         ],
         synthesis: [
-          "Synthesizing insights from all pharmaceutical intelligence agents. This is where the magic happens!",
+          "Synthesizing the agent findings now.",
           "Integrating findings across market, patent, and clinical domains to generate comprehensive pharmaceutical intelligence.",
           "Combining specialized insights into actionable pharmaceutical strategies and recommendations.",
         ],
         completion: [
-          "Analysis complete! I've uncovered remarkable pharmaceutical opportunities with significant therapeutic and commercial potential.",
-          "Research finished! The insights reveal exciting possibilities for drug development and market entry strategies.",
-          "Investigation concluded! Your pharmaceutical intelligence report contains breakthrough insights that could transform patient outcomes.",
+          "Analysis complete. The report is ready to read.",
+          "Research finished. Open the report to see what came back.",
+          "The run is finished and the report is ready.",
         ],
       };
 
@@ -575,12 +588,13 @@ export const VoiceAssistantProvider: React.FC<VoiceAssistantProviderProps> = ({
     (discoveryType: string, significance?: string) => {
       if (!isEnabled) return;
 
+      // Say the run finished, not that it found something. The previous lines
+      // announced "outstanding discoveries" before anything had been read, and
+      // were spoken even when an agent came back empty.
       const celebrations = [
-        `Outstanding discovery! This ${discoveryType} analysis reveals breakthrough therapeutic opportunities that could revolutionize patient care.`,
-        `Remarkable findings! Your ${discoveryType} research has uncovered pharmaceutical innovations with tremendous potential for improving human health.`,
-        `Exceptional results! This ${discoveryType} investigation demonstrates the power of artificial intelligence in pharmaceutical discovery.`,
-        `Brilliant insights! The ${discoveryType} analysis shows promise for addressing significant unmet medical needs.`,
-        `Extraordinary findings! Your ${discoveryType} research reveals opportunities that could advance the future of medicine.`,
+        `The ${discoveryType} analysis has finished. The report is ready to read.`,
+        `Your ${discoveryType} analysis is complete. Open the report to see what came back.`,
+        `The ${discoveryType} run has finished and the report is ready.`,
       ];
 
       const message =

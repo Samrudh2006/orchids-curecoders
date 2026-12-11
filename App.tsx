@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import NotFound from './components/NotFound';
 import {
   BrowserRouter as Router,
   Routes,
@@ -11,23 +12,39 @@ import { QueryLimitProvider } from "./context/QueryLimitContext";
 import ARIAEnhancedWrapper from "./components/ARIAEnhancedWrapper";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import SeoManager from "./components/SeoManager";
 import Home from "./pages/Home";
-import History from "./pages/History";
-import Architecture from "./pages/Architecture";
-import SampleOutputs from "./pages/SampleOutputs";
-import MockAPIs from "./pages/MockAPIs";
-import StrategicQueries from "./pages/StrategicQueries";
-import ProductJourney from "./pages/ProductJourney";
-import ReportsDemo from "./pages/ReportsDemo";
-import Payment from "./pages/Payment";
-import SearchModal from "./components/SearchModal";
-import ComparisonTool from "./components/ComparisonTool";
-import CollaborationPanel from "./components/CollaborationPanel";
-import BookmarksManager from "./components/BookmarksManager";
-import KeyboardShortcutsModal from "./components/KeyboardShortcutsModal";
-import VoiceChatWidget from "./components/VoiceChatWidget";
+
+// Everything except the landing page is split out, so a first visit only
+// downloads the route the visitor asked for.
+const History = React.lazy(() => import("./pages/History"));
+const Architecture = React.lazy(() => import("./pages/Architecture"));
+const SampleOutputs = React.lazy(() => import("./pages/SampleOutputs"));
+const MockAPIs = React.lazy(() => import("./pages/MockAPIs"));
+const StrategicQueries = React.lazy(() => import("./pages/StrategicQueries"));
+const ProductJourney = React.lazy(() => import("./pages/ProductJourney"));
+const ReportsDemo = React.lazy(() => import("./pages/ReportsDemo"));
+const Payment = React.lazy(() => import("./pages/Payment"));
+const Privacy = React.lazy(() => import("./pages/Privacy"));
+const Terms = React.lazy(() => import("./pages/Terms"));
+const SearchModal = React.lazy(() => import("./components/SearchModal"));
+const ComparisonTool = React.lazy(() => import("./components/ComparisonTool"));
+const CollaborationPanel = React.lazy(() => import("./components/CollaborationPanel"));
+const BookmarksManager = React.lazy(() => import("./components/BookmarksManager"));
+const KeyboardShortcutsModal = React.lazy(() => import("./components/KeyboardShortcutsModal"));
+const VoiceChatWidget = React.lazy(() => import("./components/VoiceChatWidget"));
+const VoiceEnableRow = React.lazy(() => import("./components/VoiceEnableRow"));
+const LoginModal = React.lazy(() => import("./components/LoginModal"));
+
+function RouteFallback() {
+  return (
+    <div role="status" aria-live="polite" className="flex min-h-[calc(100dvh-4rem)] items-center justify-center">
+      <span className="sr-only">Loading page</span>
+      <span className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-primary" aria-hidden="true" />
+    </div>
+  );
+}
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
-import LoginModal from "./components/LoginModal";
 import { useAppContext } from "./hooks/useAppContext";
 import LockedFeatureGate from "./components/LockedFeatureGate";
 
@@ -98,6 +115,15 @@ function AppContent() {
 
   return (
     <div className="bg-slate-50 dark:bg-slate-900 min-h-screen text-slate-800 dark:text-slate-200 font-sans transition-colors duration-300">
+      {/* First focusable element on every page, so one Tab reaches it. */}
+      <nav aria-label="Skip links">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[80] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-900 focus:shadow-lg dark:focus:bg-slate-800 dark:focus:text-white"
+      >
+        Skip to content
+      </a>
+      </nav>
       <Header
         onOpenSearch={() => setShowSearch(true)}
         onOpenBookmarks={() => setShowBookmarks(true)}
@@ -105,7 +131,14 @@ function AppContent() {
         onOpenCollaboration={() => setShowCollaboration(true)}
         onOpenLogin={() => setShowLogin(true)}
       />
-      <main>
+      {/* Phone-only, in the flow: the wide "Enable voice" pill cannot float
+          over a full-width card without covering it. */}
+      <React.Suspense fallback={null}>
+        <VoiceEnableRow />
+      </React.Suspense>
+      <main id="main-content" tabIndex={-1}>
+        <SeoManager />
+        <React.Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route
@@ -119,82 +152,88 @@ function AppContent() {
           <Route
             path="/architecture"
             element={
-              <LockedFeatureGate featureName="Platform Architecture" isFullPage>
-                <Architecture />
-              </LockedFeatureGate>
+              <Architecture />
             }
           />
           <Route
             path="/samples"
             element={
-              <LockedFeatureGate featureName="Sample Outputs" isFullPage>
-                <SampleOutputs />
-              </LockedFeatureGate>
+              <SampleOutputs />
             }
           />
           <Route
             path="/apis"
             element={
-              <LockedFeatureGate featureName="Mock API Integrations" isFullPage>
-                <MockAPIs />
-              </LockedFeatureGate>
+              <MockAPIs />
             }
           />
           <Route
             path="/queries"
             element={
-              <LockedFeatureGate featureName="Strategic Queries" isFullPage>
-                <StrategicQueries />
-              </LockedFeatureGate>
+              <StrategicQueries />
             }
           />
           <Route
             path="/journey"
             element={
-              <LockedFeatureGate featureName="Product Journey" isFullPage>
-                <ProductJourney />
-              </LockedFeatureGate>
+              <ProductJourney />
             }
           />
           <Route
             path="/reports"
             element={
-              <LockedFeatureGate featureName="Reports Demo" isFullPage>
-                <ReportsDemo />
-              </LockedFeatureGate>
+              <ReportsDemo />
             }
           />
           <Route path="/payment" element={<Payment />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
+        </React.Suspense>
       </main>
       <Footer />
 
-      <SearchModal
-        isOpen={showSearch}
-        onClose={() => setShowSearch(false)}
-        onSearch={handleSearch}
-      />
-      <ComparisonTool
-        isOpen={showComparison}
-        onClose={() => setShowComparison(false)}
-      />
-      <CollaborationPanel
-        isOpen={showCollaboration}
-        onClose={() => setShowCollaboration(false)}
-      />
-      <BookmarksManager
-        isOpen={showBookmarks}
-        onClose={() => setShowBookmarks(false)}
-      />
-      <KeyboardShortcutsModal
-        isOpen={showShortcuts}
-        onClose={() => setShowShortcuts(false)}
-      />
-      <LoginModal
-        isOpen={showLogin}
-        onClose={() => setShowLogin(false)}
-        onLoginSuccess={login}
-      />
+      {/* Each dialog is mounted when it opens. Rendering them closed made the
+          browser fetch and parse every one of these chunks on first paint. */}
+      {showSearch && (
+        <SearchModal
+          isOpen
+          onClose={() => setShowSearch(false)}
+          onSearch={handleSearch}
+        />
+      )}
+      {showComparison && (
+        <ComparisonTool
+          isOpen
+          onClose={() => setShowComparison(false)}
+        />
+      )}
+      {showCollaboration && (
+        <CollaborationPanel
+          isOpen
+          onClose={() => setShowCollaboration(false)}
+        />
+      )}
+      {showBookmarks && (
+        <BookmarksManager
+          isOpen
+          onClose={() => setShowBookmarks(false)}
+        />
+      )}
+      {showShortcuts && (
+        <KeyboardShortcutsModal
+          isOpen
+          onClose={() => setShowShortcuts(false)}
+        />
+      )}
+      {showLogin && (
+        <LoginModal
+          isOpen
+          onClose={() => setShowLogin(false)}
+          onLoginSuccess={login}
+        />
+      )}
       <VoiceChatWidget />
     </div>
   );

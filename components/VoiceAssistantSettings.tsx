@@ -79,7 +79,7 @@ const VoiceAssistantSettings: React.FC = () => {
   if (showWelcome) {
     return (
       <div className="fixed bottom-24 right-6 z-[60] max-w-sm animate-slide-in-right">
-        <div className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white p-4 rounded-xl shadow-2xl border border-cyan-300">
+        <div className="bg-gradient-to-r from-primary to-blue-600 text-white p-4 rounded-xl shadow-2xl border border-cyan-300">
           <div className="flex items-start space-x-3">
             <div className="flex-shrink-0">
               <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
@@ -144,7 +144,7 @@ const VoiceAssistantSettings: React.FC = () => {
                 className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
                   isEnabled 
                     ? 'bg-red-500 hover:bg-red-600 text-white shadow-md' 
-                    : 'bg-cyan-500 hover:bg-cyan-600 text-white shadow-md'
+                    : 'bg-primary hover:bg-primary-dark text-white shadow-md'
                 }`}
               >
                 {isEnabled ? 'Disable' : 'Enable'}
@@ -197,7 +197,7 @@ const VoiceAssistantSettings: React.FC = () => {
                       <button
                         onClick={() => updatePreference(key as keyof VoicePreferences, !value)}
                         className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                          value ? 'bg-cyan-500' : 'bg-slate-300 dark:bg-slate-600'
+                          value ? 'bg-primary' : 'bg-slate-300 dark:bg-slate-600'
                         }`}
                       >
                         <span
@@ -243,7 +243,7 @@ const VoiceAssistantSettings: React.FC = () => {
             isEnabled
               ? isSpeaking
                 ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white animate-pulse'
-                : 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-600 hover:to-blue-700'
+                : 'bg-gradient-to-r from-primary to-blue-600 text-white hover:from-primary-dark hover:to-blue-700'
               : 'bg-slate-600 hover:bg-slate-500 text-slate-300'
           }`}
           title={isEnabled ? (isSpeaking ? 'ARIA is speaking...' : 'ARIA is ready - Click to disable') : 'Enable voice assistant'}

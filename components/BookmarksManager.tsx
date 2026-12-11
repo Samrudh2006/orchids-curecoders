@@ -11,6 +11,22 @@ interface BookmarkedQuery {
   tags: string[];
 }
 
+// The API is trusted for the shape it promises, but a proxy page, an error
+// body or a schema change can still hand us entries that are not bookmarks.
+// Normalising here means the panel can never crash the whole app on one bad
+// row: anything without an id cannot be opened, retagged or deleted anyway.
+const toBookmark = (value: unknown): BookmarkedQuery | null => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  if (typeof row.id !== 'string' || row.id === '') return null;
+  return {
+    id: row.id,
+    query: typeof row.query === 'string' ? row.query : '',
+    timestamp: typeof row.timestamp === 'string' ? row.timestamp : '',
+    tags: Array.isArray(row.tags) ? row.tags.filter((tag): tag is string => typeof tag === 'string') : [],
+  };
+};
+
 interface BookmarksManagerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -27,8 +43,10 @@ export default function BookmarksManager({ isOpen, onClose }: BookmarksManagerPr
       fetch(`${getApiUrl()}/api/bookmarks`, {
         headers: getAuthHeaders()
       })
-        .then(res => res.json())
-        .then(data => setBookmarks(data))
+        .then(res => (res.ok ? res.json() : []))
+        // Anything that is not a list (an error body, a proxy page) used to be
+        // stored as-is and then break the whole page on the first .filter().
+        .then(data => setBookmarks(Array.isArray(data) ? data.map(toBookmark).filter((b): b is BookmarkedQuery => b !== null) : []))
         .catch(err => console.error('Error fetching bookmarks:', err));
     }
   }, [isOpen, user]);
@@ -97,10 +115,13 @@ export default function BookmarksManager({ isOpen, onClose }: BookmarksManagerPr
     onClose();
   };
 
-  const filteredBookmarks = bookmarks.filter(b => 
-    b.query.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    b.tags.some(t => t.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const needle = searchTerm.trim().toLowerCase();
+  const filteredBookmarks = needle
+    ? bookmarks.filter(b =>
+        b.query.toLowerCase().includes(needle) ||
+        b.tags.some(t => t.toLowerCase().includes(needle))
+      )
+    : bookmarks;
 
   if (!isOpen) return null;
 
@@ -117,7 +138,7 @@ export default function BookmarksManager({ isOpen, onClose }: BookmarksManagerPr
               <p className="text-sm text-slate-500 dark:text-slate-400">Your saved research queries</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors">
+          <button onClick={onClose} aria-label="Close" className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors">
             <X className="w-6 h-6 text-slate-500" />
           </button>
         </div>
@@ -161,7 +182,7 @@ export default function BookmarksManager({ isOpen, onClose }: BookmarksManagerPr
                           <p className="font-medium text-slate-800 dark:text-white">{bookmark.query}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
                             <Clock className="w-3 h-3" />
-                            {new Date(bookmark.timestamp).toLocaleDateString()}
+                            {bookmark.timestamp ? new Date(bookmark.timestamp).toLocaleDateString() : 'Date not recorded'}
                           </p>
                         </div>
                         <div className="flex items-center gap-1">

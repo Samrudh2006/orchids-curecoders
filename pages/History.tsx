@@ -1,17 +1,57 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAppContext } from '../hooks/useAppContext';
 import { useVoiceFeatures } from '../hooks/useVoiceFeatures';
-import { History as HistoryIcon, Trash2, ExternalLink, Calendar, Search, Filter } from '../components/Icons';
+import { History as HistoryIcon, Trash2, Pencil, Calendar, Search, Filter } from '../components/Icons';
+import {
+  readBrowserHistory,
+  removeBrowserHistoryEntry,
+  clearBrowserHistory,
+  mergeHistory,
+  type BrowserHistoryEntry,
+} from '../services/browserHistory';
+import {
+  fetchServerHistory,
+  deleteServerHistoryRun,
+  deleteAllServerHistory,
+} from '../services/historyApi';
 
 const History = () => {
   const navigate = useNavigate();
-  const { searchHistory, runMasterAgent } = useAppContext();
+  const [searchParams] = useSearchParams();
+  const { searchHistory, user } = useAppContext();
   const { speakSectionWelcome, explainFeature, isVoiceEnabled } = useVoiceFeatures();
+  // A link from the search box arrives as /history?q=<prompt>, so the filter
+  // starts on the run the visitor picked instead of the whole list.
+  const linkedQuery = searchParams.get('q') || '';
+  const [entries, setEntries] = useState<BrowserHistoryEntry[]>(() => readBrowserHistory());
+  const [loadingSaved, setLoadingSaved] = useState(Boolean(user));
+  const [historyError, setHistoryError] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(linkedQuery);
   const [dateFilter, setDateFilter] = useState('all');
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(Boolean(linkedQuery));
+
+  // The account's saved runs, merged over this browser's own record.
+  useEffect(() => {
+    let cancelled = false;
+    if (!user) {
+      setLoadingSaved(false);
+      return;
+    }
+    setLoadingSaved(true);
+    fetchServerHistory()
+      .then((saved) => {
+        if (cancelled) return;
+        setEntries((current) => mergeHistory(saved, current));
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSaved(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (isVoiceEnabled) {
@@ -19,37 +59,45 @@ const History = () => {
     }
   }, []);
 
+  // Hands the prompt back to the box on the home page so it can be edited and
+  // run deliberately. It used to start the run itself, which spent a query on
+  // one tap and left no chance to change the wording.
   const handleReplay = (prompt: string) => {
-    runMasterAgent(prompt);
-    navigate('/');
+    navigate('/', { state: { prefill: prompt } });
   };
 
-  const handleDelete = (id: string, event: React.MouseEvent) => {
+  const handleDelete = async (entry: BrowserHistoryEntry, event: React.MouseEvent) => {
     event.stopPropagation();
-    const storedHistory = localStorage.getItem('searchHistoryDetailed');
-    if (storedHistory) {
-      const history = JSON.parse(storedHistory);
-      const updated = history.filter((item: any) => item.id !== id);
-      localStorage.setItem('searchHistoryDetailed', JSON.stringify(updated));
-      window.location.reload();
+    if (!window.confirm('Delete this run from your history? This cannot be undone.')) return;
+    setHistoryError('');
+    if (entry.queryId) {
+      const deleted = await deleteServerHistoryRun(entry.queryId);
+      if (!deleted) {
+        setHistoryError('That run is still saved on your account. Check your connection and try again.');
+        return;
+      }
     }
+    removeBrowserHistoryEntry(entry.id);
+    setEntries((current) => current.filter((item) => item.id !== entry.id));
   };
 
-  const handleClearAll = () => {
-    if (window.confirm('Are you sure you want to clear all history?')) {
-      localStorage.removeItem('searchHistoryDetailed');
-      window.location.reload();
+  const handleClearAll = async () => {
+    if (!window.confirm('Are you sure you want to clear all history?')) return;
+    setHistoryError('');
+    if (user) {
+      const cleared = await deleteAllServerHistory();
+      if (!cleared) {
+        setHistoryError('Your saved runs are still on your account. Check your connection and try again.');
+        return;
+      }
     }
-  };
-
-  const getDetailedHistory = () => {
-    const stored = localStorage.getItem('searchHistoryDetailed');
-    return stored ? JSON.parse(stored) : [];
+    clearBrowserHistory();
+    setEntries([]);
   };
 
   // Advanced filtering and search
   const filteredHistory = useMemo(() => {
-    let history = getDetailedHistory();
+    let history = entries;
     
     // Search filter
     if (searchQuery.trim()) {
@@ -78,9 +126,9 @@ const History = () => {
     }
     
     return history;
-  }, [searchQuery, dateFilter]);
+  }, [entries, searchQuery, dateFilter]);
 
-  const detailedHistory = getDetailedHistory();
+  const detailedHistory = entries;
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -99,21 +147,14 @@ const History = () => {
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
       <div className="max-w-5xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate('/')}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-            >
-              ← Back to Home
-            </button>
-            <HistoryIcon className="w-8 h-8 text-primary" />
-            <h1 className="font-display text-3xl font-bold text-slate-800 dark:text-slate-100">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 sm:text-5xl">
               Search History
             </h1>
           </div>
           {detailedHistory.length > 0 && (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={() => setShowFilters(!showFilters)}
                 className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
@@ -123,7 +164,7 @@ const History = () => {
               </button>
               <button
                 onClick={handleClearAll}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
                 Clear All
@@ -139,12 +180,13 @@ const History = () => {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* Search Input */}
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                  <label htmlFor="history-keyword-filter" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
                     Search in queries and summaries
                   </label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
+                      id="history-keyword-filter"
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
@@ -156,10 +198,11 @@ const History = () => {
 
                 {/* Date Filter */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                  <label htmlFor="history-date-filter" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
                     Time Period
                   </label>
                   <select
+                    id="history-date-filter"
                     value={dateFilter}
                     onChange={(e) => setDateFilter(e.target.value)}
                     className="w-full px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-primary focus:border-transparent"
@@ -185,18 +228,31 @@ const History = () => {
           </div>
         )}
 
-        {detailedHistory.length === 0 ? (
+        {historyError && (
+          <p
+            role="alert"
+            className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300"
+          >
+            {historyError}
+          </p>
+        )}
+
+        {detailedHistory.length === 0 && loadingSaved ? (
+          <div role="status" className="py-16 text-center text-slate-500 dark:text-slate-400">
+            Loading your saved runs...
+          </div>
+        ) : detailedHistory.length === 0 ? (
           <div className="text-center py-16">
             <HistoryIcon className="w-16 h-16 text-slate-300 dark:text-slate-600 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-slate-600 dark:text-slate-400 mb-2">
               No search history yet
             </h3>
-            <p className="text-slate-500 dark:text-slate-500 mb-6">
+            <p className="text-slate-600 dark:text-slate-400 mb-6">
               Start by running your first query from the home page
             </p>
             <button
               onClick={() => navigate('/')}
-              className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-white bg-primary rounded-lg hover:bg-primary-light transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-white bg-primary rounded-lg hover:bg-primary-dark transition-colors"
             >
               Go to Home
             </button>
@@ -207,7 +263,7 @@ const History = () => {
             <h3 className="text-xl font-semibold text-slate-600 dark:text-slate-400 mb-2">
               No results found
             </h3>
-            <p className="text-slate-500 dark:text-slate-500 mb-6">
+            <p className="text-slate-600 dark:text-slate-400 mb-6">
               Try adjusting your search terms or filters
             </p>
             <button
@@ -215,7 +271,7 @@ const History = () => {
                 setSearchQuery('');
                 setDateFilter('all');
               }}
-              className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-primary border border-primary rounded-lg hover:bg-primary hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-primary dark:text-primary-light border border-primary rounded-lg hover:bg-primary hover:text-white transition-colors"
             >
               Clear Filters
             </button>
@@ -243,7 +299,7 @@ const History = () => {
                         <div className="mt-3">
                           <button
                             onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
-                            className="text-sm text-primary hover:text-primary-light font-medium"
+                            className="text-sm text-primary dark:text-primary-light hover:text-primary-light font-medium"
                           >
                             {expandedId === item.id ? 'Hide Summary' : 'Show Summary'}
                           </button>
@@ -255,28 +311,29 @@ const History = () => {
                         </div>
                       )}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         onClick={() => handleReplay(item.prompt)}
-                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-light transition-colors"
-                        title="Run this query again"
+                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary-dark"
+                        title="Open this query in the box to edit and run it"
                       >
-                        <ExternalLink className="w-4 h-4" />
+                        <Pencil className="h-4 w-4" />
                         Replay
                       </button>
                       <button
-                        onClick={(e) => handleDelete(item.id, e)}
-                        className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+                        onClick={(e) => handleDelete(item, e)}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                         title="Delete this entry"
+                        aria-label={`Delete the run "${item.prompt}"`}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
                   {item.agentCount && (
-                    <div className="mt-4 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                    <div className="mt-4 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                       <span className="inline-flex items-center px-2 py-1 bg-slate-100 dark:bg-slate-700 rounded">
-                        {item.agentCount} agents deployed
+                        {item.agentCount} agent{item.agentCount === 1 ? '' : 's'} deployed
                       </span>
                     </div>
                   )}

@@ -1,17 +1,28 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AgentName, AgentStatus } from '../types';
 import { QUICK_PROMPTS } from '../constants';
 import AgentCard from './AgentCard';
-import Dashboard from './Dashboard';
-import Report from './Report';
 import AIChatbot from './AIChatbot';
 import { Sparkles, UploadCloud, X, History as HistoryIcon, ChevronDown, FileText } from './Icons';
 import { useAppContext } from '../hooks/useAppContext';
 import { useVoiceFeatures } from '../hooks/useVoiceFeatures';
-import DocumentManager from './DocumentManager';
 import DragDropUpload from './DragDropUpload';
+import { loadPdfLibs, loadExcelLib, loadPptxLib } from "../services/lazyScripts";
 import getApiUrl from '../services/apiConfig';
+
+// Results, the print view and the document library only exist after a query or
+// a click, so their code is fetched then instead of with the first paint.
+const Dashboard = React.lazy(() => import('./Dashboard'));
+const Report = React.lazy(() => import('./Report'));
+const DocumentManager = React.lazy(() => import('./DocumentManager'));
+
+const ResultsFallback = () => (
+    <div role="status" className="min-h-[240px] flex items-center justify-center rounded-2xl border border-slate-200/60 dark:border-slate-700/40">
+        <span className="sr-only">Loading results</span>
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-primary" aria-hidden="true" />
+    </div>
+);
 
 const Workspace = () => {
     const {
@@ -26,6 +37,7 @@ const Workspace = () => {
         runMasterAgent,
         searchHistory,
         queryId,
+        token,
     } = useAppContext();
 
     const {
@@ -44,6 +56,20 @@ const Workspace = () => {
     const [showDocumentManager, setShowDocumentManager] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const reportRef = useRef<HTMLDivElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    // The Replay button on the history page arrives as router state: fill the
+    // box and put the caret in it, but leave starting the run to the visitor.
+    useEffect(() => {
+        const prefill = (location.state as { prefill?: string } | null)?.prefill;
+        if (!prefill) return;
+        setPrompt(prefill);
+        document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
+        setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 350);
+        navigate(location.pathname, { replace: true, state: null });
+    }, [location, navigate]);
 
     // Voice assistant effects
     useEffect(() => {
@@ -127,9 +153,11 @@ const Workspace = () => {
         });
     };
 
+    // Puts a past prompt back in the box instead of running it. A chip that
+    // looks like "use this query again" should not spend a run on one tap.
     const handleReplay = (pastPrompt: string) => {
         setPrompt(pastPrompt);
-        runMasterAgent(pastPrompt);
+        textareaRef.current?.focus();
     };
 
     // Advanced chart generation functions for PDF
@@ -141,12 +169,19 @@ const Workspace = () => {
 
         if (!ctx || !window.Chart) return;
 
+        // Only plot competitors that reported a share. A placeholder number would
+        // put invented market data in an exported report.
+        const withShare = competitors
+            .filter((c) => typeof c.marketShare === 'number' && Number.isFinite(c.marketShare))
+            .slice(0, 5);
+        if (withShare.length === 0) return;
+
         const chart = new window.Chart(ctx, {
             type: 'pie',
             data: {
-                labels: competitors.slice(0, 5).map(c => c.name || `Company ${competitors.indexOf(c) + 1}`),
+                labels: withShare.map(c => c.name || `Company ${competitors.indexOf(c) + 1}`),
                 datasets: [{
-                    data: competitors.slice(0, 5).map(c => c.marketShare || Math.random() * 30 + 5),
+                    data: withShare.map(c => c.marketShare),
                     backgroundColor: [
                         '#06b6d4', '#f59e0b', '#3b82f6', '#ef4444', '#10b981'
                     ],
@@ -370,7 +405,13 @@ const Workspace = () => {
     };
 
     const handleDownloadPdf = async () => {
-        // Check if libraries are loaded
+        // Export libraries are fetched on first use, so wait for them here.
+        try {
+            await loadPdfLibs();
+        } catch (error) {
+            alert("Could not load the PDF libraries. Check your connection and try again.");
+            return;
+        }
         const html2canvas = window.html2canvas;
         const jsPDF = window.jspdf?.jsPDF;
         const Chart = window.Chart;
@@ -419,7 +460,7 @@ const Workspace = () => {
             pdf.setFillColor(30, 41, 59); // Dark pharmaceutical theme
             pdf.rect(0, 0, pageWidth, pageHeight, 'F');
 
-            // Add CureCoders logo area (simulated)
+            // Add the CureCoders logo mark to the cover page
             pdf.setFillColor(6, 182, 212, 0.2); // Primary color with transparency
             pdf.circle(pageWidth / 2, 80, 30, 'F');
 
@@ -573,12 +614,43 @@ const Workspace = () => {
         }
     };
 
-    const handleExportExcel = () => {
+    // Downloads a server-rendered report with the token in the Authorization
+    // header, so a signed-in user's token never ends up in a URL or an access log.
+    const downloadServerReport = async (kind: 'excel' | 'pptx') => {
+        try {
+            const res = await fetch(`${getApiUrl()}/api/reports/${kind}?queryId=${queryId}`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            });
+            if (!res.ok) {
+                alert((await res.text()) || `Download failed (${res.status}).`);
+                return;
+            }
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `CureCoders_Report_${new Date().toISOString().split('T')[0]}.${kind === 'excel' ? 'xlsx' : 'pptx'}`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (error: any) {
+            alert(`Download failed: ${error.message || 'Unknown error'}`);
+        }
+    };
+
+    const handleExportExcel = async () => {
         if (queryId) {
-            window.open(`${getApiUrl()}/api/reports/excel?queryId=${queryId}`);
+            await downloadServerReport('excel');
             return;
         }
 
+        try {
+            await loadExcelLib();
+        } catch (error) {
+            alert("Could not load the Excel library. Check your connection and try again.");
+            return;
+        }
         const XLSX = window.XLSX;
 
         if (!XLSX) {
@@ -612,10 +684,15 @@ const Workspace = () => {
             const patentAgent = agents.find(a => a.name === AgentName.PATENTS && a.status === AgentStatus.DONE);
             const clinicalAgent = agents.find(a => a.name === AgentName.CLINICAL && a.status === AgentStatus.DONE);
 
-            overviewData.push({ "KPI": "Market Size", "Value": marketAgent?.result?.[AgentName.MARKET_DATA]?.marketSizeUSD || "N/A", "Unit": "USD" });
-            overviewData.push({ "KPI": "CAGR", "Value": marketAgent?.result?.[AgentName.MARKET_DATA]?.cagr || "N/A", "Unit": "%" });
-            overviewData.push({ "KPI": "High-Risk Patents", "Value": patentAgent?.result?.[AgentName.PATENTS]?.patents?.filter(p => p.ftRisk === 'High').length || 0, "Unit": "Count" });
-            overviewData.push({ "KPI": "Active Clinical Trials", "Value": clinicalAgent?.result?.[AgentName.CLINICAL]?.trials?.filter(t => t.status.includes('Recruiting') || t.status.includes('Active')).length || 0, "Unit": "Count" });
+            const marketResult = marketAgent?.result?.[AgentName.MARKET_DATA];
+            const patentsFound = patentAgent?.result?.[AgentName.PATENTS]?.patents;
+            const trialsFound = clinicalAgent?.result?.[AgentName.CLINICAL]?.trials;
+            // Only report a figure when a real source returned one. A missing source
+            // says so instead of showing a zero that reads like a measured result.
+            overviewData.push({ "KPI": "Market Size", "Value": marketResult?.marketSizeUSD ? `$${marketResult.marketSizeUSD}` : (marketResult?.note || "No market data source connected"), "Unit": "USD" });
+            overviewData.push({ "KPI": "CAGR", "Value": marketResult?.cagr || (marketResult?.note || "No market data source connected"), "Unit": "%" });
+            overviewData.push({ "KPI": "Patents Returned", "Value": Array.isArray(patentsFound) ? patentsFound.length : (patentAgent?.result?.[AgentName.PATENTS]?.note || "No patent source connected"), "Unit": "Count" });
+            overviewData.push({ "KPI": "Clinical Trials Returned", "Value": Array.isArray(trialsFound) ? trialsFound.length : (clinicalAgent?.result?.[AgentName.CLINICAL]?.note || "No trials source connected"), "Unit": "Count" });
             overviewData.push({ "KPI": "Agents Completed", "Value": agents.filter(a => a.status === AgentStatus.DONE).length, "Unit": "Count" });
 
             const overviewWs = XLSX.utils.json_to_sheet(overviewData);
@@ -634,7 +711,7 @@ const Workspace = () => {
                                 sheetData = [
                                     { "Category": "Therapy Area", "Value": marketData.therapy },
                                     { "Category": "Molecule", "Value": marketData.molecule },
-                                    { "Category": "Market Size", "Value": `$${marketData.marketSizeUSD}` },
+                                    { "Category": "Market Size", "Value": marketData.marketSizeUSD ? `$${marketData.marketSizeUSD}` : (marketData.note || "No market data source connected") },
                                     { "Category": "CAGR", "Value": marketData.cagr },
                                     { "Category": "Key Insights", "Value": marketData.insights },
                                     { "Category": "", "Value": "" },
@@ -716,12 +793,18 @@ const Workspace = () => {
         }
     };
 
-    const handleExportPpt = () => {
+    const handleExportPpt = async () => {
         if (queryId) {
-            window.open(`${getApiUrl()}/api/reports/pptx?queryId=${queryId}`);
+            await downloadServerReport('pptx');
             return;
         }
 
+        try {
+            await loadPptxLib();
+        } catch (error) {
+            alert("Could not load the PowerPoint library. Check your connection and try again.");
+            return;
+        }
         const PptxGenJS = window.PptxGenJS;
 
         console.log("PowerPoint export attempt:", {
@@ -942,7 +1025,7 @@ const Workspace = () => {
                                 let content = "";
                                 webData.webSignals.slice(0, 3).forEach((signal, i) => {
                                     content += `${i + 1}. ${signal.title}\n`;
-                                    content += `   Source: ${signal.source} | Sentiment: ${((signal.sentiment || 0) * 100).toFixed(0)}%\n`;
+                                    content += `   Source: ${signal.source}${typeof signal.sentiment === 'number' ? ` | Sentiment: ${(signal.sentiment * 100).toFixed(0)}%` : ''}\n`;
                                     content += `   ${(signal.excerpt || '').substring(0, 80)}...\n\n`;
                                 });
 
@@ -1014,7 +1097,7 @@ const Workspace = () => {
     };
 
     return (
-        <div id="workspace" className="container mx-auto px-4 sm:px-6 lg:px-8 py-16 scroll-mt-16">
+        <div id="workspace" className="container mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-24 scroll-mt-16">
             <div className="max-w-4xl mx-auto">
                 {agents.length === 0 && (
                     <>
@@ -1030,6 +1113,8 @@ const Workspace = () => {
                         <>
                             <div className="relative">
                                 <textarea
+                                    ref={textareaRef}
+                                    aria-label="Research question"
                                     value={prompt}
                                     onChange={(e) => setPrompt(e.target.value)}
                                     placeholder="e.g., Show market size trends for GLP-1 agonists in obesity."
@@ -1040,7 +1125,7 @@ const Workspace = () => {
                                 <button
                                     onClick={() => runMasterAgent(prompt)}
                                     disabled={!prompt.trim() || isOrchestrating}
-                                    className="absolute top-1/2 right-4 -translate-y-1/2 flex items-center justify-center gap-2 px-4 py-2 font-semibold text-white bg-primary rounded-lg shadow-md hover:bg-primary-light disabled:bg-slate-400 disabled:cursor-not-allowed dark:disabled:bg-slate-600 transition-all duration-300 transform hover:scale-105 disabled:scale-100"
+                                    className="absolute top-1/2 right-4 -translate-y-1/2 flex items-center justify-center gap-2 px-4 py-2 font-semibold text-white bg-primary rounded-lg shadow-md hover:bg-primary-dark disabled:bg-slate-400 disabled:cursor-not-allowed dark:disabled:bg-slate-600 transition-all duration-300 transform hover:scale-105 disabled:scale-100"
                                 >
                                     <Sparkles className="w-5 h-5" />
                                     {isOrchestrating ? 'Running...' : 'Run Agents'}
@@ -1083,7 +1168,7 @@ const Workspace = () => {
                                             key={p}
                                             onClick={() => { setPrompt(p); runMasterAgent(p); }}
                                             disabled={isOrchestrating}
-                                            className="text-left text-sm p-3 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-primary/10 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-primary-light transition-all duration-200 disabled:opacity-50"
+                                            className="text-left text-sm p-3 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-primary/10 dark:hover:bg-primary/20 hover:text-primary dark:text-primary-light dark:hover:text-primary-light transition-all duration-200 disabled:opacity-50"
                                         >
                                             {p}
                                         </button>
@@ -1093,7 +1178,7 @@ const Workspace = () => {
                                     <div className="mt-4 text-center">
                                         <button
                                             onClick={() => setShowAllPrompts(!showAllPrompts)}
-                                            className="flex items-center gap-2 mx-auto text-sm font-semibold text-primary hover:underline"
+                                            className="flex items-center gap-2 mx-auto text-sm font-semibold text-primary dark:text-primary-light hover:underline"
                                         >
                                             {showAllPrompts ? 'Show Fewer Queries' : `Show All ${QUICK_PROMPTS.length} Queries`}
                                             <ChevronDown className={`w-4 h-4 transition-transform ${showAllPrompts ? 'rotate-180' : ''}`} />
@@ -1140,7 +1225,7 @@ const Workspace = () => {
                             <div className="mt-6 flex justify-center gap-3">
                                 <button
                                     onClick={() => window.dispatchEvent(new CustomEvent('open-login'))}
-                                    className="px-5 py-2.5 bg-primary hover:bg-primary-light text-white font-semibold rounded-lg shadow-md transition-all"
+                                    className="px-5 py-2.5 bg-primary hover:bg-primary-dark text-white font-semibold rounded-lg shadow-md transition-all"
                                 >
                                     Log In / Sign Up
                                 </button>
@@ -1174,30 +1259,36 @@ const Workspace = () => {
                 )}
 
                 {!isOrchestrating && summary && (
-                    <Dashboard
-                        prompt={currentRunPrompt}
-                        summary={summary}
-                        agents={agents}
-                        isReportReady={isReportReady}
-                        isDownloadingPdf={isDownloadingPdf}
-                        isExportingExcel={isExportingExcel}
-                        isExportingPpt={isExportingPpt}
-                        onDownloadPdf={handleDownloadPdf}
-                        onExportExcel={handleExportExcel}
-                        onExportPpt={handleExportPpt}
-                    />
+                    <React.Suspense fallback={<ResultsFallback />}>
+                        <Dashboard
+                            prompt={currentRunPrompt}
+                            summary={summary}
+                            agents={agents}
+                            isReportReady={isReportReady}
+                            isDownloadingPdf={isDownloadingPdf}
+                            isExportingExcel={isExportingExcel}
+                            isExportingPpt={isExportingPpt}
+                            onDownloadPdf={handleDownloadPdf}
+                            onExportExcel={handleExportExcel}
+                            onExportPpt={handleExportPpt}
+                        />
+                    </React.Suspense>
                 )}
 
                 {isReportReady && (
                     <div style={{ position: 'fixed', left: '-9999px', top: 0, visibility: 'hidden' }}>
                         <div ref={reportRef} data-report-content="true">
-                            <Report prompt={currentRunPrompt} summary={summary} agents={agents} />
+                            <React.Suspense fallback={null}>
+                                <Report prompt={currentRunPrompt} summary={summary} agents={agents} />
+                            </React.Suspense>
                         </div>
                     </div>
                 )}
 
+                {showDocumentManager && (
+                <React.Suspense fallback={null}>
                 <DocumentManager
-                    isOpen={showDocumentManager}
+                    isOpen
                     onClose={() => setShowDocumentManager(false)}
                     onSelectDocument={(doc) => {
                         // Convert stored document back to File object for use in analysis
@@ -1212,6 +1303,8 @@ const Workspace = () => {
                         setUploadedFile(file);
                     }}
                 />
+                </React.Suspense>
+                )}
             </div>
         </div>
     );

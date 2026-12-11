@@ -29,11 +29,11 @@ const getAgentInfo = (name: AgentName) => {
     switch(name) {
         case AgentName.DECOMPOSITION: return { icon: <BrainCircuit className={iconClass} />, source: "Master Agent" };
         case AgentName.SYNTHESIS: return { icon: <Zap className={iconClass} />, source: "Master Agent" };
-        case AgentName.MARKET_DATA: return { icon: <BarChart className={iconClass} />, source: "Source: IQVIA Database" };
-        case AgentName.PATENTS: return { icon: <FileText className={iconClass} />, source: "Source: USPTO Database" };
+        case AgentName.MARKET_DATA: return { icon: <BarChart className={iconClass} />, source: "No market data source connected" };
+        case AgentName.PATENTS: return { icon: <FileText className={iconClass} />, source: "Source: Google Patents" };
         case AgentName.CLINICAL: return { icon: <Microscope className={iconClass} />, source: "Source: ClinicalTrials.gov" };
-        case AgentName.EXIM: return { icon: <Ship className={iconClass} />, source: "Source: EXIM Trade Data" };
-        case AgentName.WEB: return { icon: <Globe className={iconClass} />, source: "Source: Live Web Search" };
+        case AgentName.EXIM: return { icon: <Ship className={iconClass} />, source: "No trade data source connected" };
+        case AgentName.WEB: return { icon: <Globe className={iconClass} />, source: "Source: Google News RSS" };
         case AgentName.INTERNAL: return { icon: <FileText className={iconClass} />, source: "Source: Internal Document" };
         case AgentName.REPORT_GENERATOR: return { icon: <Download className={iconClass} />, source: "Master Agent" };
         default: return { icon: <BrainCircuit className={iconClass} />, source: "System" };
@@ -113,6 +113,7 @@ export const MarketGrowthChart: React.FC<{ data: { year: number; sizeB: number }
 
 export const MarketDataResult: React.FC<{ data: AgentResultData[AgentName.MARKET_DATA] }> = ({ data }) => {
     if (!data) return null;
+    if (data.note) return <p className="text-sm text-slate-500 dark:text-slate-400">{data.note}</p>;
     return (
         <div className="grid md:grid-cols-2 gap-8">
             <div className="space-y-4">
@@ -139,11 +140,14 @@ export const MarketDataResult: React.FC<{ data: AgentResultData[AgentName.MARKET
     );
 };
 
-const getRiskBadgeClass = (risk: 'Low' | 'Medium' | 'High') => {
+const getRiskBadgeClass = (risk: 'Low' | 'Medium' | 'High' | 'Unknown') => {
     switch (risk) {
         case 'Low': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
         case 'Medium': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
         case 'High': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+        // A source that publishes no expiry cannot be scored; say so instead of
+        // colouring it as if it had been.
+        case 'Unknown': return 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300';
     }
 };
 
@@ -339,6 +343,7 @@ export const ClinicalResult: React.FC<{ data: AgentResultData[AgentName.CLINICAL
 
 export const EximResult: React.FC<{ data: AgentResultData[AgentName.EXIM] }> = ({ data }) => {
     if (!data) return null;
+    if (data.note) return <p className="text-sm text-slate-500 dark:text-slate-400">{data.note}</p>;
     const exportVolumes = Array.isArray(data.exportVolumes) ? data.exportVolumes : [];
     const topSourcingCountries = Array.isArray(data.topSourcingCountries) ? data.topSourcingCountries : [];
     return (
@@ -380,6 +385,7 @@ export const WebResult: React.FC<{ data: AgentResultData[AgentName.WEB] }> = ({ 
                     <a href={s.url} target="_blank" rel="noreferrer" className="font-semibold hover:underline">{s.title}</a>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{s.source}</p>
                     <p className="text-sm mt-2 text-slate-600 dark:text-slate-300">{s.excerpt}</p>
+                    {typeof s.sentiment === 'number' && (
                     <div className="mt-3">
                          <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
                            <span>Sentiment</span>
@@ -387,6 +393,7 @@ export const WebResult: React.FC<{ data: AgentResultData[AgentName.WEB] }> = ({ 
                          </div>
                          <SentimentBar score={s.sentiment} />
                     </div>
+                    )}
                 </div>
             ))}
         </div>
@@ -446,7 +453,7 @@ const AgentCard: React.FC<AgentCardProps> = ({ agent }) => {
                     {canExpand && (
                         <button 
                           onClick={() => setIsExpanded(!isExpanded)}
-                          className="text-xs font-semibold text-primary hover:underline"
+                          className="text-xs font-semibold text-primary dark:text-primary-light hover:underline"
                         >
                             {isExpanded ? 'Hide Details' : 'Show Details'}
                         </button>

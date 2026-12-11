@@ -3,6 +3,7 @@ import { Agent, AgentName, AgentStatus, AgentResultData, AgentError, ChatMessage
 import * as geminiService from '../services/geminiService';
 import { useVoiceAssistant } from './VoiceAssistantContext';
 import { getApiUrl, getAuthHeaders } from '../services/apiConfig';
+import { appendBrowserHistory } from '../services/browserHistory';
 import { useQueryLimit } from './QueryLimitContext';
 
 interface SearchHistoryItem {
@@ -28,8 +29,8 @@ interface AppContextType {
     sendChatMessage: (message: string) => void;
     queryId: string | null;
     token: string | null;
-    user: { email: string } | null;
-    login: (token: string, user: { email: string }) => void;
+    user: { id?: string; email: string } | null;
+    login: (token: string, user: { id?: string; email: string }) => void;
     logout: () => void;
     loadSearchHistory: () => void;
 }
@@ -89,7 +90,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             if (response.ok) {
                 const data = await response.json();
                 if (Array.isArray(data)) {
-                    setSearchHistory(data.slice(0, 5).map((item: any) => ({ id: item.id, prompt: item.prompt })));
+                    // A null or non-object row used to throw here and abort the
+                    // whole history load, so the home page showed nothing.
+                    setSearchHistory(
+                        data
+                            .filter((item: unknown): item is Record<string, unknown> =>
+                                !!item && typeof item === 'object' && !Array.isArray(item))
+                            .slice(0, 5)
+                            .map((item) => ({
+                                id: typeof item.id === 'string' ? item.id : '',
+                                prompt: typeof item.prompt === 'string' ? item.prompt : '',
+                            }))
+                            .filter((item) => item.prompt !== '')
+                    );
                 }
             }
         } catch (err) {
@@ -202,7 +215,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 geminiService.initializeChat(currentPrompt, successfulResults, finalSummary);
                 setChatHistory([{
                     sender: 'ai',
-                    text: "I've analyzed the report. Feel free to ask any follow-up questions about these findings.",
+                    text: synthesisData.degraded
+                        ? "The summary model was unavailable, so the agent results are on screen exactly as the sources returned them. You can still ask follow-up questions about those results."
+                        : "I've analyzed the report. Feel free to ask any follow-up questions about these findings.",
                     id: `ai-init-${Date.now()}`
                 }]);
 
@@ -219,6 +234,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                     successfulResults
                 );
                 setQueryId(savedQueryId);
+
+                // Keep this browser's own record of the run, so the History page
+                // has the real thing to show for guests as well as accounts.
+                appendBrowserHistory({
+                    prompt: currentPrompt,
+                    summary: finalSummary,
+                    agentCount: successfulResults.length,
+                    queryId: savedQueryId,
+                    degraded: Boolean(synthesisData.degraded),
+                });
 
                 // Refresh history list
                 loadSearchHistory();

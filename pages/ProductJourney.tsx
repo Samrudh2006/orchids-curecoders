@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { loadPptxLib } from '../services/lazyScripts';
 
 const slides = [
   {
     id: 1,
     title: 'Molecule Discovery',
     subtitle: 'From Target to Candidate',
-    color: 'from-blue-600 to-cyan-500',
+    color: 'from-blue-600 to-primary',
     icon: '🔬',
     content: {
       description: 'Identify promising molecules through AI-driven analysis of existing research, patent landscapes, and clinical data.',
@@ -15,8 +16,8 @@ const slides = [
         'Competitive intelligence on emerging molecules',
       ],
       agentsUsed: ['Patent Agent', 'Clinical Trials Agent', 'Web Intelligence Agent'],
-      sampleOutput: 'Identified 15 potential repurposing candidates from failed Phase 2 oncology trials with signal in autoimmune indications.',
-      metrics: { candidates: '15', timeReduced: '60%', costSaved: '$2M' },
+      sampleOutput: '',
+      metrics: {} as Record<string, string>,
     },
   },
   {
@@ -32,9 +33,9 @@ const slides = [
         'Geographic market gap analysis',
         'Patient sentiment and unmet need signals',
       ],
-      agentsUsed: ['IQVIA Agent', 'Web Intelligence Agent', 'Internal Docs Agent'],
-      sampleOutput: 'Respiratory diseases in India show 150M+ patient burden with competition index of 0.3, representing $2.1B market gap.',
-      metrics: { marketGap: '$2.1B', patients: '150M+', competition: '0.3' },
+      agentsUsed: ['Market Data Agent', 'Web Intelligence Agent', 'Internal Docs Agent'],
+      sampleOutput: '',
+      metrics: {} as Record<string, string>,
     },
   },
   {
@@ -50,9 +51,9 @@ const slides = [
         'Endpoint selection optimization',
         'Enrollment timeline benchmarking',
       ],
-      agentsUsed: ['Clinical Trials Agent', 'IQVIA Agent', 'Patent Agent'],
-      sampleOutput: 'Recommended adaptive trial design with 30% faster enrollment based on competitor analysis; identified 3 potential sites with proven recruitment success.',
-      metrics: { fasterEnrollment: '30%', sites: '3', trials: '47' },
+      agentsUsed: ['Clinical Trials Agent', 'Market Data Agent', 'Patent Agent'],
+      sampleOutput: '',
+      metrics: {} as Record<string, string>,
     },
   },
   {
@@ -69,8 +70,8 @@ const slides = [
         'Defensive patent strategy recommendations',
       ],
       agentsUsed: ['Patent Agent', 'Internal Docs Agent', 'Web Intelligence Agent'],
-      sampleOutput: 'Semaglutide core patents expire Apr 2026; recommended focus on novel delivery mechanisms (oral, implant) for extended exclusivity through 2031.',
-      metrics: { expiry: 'Apr 2026', ftfOpps: '12', revenue: '$45B' },
+      sampleOutput: '',
+      metrics: {} as Record<string, string>,
     },
   },
   {
@@ -86,9 +87,9 @@ const slides = [
         'Pricing strategy benchmarking',
         'Supply chain risk assessment and optimization',
       ],
-      agentsUsed: ['IQVIA Agent', 'EXIM Agent', 'Web Intelligence Agent', 'Report Generator'],
-      sampleOutput: 'Recommended positioning as "affordable GLP-1 alternative" with 40% price advantage; identified 3 alternative API suppliers to reduce China dependency from 78% to 45%.',
-      metrics: { priceAdvantage: '40%', suppliers: '3', dependency: '45%' },
+      agentsUsed: ['Market Data Agent', 'EXIM Agent', 'Web Intelligence Agent', 'Report Generator'],
+      sampleOutput: '',
+      metrics: {} as Record<string, string>,
     },
   },
 ];
@@ -137,7 +138,6 @@ const generateJourneyPPT = () => {
     <div class="metrics" style="margin-top: 60px;">
       <div class="metric-box"><div class="metric-value">5</div><div class="metric-label">Journey Phases</div></div>
       <div class="metric-box"><div class="metric-value">7</div><div class="metric-label">AI Agents</div></div>
-      <div class="metric-box"><div class="metric-value">60%</div><div class="metric-label">Time Reduction</div></div>
     </div>
     <div class="footer"><span>CureCoders AI</span><span>December 2024</span></div>
   </div>
@@ -162,9 +162,6 @@ const generateJourneyPPT = () => {
         </div>
       </div>
       <div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">15</div><div class="metric-label">Repurposing Candidates Found</div></div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">60%</div><div class="metric-label">Time Reduced</div></div>
-        <div class="metric-box"><div class="metric-value">$2M</div><div class="metric-label">Cost Saved</div></div>
       </div>
     </div>
     <div class="footer"><span>CureCoders AI - Molecule Discovery</span><span>Slide 1 of 5</span></div>
@@ -184,15 +181,12 @@ const generateJourneyPPT = () => {
           <li>Patient sentiment analysis</li>
         </ul>
         <div class="agents-used">
-          <span class="agent-tag">IQVIA Agent</span>
+          <span class="agent-tag">Market Data Agent</span>
           <span class="agent-tag">Web Intelligence</span>
           <span class="agent-tag">Internal Docs</span>
         </div>
       </div>
       <div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">$2.1B</div><div class="metric-label">Market Gap Identified</div></div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">150M+</div><div class="metric-label">Patient Population</div></div>
-        <div class="metric-box"><div class="metric-value">0.3</div><div class="metric-label">Competition Index</div></div>
       </div>
     </div>
     <div class="footer"><span>CureCoders AI - Market Analysis</span><span>Slide 2 of 5</span></div>
@@ -213,14 +207,11 @@ const generateJourneyPPT = () => {
         </ul>
         <div class="agents-used">
           <span class="agent-tag">Clinical Trials Agent</span>
-          <span class="agent-tag">IQVIA Agent</span>
+          <span class="agent-tag">Market Data Agent</span>
           <span class="agent-tag">Patent Agent</span>
         </div>
       </div>
       <div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">30%</div><div class="metric-label">Faster Enrollment</div></div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">3</div><div class="metric-label">Optimal Sites Found</div></div>
-        <div class="metric-box"><div class="metric-value">47</div><div class="metric-label">Trials Analyzed</div></div>
       </div>
     </div>
     <div class="footer"><span>CureCoders AI - Clinical Strategy</span><span>Slide 3 of 5</span></div>
@@ -246,9 +237,6 @@ const generateJourneyPPT = () => {
         </div>
       </div>
       <div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">Apr 2026</div><div class="metric-label">Key Patent Expiry</div></div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">12</div><div class="metric-label">FTF Opportunities</div></div>
-        <div class="metric-box"><div class="metric-value">$45B</div><div class="metric-label">At-Risk Revenue</div></div>
       </div>
     </div>
     <div class="footer"><span>CureCoders AI - Patent Strategy</span><span>Slide 4 of 5</span></div>
@@ -268,15 +256,12 @@ const generateJourneyPPT = () => {
           <li>Supply chain optimization</li>
         </ul>
         <div class="agents-used">
-          <span class="agent-tag">IQVIA Agent</span>
+          <span class="agent-tag">Market Data Agent</span>
           <span class="agent-tag">EXIM Agent</span>
           <span class="agent-tag">Report Generator</span>
         </div>
       </div>
       <div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">40%</div><div class="metric-label">Price Advantage</div></div>
-        <div class="metric-box" style="margin-bottom: 20px;"><div class="metric-value">3</div><div class="metric-label">Alt Suppliers</div></div>
-        <div class="metric-box"><div class="metric-value">45%</div><div class="metric-label">Reduced Dependency</div></div>
       </div>
     </div>
     <div class="footer"><span>CureCoders AI - Market Launch</span><span>Slide 5 of 5</span></div>
@@ -289,6 +274,19 @@ const ProductJourney: React.FC = () => {
   const [activeSlide, setActiveSlide] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const tabStripRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  // On a phone the five tabs do not fit, so the strip scrolls sideways. Keep
+  // the selected tab in view instead of leaving it off the left edge after a
+  // load or a slide change.
+  useEffect(() => {
+    const strip = tabStripRef.current;
+    const tab = tabRefs.current[activeSlide];
+    if (!strip || !tab) return;
+    const target = tab.offsetLeft - (strip.clientWidth - tab.clientWidth) / 2;
+    strip.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+  }, [activeSlide]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (isFullscreen) {
@@ -307,21 +305,51 @@ const ProductJourney: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
 
-  const handleDownloadPPT = () => {
+  const downloadJourneyHtml = () => {
+    const pptContent = generateJourneyPPT();
+    const blob = new Blob([pptContent], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'CureCoders_Product_Journey.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // A real .pptx built from the same five slides the page shows. If the
+  // PowerPoint library cannot load, the self-contained HTML deck is offered
+  // instead rather than a broken download.
+  const handleDownloadPPT = async () => {
     setIsGenerating(true);
-    setTimeout(() => {
-      const pptContent = generateJourneyPPT();
-      const blob = new Blob([pptContent], { type: 'text/html' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'CureCoders_Product_Journey.html';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+    try {
+      await loadPptxLib();
+      const PptxGenJS = (window as any).PptxGenJS;
+      if (!PptxGenJS) throw new Error('PowerPoint library unavailable');
+      const pptx = new PptxGenJS();
+      pptx.layout = 'LAYOUT_WIDE';
+      slides.forEach((s: any, idx: number) => {
+        const slide = pptx.addSlide();
+        slide.background = { color: '0F172A' };
+        slide.addText(`${s.icon}  ${s.title}`, { x: 0.6, y: 0.45, w: 11.8, h: 0.9, fontSize: 34, bold: true, color: 'FFFFFF' });
+        slide.addText(s.subtitle, { x: 0.6, y: 1.3, w: 11.8, h: 0.5, fontSize: 18, color: '7DD3FC' });
+        slide.addText(s.content.description, { x: 0.6, y: 1.95, w: 11.8, h: 0.9, fontSize: 14, color: 'E2E8F0' });
+        slide.addText('Key actions', { x: 0.6, y: 3.0, w: 6.0, h: 0.4, fontSize: 13, bold: true, color: '67E8F9' });
+        slide.addText(
+          s.content.keyActions.map((a: string) => ({ text: a, options: { bullet: true } })),
+          { x: 0.6, y: 3.4, w: 7.4, h: 2.4, fontSize: 13, color: 'E2E8F0' }
+        );
+        slide.addText('Agents used', { x: 8.3, y: 3.0, w: 4.1, h: 0.4, fontSize: 13, bold: true, color: '67E8F9' });
+        slide.addText(s.content.agentsUsed.join('\n'), { x: 8.3, y: 3.4, w: 4.1, h: 2.0, fontSize: 13, color: 'E2E8F0' });
+        slide.addText(`CureCoders  |  Slide ${idx + 1} of ${slides.length}`, { x: 0.6, y: 6.85, w: 6.0, h: 0.3, fontSize: 10, color: '94A3B8' });
+      });
+      await pptx.writeFile({ fileName: 'CureCoders_Product_Journey.pptx' });
+    } catch (err) {
+      downloadJourneyHtml();
+    } finally {
       setIsGenerating(false);
-    }, 1500);
+    }
   };
 
   if (isFullscreen) {
@@ -387,12 +415,6 @@ const ProductJourney: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                  <div className="bg-white/10 rounded-xl p-6">
-                    <h3 className="font-semibold mb-3">Sample Output</h3>
-                    <p className="text-sm leading-relaxed italic opacity-90">
-                      "{slides[activeSlide].content.sampleOutput}"
-                    </p>
-                  </div>
                 </div>
               </div>
             </div>
@@ -411,10 +433,18 @@ const ProductJourney: React.FC = () => {
                 <button
                   key={idx}
                   onClick={() => setActiveSlide(idx)}
-                  className={`w-4 h-4 rounded-full transition-all ${
-                    activeSlide === idx ? 'bg-white w-8' : 'bg-white/40 hover:bg-white/60'
-                  }`}
-                />
+                  aria-label={`Go to slide ${idx + 1} of ${slides.length}`}
+                  aria-current={activeSlide === idx ? 'true' : undefined}
+                  className="grid h-6 w-6 place-items-center rounded-full transition-all"
+                >
+                  {/* 24px hit area; the dot inside stays the visual size. */}
+                  <span
+                    aria-hidden="true"
+                    className={`block h-4 rounded-full transition-all ${
+                      activeSlide === idx ? 'bg-white w-8' : 'bg-white/40 w-4 hover:bg-white/60'
+                    }`}
+                  />
+                </button>
               ))}
             </div>
             <button
@@ -431,22 +461,22 @@ const ProductJourney: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-12">
+    <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 py-14 lg:py-24">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400">
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-light via-blue-400 to-purple-400">
             End-to-End Product Journey
           </h1>
           <p className="mt-4 text-lg text-slate-300 max-w-3xl mx-auto">
-            A 5-slide journey demonstrating how CureCoders supports pharmaceutical product development 
+            A 5-slide journey showing how CureCoders supports pharmaceutical product development 
             from molecule discovery to market launch.
           </p>
         </div>
 
-        <div className="flex justify-center gap-4 mb-8">
+        <div className="mb-8 flex flex-wrap justify-center gap-2 sm:gap-4">
           <button
             onClick={() => setIsFullscreen(true)}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition"
+            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-primary-dark px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:shadow-xl sm:px-6 sm:py-3 sm:text-base"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
@@ -456,7 +486,7 @@ const ProductJourney: React.FC = () => {
           <button
             onClick={handleDownloadPPT}
             disabled={isGenerating}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-orange-500 to-amber-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-orange-500 to-amber-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:shadow-xl disabled:opacity-50 sm:px-6 sm:py-3 sm:text-base"
           >
             {isGenerating ? (
               <>
@@ -475,13 +505,20 @@ const ProductJourney: React.FC = () => {
               </>
             )}
           </button>
+          <button
+            onClick={downloadJourneyHtml}
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-700 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:bg-slate-600 sm:py-3 sm:text-base"
+          >
+            Download slides (HTML)
+          </button>
         </div>
 
         <div className="mb-8">
-          <div className="flex justify-center items-center gap-2 overflow-x-auto pb-4">
+          <div ref={tabStripRef} className="flex justify-start sm:justify-center items-center gap-2 overflow-x-auto pb-4">
             {slides.map((slide, idx) => (
               <button
                 key={slide.id}
+                ref={(el) => { tabRefs.current[idx] = el; }}
                 onClick={() => setActiveSlide(idx)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all ${
                   activeSlide === idx
@@ -564,12 +601,6 @@ const ProductJourney: React.FC = () => {
                     ))}
                   </div>
 
-                  <div className="bg-white/10 rounded-xl p-4">
-                    <h3 className="text-lg font-semibold text-white mb-3">Sample Output</h3>
-                    <p className="text-white/90 text-sm leading-relaxed italic">
-                      "{slides[activeSlide].content.sampleOutput}"
-                    </p>
-                  </div>
                 </div>
               </div>
             </div>
@@ -587,10 +618,18 @@ const ProductJourney: React.FC = () => {
                   <button
                     key={idx}
                     onClick={() => setActiveSlide(idx)}
-                    className={`w-3 h-3 rounded-full transition-all ${
-                      activeSlide === idx ? 'bg-white w-6' : 'bg-white/40 hover:bg-white/60'
-                    }`}
-                  />
+                    aria-label={`Go to slide ${idx + 1} of ${slides.length}`}
+                    aria-current={activeSlide === idx ? 'true' : undefined}
+                    className="grid h-6 w-6 place-items-center rounded-full transition-all"
+                  >
+                    {/* 24px hit area; the dot inside stays the visual size. */}
+                    <span
+                      aria-hidden="true"
+                      className={`block h-3 rounded-full transition-all ${
+                        activeSlide === idx ? 'bg-white w-6' : 'bg-white/40 w-3 hover:bg-white/60'
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
               <button
@@ -609,7 +648,7 @@ const ProductJourney: React.FC = () => {
             <div 
               key={slide.id}
               className={`relative bg-slate-800/50 rounded-xl p-4 cursor-pointer transition-all hover:shadow-lg border ${
-                activeSlide === idx ? 'border-cyan-500 ring-2 ring-cyan-500/50' : 'border-slate-700'
+                activeSlide === idx ? 'border-primary ring-2 ring-primary/50' : 'border-slate-700'
               }`}
               onClick={() => setActiveSlide(idx)}
             >

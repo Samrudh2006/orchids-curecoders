@@ -32,7 +32,7 @@ const KpiCard: React.FC<{ title: string; value: string; change?: string; changeT
                 </div>
             )}
         </div>
-        <div className="bg-primary/10 text-primary p-2 rounded-lg">
+        <div className="bg-primary/10 text-primary dark:text-primary-light p-2 rounded-lg">
             {icon}
         </div>
     </div>
@@ -48,7 +48,7 @@ const DashboardSection: React.FC<{ title: string; subtitle: string; icon: ReactN
                 className="w-full flex justify-between items-center text-left p-4 bg-slate-100/50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
                 <div className="flex items-center gap-4">
-                     <div className="text-primary">{icon}</div>
+                     <div className="text-primary dark:text-primary-light">{icon}</div>
                      <div>
                         <h3 className="font-display text-lg font-bold">{title}</h3>
                         <p className="text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>

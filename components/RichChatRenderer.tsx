@@ -167,7 +167,7 @@ const RichChatRenderer: React.FC<RichChatRendererProps> = ({ content }) => {
                     className="flex items-start gap-3.5 p-3 rounded-2xl bg-gradient-to-br from-white to-slate-50/50 dark:from-slate-800/70 dark:to-slate-900/40 border border-slate-200/50 dark:border-slate-700/60 shadow-sm hover:shadow-md hover:border-teal-500/30 dark:hover:border-teal-500/30 transition-all duration-300 group"
                   >
                     {/* Icon container */}
-                    <div className="flex-shrink-0 flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-teal-500/10 to-cyan-500/10 dark:from-teal-500/20 dark:to-cyan-500/20 border border-teal-500/25 dark:border-teal-500/40 text-2xl shadow-inner group-hover:scale-110 transition-transform duration-300">
+                    <div className="flex-shrink-0 flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-teal-500/10 to-primary/10 dark:from-teal-500/20 dark:to-primary/20 border border-teal-500/25 dark:border-teal-500/40 text-2xl shadow-inner group-hover:scale-110 transition-transform duration-300">
                       {item.icon}
                     </div>
                     {/* Text block */}

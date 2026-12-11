@@ -71,7 +71,7 @@ const Report: React.FC<ReportProps> = ({ prompt, summary, agents }) => {
                     <div className="space-y-6 mt-4">
                         {successfulAgents.map(agent => (
                             <div key={agent.id} className="p-4 border border-gray-300 rounded-lg break-inside-avoid bg-gray-50">
-                                 <h3 className="font-semibold text-base text-primary mb-3">{agent.name}</h3>
+                                 <h3 className="font-semibold text-base text-primary dark:text-primary-light mb-3">{agent.name}</h3>
                                  <div className="mt-3">
                                     {agent.result && <ResultDisplay agentName={agent.name} result={agent.result} />}
                                  </div>
