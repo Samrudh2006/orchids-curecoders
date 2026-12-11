@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "concurrently \"node server.js\" \"vite\"",
     "server": "node server.js",
-    "build": "npx prisma generate && vite build",
+    "build": "npx prisma generate && vite build && node scripts/prerender-meta.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "lighthouse": "lhci autorun --config=lighthouserc.json"

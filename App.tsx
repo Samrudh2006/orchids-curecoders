@@ -12,6 +12,7 @@ import { QueryLimitProvider } from "./context/QueryLimitContext";
 import ARIAEnhancedWrapper from "./components/ARIAEnhancedWrapper";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import SeoManager from "./components/SeoManager";
 import Home from "./pages/Home";
 
 // Everything except the landing page is split out, so a first visit only
@@ -127,6 +128,7 @@ function AppContent() {
       </a>
       </nav>
       <main id="main-content" tabIndex={-1}>
+        <SeoManager />
         <React.Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<Home />} />
