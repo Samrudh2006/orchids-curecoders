@@ -10,8 +10,9 @@ import { getApiUrl } from "../../services/apiConfig";
  * says what is actually happening, once, at the top, and clears itself when
  * the service answers again.
  *
- * Anything that answers counts as up: a 401 or a 404 still means the server is
- * there. Only a network failure or a 5xx counts as down.
+ * /api/status is a real endpoint, so a 404 means there is no API behind this
+ * origin (the GitHub Pages mirror has none) and a 401 or 403 still means the
+ * server answered. A network failure, a 404 or a 5xx counts as down.
  */
 
 const PROBE_TIMEOUT_MS = 8000;
@@ -25,7 +26,8 @@ const probe = async (signal: AbortSignal): Promise<Status> => {
       signal,
       headers: { Accept: "application/json" },
     });
-    return response.status >= 500 ? "down" : "up";
+    const status = response.status;
+    return status === 404 || status >= 500 ? "down" : "up";
   } catch {
     return "down";
   }
