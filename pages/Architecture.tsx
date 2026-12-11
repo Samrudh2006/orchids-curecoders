@@ -596,7 +596,10 @@ const Architecture: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={() => setShowVideo(false)}>
           <div className="bg-slate-900 rounded-2xl overflow-hidden max-w-4xl w-full" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b border-slate-700">
-              <h3 className="text-white font-semibold">Architecture Walkthrough</h3>
+              <div>
+                <h3 className="text-white font-semibold">Pipeline Illustration</h3>
+                <p className="text-xs text-slate-400 mt-0.5">A scripted diagram of the stages. It is not a live run; real results appear in the report.</p>
+              </div>
               <button onClick={() => setShowVideo(false)} className="text-slate-400 hover:text-white">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
