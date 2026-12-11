@@ -1970,9 +1970,11 @@ app.get("/api/reports/pptx", async (req, res) => {
       color: "4F46E5",
       bold: true,
     });
+    const synthesisText = (query.synthesis || "").trim();
     summarySlide.addText(
-      query.synthesis.slice(0, 800) +
-        (query.synthesis.length > 800 ? "..." : ""),
+      synthesisText
+        ? synthesisText.slice(0, 800) + (synthesisText.length > 800 ? "..." : "")
+        : "No summary was generated for this report. The agent results are on the next slide.",
       {
         x: 0.5,
         y: 1.2,
@@ -1993,11 +1995,34 @@ app.get("/api/reports/pptx", async (req, res) => {
       bold: true,
     });
 
+    // Say what each agent actually returned. "Completed successfully" was
+    // printed for every row, including agents that came back empty.
+    const countRecords = (json) => {
+      try {
+        const parsed = JSON.parse(json || "null");
+        if (!parsed) return 0;
+        if (Array.isArray(parsed)) return parsed.length;
+        let total = 0;
+        for (const value of Object.values(parsed)) {
+          if (Array.isArray(value)) total += value.length;
+          else if (value && typeof value === "object") total += 1;
+        }
+        return total;
+      } catch {
+        return 0;
+      }
+    };
+
     let yPos = 1.2;
     query.results.forEach((r, idx) => {
       if (idx < 5) {
+        const records = countRecords(r.resultJson);
+        const found =
+          records === 0
+            ? "no records returned"
+            : `${records} record${records === 1 ? "" : "s"} returned`;
         dataSlide.addText(
-          `• Agent [${r.agentName.toUpperCase()}]: completed successfully (Status: ${r.status})`,
+          `• Agent [${r.agentName.toUpperCase()}]: ${found} (status ${r.status})`,
           {
             x: 0.5,
             y: yPos,
