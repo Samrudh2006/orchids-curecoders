@@ -42,8 +42,12 @@ export default defineConfig(({ mode }) => {
               .filter((name) => !/^(test\.html|sw\.js|robots\.txt|sitemap\.xml|llms\.txt|manifest\.json)$/.test(name))
               .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
             if (names.length === 0) return null;
-            const pattern = new RegExp(`(["'\`])/(${names.join('|')})`, 'g');
-            const next = code.replace(pattern, `$1${prefix}/$2`);
+            // The quote before the first URL in a srcset, and the comma before
+            // every later candidate in the same string.
+            const pattern = new RegExp(`(["'\`])/(${names.join('|')})|, /(${names.join('|')})`, 'g');
+            const next = code.replace(pattern, (match, quote, first, later) =>
+              quote ? `${quote}${prefix}/${first}` : `, ${prefix}/${later}`,
+            );
             return next === code ? null : { code: next, map: null };
           },
         },
