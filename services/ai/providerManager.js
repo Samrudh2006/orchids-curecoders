@@ -216,7 +216,7 @@ export default class ProviderManager {
 
     if (candidates.length === 0) {
       throw new AIUnavailableError(
-        "No AI provider is configured. Set at least one provider API key in .env.",
+        "No AI provider is configured on this deployment. Add a provider key such as GEMINI_API_KEY or GROQ_API_KEY to the environment and redeploy.",
         { attempts: [] },
       );
     }
