@@ -100,7 +100,7 @@ const MockAPIs: React.FC = () => {
         </div>
 
         <div className="grid lg:grid-cols-4 gap-6">
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 min-w-0">
             <div className="bg-white dark:bg-slate-800/50 rounded-xl shadow-lg p-4 sticky top-24">
               <h3 className="font-bold text-slate-800 dark:text-white mb-4">Data Sources</h3>
               <nav className="space-y-2">
@@ -124,7 +124,7 @@ const MockAPIs: React.FC = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-3 space-y-6">
+          <div className="lg:col-span-3 min-w-0 space-y-6">
             <div className="bg-white dark:bg-slate-800/50 rounded-xl shadow-lg p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{selectedApi.name}</h2>
@@ -133,9 +133,9 @@ const MockAPIs: React.FC = () => {
                 </span>
               </div>
               <p className="text-slate-600 dark:text-slate-300 mb-4">{selectedApi.description}</p>
-              <div className="flex items-center gap-2 p-3 bg-slate-100 dark:bg-slate-900 rounded-lg font-mono text-sm">
-                <span className="text-slate-600 dark:text-slate-400">Base URL:</span>
-                <span className="text-primary dark:text-primary-light">{selectedApi.baseUrl}</span>
+              <div className="flex flex-wrap items-baseline gap-2 p-3 bg-slate-100 dark:bg-slate-900 rounded-lg font-mono text-sm">
+                <span className="shrink-0 text-slate-600 dark:text-slate-400">Base URL:</span>
+                <span className="min-w-0 break-all text-primary dark:text-primary-light">{selectedApi.baseUrl}</span>
               </div>
               {selectedApi.docsUrl && (
                 <a href={selectedApi.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-sm text-primary dark:text-primary-light hover:underline">
@@ -168,6 +168,7 @@ const MockAPIs: React.FC = () => {
 
                 <div className="p-6 bg-slate-50 dark:bg-slate-900/50">
                   <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Parameters</h4>
+                  <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-left text-slate-500 dark:text-slate-400">
@@ -196,6 +197,7 @@ const MockAPIs: React.FC = () => {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
 
                 <div className="p-6">

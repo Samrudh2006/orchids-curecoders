@@ -115,7 +115,7 @@ export default function Payment() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               aria-label="Email address"
-              className="flex-1 px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary"
+              className="flex-1 min-w-0 px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary"
             />
             <button type="submit" disabled={sending} className="px-5 py-2.5 rounded-lg bg-primary-dark hover:bg-primary disabled:opacity-50 text-white font-semibold transition">
               {sending ? 'Sending...' : 'Join'}
