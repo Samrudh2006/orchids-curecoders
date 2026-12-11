@@ -72,12 +72,14 @@ export default class ProviderManager {
     add(new CohereProvider({ apiKey: process.env.COHERE_API_KEY }));
     // Last resort before the proprietary model: an OpenAI-compatible server on
     // the same machine (Ollama, llama.cpp). Disabled unless its base URL is set.
-    add(
-      new LocalProvider({
-        baseUrl: process.env.LOCAL_AI_BASE_URL || "",
-        apiKey: process.env.LOCAL_AI_BASE_URL ? (process.env.LOCAL_AI_API_KEY || "local") : "",
-      }),
-    );
+    if (process.env.LOCAL_AI_BASE_URL) {
+      add(
+        new LocalProvider({
+          baseUrl: process.env.LOCAL_AI_BASE_URL,
+          apiKey: process.env.LOCAL_AI_API_KEY || "local",
+        }),
+      );
+    }
     if (this.includeLegacy) {
       add(new LegacyProvider({}));
     }
