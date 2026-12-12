@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const pptxgen = require("pptxgenjs");
 const ExcelJS = require("exceljs");
 
-import collaborationRouter, { accessFor, canComment } from "./routes/collaboration.js";
+import collaborationRouter from "./routes/collaboration.js";
 import uploadRouter from "./routes/upload.js";
 import historyRouter from "./routes/history.js";
 import createChatRouter from "./routes/chat.js";
@@ -475,48 +475,6 @@ async function loadReportQuery(req, queryId) {
   }
 
   return { ok: false, status: bearer ? 403 : 404 };
-}
-
-// A saved report belongs to the workspace that holds it. Guest-workspace
-// reports stay open, because an anonymous visitor has no account to prove
-// anything with; everything else needs the owner's token.
-async function reportAccess(req, query) {
-  const workspace =
-    query.workspace ||
-    (query.workspaceId
-      ? await prisma.workspace.findUnique({
-          where: { id: query.workspaceId },
-          include: { user: true },
-        })
-      : null);
-  const owner = workspace && workspace.user ? workspace.user : null;
-  if (isGuestOwner(owner && owner.email)) return { ok: true };
-  // A per-session guest row is readable only with the session token that made it.
-  if (isSessionGuest(owner && owner.email)) {
-    const sessionGuestId = guestTokenFromRequest(req);
-    const allowed = canDownloadReport({
-      ownerEmail: owner.email,
-      ownerUserId: owner.id,
-      requesterUserId: null,
-      guestSessionUserId: sessionGuestId,
-    });
-    return allowed ? { ok: true } : { ok: false, status: 403 };
-  }
-  const token =
-    (req.query && typeof req.query.token === "string" && req.query.token) ||
-    (req.headers.authorization || "").split(" ")[1];
-  if (!token || !JWT_READY) return { ok: false, status: 401 };
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    const allowed = canDownloadReport({
-      ownerEmail: owner.email,
-      ownerUserId: owner.id,
-      requesterUserId: decoded.id,
-    });
-    return allowed ? { ok: true } : { ok: false, status: 403 };
-  } catch {
-    return { ok: false, status: 403 };
-  }
 }
 
 // Anonymous visitors get their own guest account and a signed session token.
@@ -2325,167 +2283,12 @@ app.put("/api/bookmarks/:id/tags", requireDb, authenticateToken, async (req, res
   }
 });
 
-// ==========================================
-// 👥 TEAM COLLABORATION API ENDPOINTS
-// ==========================================
-
-// Note: GET /api/collaboration/shared and POST /api/collaboration/share are
-// served by routes/collaboration.js, which is mounted earlier on the same path.
-// The copies that used to live here referenced a sharedQuery model that does not
-// exist in prisma/schema.prisma, so they could only ever answer 500.
-
-// Comments for a shared result. The id is the shared workspace id.
-app.get(
-  "/api/collaboration/comments/:sharedQueryId",
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const { sharedQueryId } = req.params;
-      const workspace = await prisma.sharedWorkspace.findUnique({
-        where: { id: sharedQueryId },
-      });
-      if (!workspace) {
-        return res.status(404).json({ error: "That shared result no longer exists." });
-      }
-      const access = accessFor(workspace, req.user.id, req.user.email);
-      if (!access) {
-        return res.status(403).json({ error: "You do not have access to this result." });
-      }
-      const comments = await prisma.comment.findMany({
-        where: { sharedWorkspaceId: sharedQueryId },
-        orderBy: { createdAt: "asc" },
-      });
-      res.json(comments);
-    } catch (error) {
-      console.error("Fetch Comments Error:", error);
-      if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
-      res.status(500).json({ error: "Failed to fetch comments" });
-    }
-  },
-);
-
-// Add a comment to a shared result. The id is the shared workspace id.
-app.post("/api/collaboration/comments", authenticateToken, async (req, res) => {
-  try {
-    const sharedQueryId = req.body.sharedQueryId || req.body.sharedWorkspaceId;
-    const content = String(req.body.content || "").trim();
-    if (!sharedQueryId || !content) {
-      return res.status(400).json({ error: "A shared result and a comment are required." });
-    }
-    if (content.length > 2000) {
-      return res.status(400).json({ error: "Comments are limited to 2000 characters." });
-    }
-
-    const workspace = await prisma.sharedWorkspace.findUnique({
-      where: { id: sharedQueryId },
-    });
-    if (!workspace) {
-      return res.status(404).json({ error: "That shared result no longer exists." });
-    }
-    const access = accessFor(workspace, req.user.id, req.user.email);
-    if (!access) {
-      return res.status(403).json({ error: "You do not have access to this result." });
-    }
-    if (!canComment(access)) {
-      return res
-        .status(403)
-        .json({ error: "You have view-only access to this result, so you cannot comment." });
-    }
-
-    const comment = await prisma.comment.create({
-      data: {
-        sharedWorkspaceId: sharedQueryId,
-        userId: req.user.id,
-        userEmail: req.user.email,
-        content,
-      },
-    });
-    res.status(201).json(comment);
-  } catch (error) {
-    console.error("Add Comment Error:", error);
-    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
-    res.status(500).json({ error: "Failed to add comment" });
-  }
-});
-
-// Get last 50 team chat messages
-app.get("/api/collaboration/chat", authenticateToken, async (req, res) => {
-  try {
-    const messages = await prisma.teamChatMessage.findMany({
-      take: 50,
-      orderBy: { createdAt: "asc" },
-    });
-    res.json(messages);
-  } catch (error) {
-    console.error("Fetch Chat Error:", error);
-    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
-    res.status(500).json({ error: "Failed to fetch chat" });
-  }
-});
-
-// Send team chat message
-app.post("/api/collaboration/chat", authenticateToken, async (req, res) => {
-  try {
-    const content = String(req.body.content || "").trim();
-    if (!content) return res.status(400).json({ error: "A message is required." });
-    if (content.length > 2000) {
-      return res.status(400).json({ error: "Messages are limited to 2000 characters." });
-    }
-
-    const namePart = req.user.email.split("@")[0];
-    const userName = namePart.charAt(0).toUpperCase() + namePart.slice(1);
-
-    const chatMsg = await prisma.teamChatMessage.create({
-      data: {
-        userId: req.user.id,
-        userEmail: req.user.email,
-        userName,
-        content,
-      },
-    });
-
-    res.status(201).json(chatMsg);
-  } catch (error) {
-    console.error("Send Chat Error:", error);
-    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
-    res.status(500).json({ error: "Failed to send message" });
-  }
-});
-
-// Get team members (users)
-app.get("/api/collaboration/members", authenticateToken, async (req, res) => {
-  try {
-    const users = await prisma.user.findMany({
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        createdAt: true,
-      },
-    });
-
-    const formatted = users.map((u) => {
-      const namePart = u.email.split("@")[0];
-      const name = namePart.charAt(0).toUpperCase() + namePart.slice(1);
-      const initials = namePart.slice(0, 2).toUpperCase();
-
-      return {
-        id: u.id,
-        name,
-        email: u.email.replace(/^(.{2}).*(@.*)$/, "$1***$2"),
-        avatar: initials,
-        role: u.role,
-        joinedAt: u.createdAt,
-      };
-    });
-
-    res.json(formatted);
-  } catch (error) {
-    console.error("Fetch Members Error:", error);
-    if (isDatabaseUnreachable(error)) return res.status(503).json(DB_UNREACHABLE_API);
-    res.status(500).json({ error: "Failed to fetch members" });
-  }
-});
+// The collaboration endpoints (shared results, comments, chat, roster) are served
+// by routes/collaboration.js, mounted on /api/collaboration above. Every query
+// there runs inside the caller's tenant context, which is what the row level
+// security policies read. The copies that used to sit here read those tables on
+// the bare client, so under the policies they would have answered empty for every
+// signed-in user.
 
 // ==========================================
 // 🛡️ GLOBAL JSON ERROR HANDLING (never return HTML/plain text)
