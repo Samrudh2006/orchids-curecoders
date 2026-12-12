@@ -18,6 +18,22 @@ import createChatRouter from "./routes/chat.js";
 import createVoiceRouter from "./routes/voice.js";
 import { textToSpeech } from "./services/sarvamTts.js";
 import { fetchPatents, probePatentSource } from "./services/patentSearch.js";
+
+/**
+ * What the patents panel should say when there is nothing in it.
+ *
+ * An empty list has two meanings and only one of them is "no patents exist".
+ * The wording lives here so the agent routes and the UI agree.
+ */
+const PATENTS_UNREACHABLE =
+  "The patent source could not be reached just now. This panel is not evidence that no patents exist.";
+const PATENTS_NONE_FOUND =
+  "The patent source answered, and found no patents for this query.";
+function patentsPayload(result) {
+  if (!result.ok) return { patents: [], note: PATENTS_UNREACHABLE };
+  if (!result.patents.length) return { patents: [], note: PATENTS_NONE_FOUND };
+  return { patents: result.patents };
+}
 import { sourceQueryTerms } from "./services/sourceQuery.js";
 import { splitReportAndVoice, degradedReason } from "./services/synthesisFallback.js";
 
@@ -1306,9 +1322,7 @@ app.post("/api/generate", async (req, res) => {
             };
             break;
           case "patents":
-            data = {
-              patents: await fetchPatents(prompt, getAgentAi("patents")),
-            };
+            data = patentsPayload(await fetchPatents(prompt));
             break;
           case "clinical_trials":
             data = {
@@ -1675,8 +1689,7 @@ app.post("/api/agent-data", async (req, res) => {
         data = await fetchMarketData(prompt, getAgentAi("market_data"));
         break;
       case "patents":
-        const patents = await fetchPatents(prompt, getAgentAi("patents"));
-        data = { patents };
+        data = patentsPayload(await fetchPatents(prompt));
         break;
       case "clinical_trials":
         const trials = await fetchClinicalTrials(

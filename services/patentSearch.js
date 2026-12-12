@@ -26,8 +26,18 @@ function expiryFor() {
   return { expiryDate: "Not provided", ftRisk: "Unknown" };
 }
 
+/**
+ * Two different empty results, told apart.
+ *
+ * A source that answered "nothing matched" and a source that refused us both
+ * used to come back as [], so the panel read "no patents" either way. On
+ * 2026-12-12 the live host answered [] for "semaglutide" while the same
+ * request answered 29,276 results from a sandbox, and nothing in the response
+ * said which of the two had happened. Callers now get ok and reason, and the
+ * UI can say what is true.
+ */
 export async function fetchPatents(query, limit = 5) {
-  if (!query || !String(query).trim()) return [];
+  if (!query || !String(query).trim()) return { patents: [], ok: true, reason: null };
   const terms = sourceQueryTerms(query);
   const url = `${GOOGLE_PATENTS_QUERY}?url=${encodeURIComponent(`q=${encodeURIComponent(terms)}`)}`;
   try {
@@ -40,11 +50,24 @@ export async function fetchPatents(query, limit = 5) {
       },
       signal: AbortSignal.timeout(15000),
     });
-    if (!response.ok) throw new Error(`Google Patents query failed: ${response.status}`);
-    const json = await response.json();
+    const body = await response.text();
+    if (!response.ok) {
+      return { patents: [], ok: false, reason: `http ${response.status}` };
+    }
+    let json;
+    try {
+      json = JSON.parse(body);
+    } catch {
+      // A 200 that is not JSON is a block or consent page, not a result list.
+      return {
+        patents: [],
+        ok: false,
+        reason: `not json: ${body.replace(/\s+/g, " ").trim().slice(0, 120)}`,
+      };
+    }
     const clusters = (json && json.results && json.results.cluster) || [];
     const rows = clusters.flatMap((c) => (c && c.result) || []).slice(0, limit);
-    return rows.map((row) => {
+    const patents = rows.map((row) => {
       const patent = (row && row.patent) || {};
       const publication = patent.publication_number || "";
       return {
@@ -55,9 +78,10 @@ export async function fetchPatents(query, limit = 5) {
         ftRisk: expiryFor().ftRisk,
       };
     });
+    return { patents, ok: true, reason: null };
   } catch (error) {
     console.error("Patent fetch failed:", error);
-    return [];
+    return { patents: [], ok: false, reason: `request failed: ${String((error && error.message) || error).slice(0, 120)}` };
   }
 }
 

@@ -201,6 +201,16 @@ export const PatentsResult: React.FC<{ data: AgentResultData[AgentName.PATENTS] 
 
     if (!data || !data.patents) return null;
 
+    // An empty table is not a finding. When the source could not be reached the
+    // server sends a note, and that note is the panel.
+    if (data.note) {
+        return (
+            <div className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4">
+                <p className="text-sm text-slate-600 dark:text-slate-300">{data.note}</p>
+            </div>
+        );
+    }
+
     return (
         <div>
             <div className="grid sm:grid-cols-3 gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-t-md border-b border-slate-200 dark:border-slate-700">
