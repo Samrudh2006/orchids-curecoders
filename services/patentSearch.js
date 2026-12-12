@@ -9,6 +9,8 @@
  * Nothing is invented: when the source returns nothing, the caller gets [].
  */
 
+import { sourceQueryTerms } from "./sourceQuery.js";
+
 const GOOGLE_PATENTS_QUERY = "https://patents.google.com/xhr/query";
 
 function stripTags(value) {
@@ -26,7 +28,8 @@ function expiryFor() {
 
 export async function fetchPatents(query, limit = 5) {
   if (!query || !String(query).trim()) return [];
-  const url = `${GOOGLE_PATENTS_QUERY}?url=${encodeURIComponent(`q=${encodeURIComponent(query)}`)}`;
+  const terms = sourceQueryTerms(query);
+  const url = `${GOOGLE_PATENTS_QUERY}?url=${encodeURIComponent(`q=${encodeURIComponent(terms)}`)}`;
   try {
     const response = await fetch(url, {
       headers: {

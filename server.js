@@ -18,6 +18,7 @@ import createChatRouter from "./routes/chat.js";
 import createVoiceRouter from "./routes/voice.js";
 import { textToSpeech } from "./services/sarvamTts.js";
 import { fetchPatents } from "./services/patentSearch.js";
+import { sourceQueryTerms } from "./services/sourceQuery.js";
 import { splitReportAndVoice, degradedReason } from "./services/synthesisFallback.js";
 
 import { searchSimilarChunks } from "./services/vectorSearch.js";
@@ -1101,7 +1102,7 @@ function cosineSimilarity(vecA, vecB) {
 async function fetchClinicalTrials(query, aiClient) {
   // Real data only: ClinicalTrials.gov API v2. The model is never asked to invent trials.
   try {
-    const url = `https://clinicaltrials.gov/api/v2/studies?query.term=${encodeURIComponent(query)}&pageSize=5`;
+    const url = `https://clinicaltrials.gov/api/v2/studies?query.term=${encodeURIComponent(sourceQueryTerms(query))}&pageSize=5`;
     const response = await fetch(url);
     if (!response.ok) throw new Error("ClinicalTrials API request failed");
     const json = await response.json();
