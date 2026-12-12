@@ -56,12 +56,6 @@ export async function loadPdfLibs(): Promise<void> {
   ]);
 }
 
-export const loadExcelLib = () =>
-  once("xlsx", async () => {
-    const XLSX = await import("xlsx");
-    setWindow("XLSX", XLSX);
-  });
-
 export const loadPptxLib = () =>
   once("pptxgenjs", async () => {
     const { default: PptxGenJS } = await import("pptxgenjs");
