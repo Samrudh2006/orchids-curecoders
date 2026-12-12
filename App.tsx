@@ -35,6 +35,7 @@ const KeyboardShortcutsModal = React.lazy(() => import("./components/KeyboardSho
 const VoiceChatWidget = React.lazy(() => import("./components/VoiceChatWidget"));
 const VoiceEnableRow = React.lazy(() => import("./components/VoiceEnableRow"));
 const LoginModal = React.lazy(() => import("./components/LoginModal"));
+const MirrorBanner = React.lazy(() => import("./components/MirrorBanner"));
 
 function RouteFallback() {
   return (
@@ -115,6 +116,15 @@ function AppContent() {
 
   return (
     <div className="bg-slate-50 dark:bg-slate-900 min-h-screen text-slate-800 dark:text-slate-200 font-sans transition-colors duration-300">
+      {/* The GitHub Pages mirror is a static copy, so it says so before
+          anything else. The mirror is the only build served from a sub-path,
+          so the build's own base decides this and the real site never loads
+          the chunk. */}
+      {import.meta.env.BASE_URL !== "/" && (
+        <React.Suspense fallback={null}>
+          <MirrorBanner />
+        </React.Suspense>
+      )}
       {/* First focusable element on every page, so one Tab reaches it. */}
       <nav aria-label="Skip links">
       <a
@@ -242,7 +252,7 @@ function AppContent() {
 function App() {
   return (
     <ARIAEnhancedWrapper>
-      <Router>
+      <Router basename={import.meta.env.BASE_URL}>
         <AppContent />
       </Router>
     </ARIAEnhancedWrapper>

@@ -18,14 +18,25 @@ if (!existsSync(templatePath)) {
 const { site, routes } = JSON.parse(readFileSync(join(root, "seo", "routes.json"), "utf8"));
 let template = readFileSync(templatePath, "utf8");
 
-// A Vercel preview deployment answers on its own *.vercel.app URL, so the
-// canonical-host guard has to be stripped from those builds or the preview
-// would redirect to production. Production builds keep it, and that is what
-// blocks every other host that serves this file.
-if (process.env.VERCEL_ENV === "preview") {
+// Two kinds of build must not carry the canonical-host guard. A Vercel preview
+// answers on its own *.vercel.app URL, and the GitHub Pages mirror answers on
+// samrudh2006.github.io, so both would redirect their visitor to production.
+// Production builds keep it, and that is what blocks every other host serving
+// this file. The mirror build sets VITE_MIRROR=1, the same variable that turns
+// on the mirror banner, so the guard and the banner cannot disagree.
+const stripCanonicalGuard = process.env.VERCEL_ENV === "preview" || process.env.VITE_MIRROR === "1";
+
+// The mirror is served from a sub-path, so every absolute asset path in the
+// HTML has to carry that base. index.html marks those paths with __BASE__ so
+// the substitution is explicit rather than a regex over anything that looks
+// like a URL; a normal build replaces it with nothing.
+const assetBase = (process.env.VITE_BASE || "").replace(/\/$/, "");
+const applyBase = (html) => html.split("__BASE__").join(assetBase);
+
+if (stripCanonicalGuard) {
   template = template.replace(/\s*<!-- Only the canonical host[\s\S]*?<\/script>/, "");
   if (template.includes("canonical-host-guard")) {
-    console.error("prerender-meta: preview build still contains the canonical-host guard");
+    console.error("prerender-meta: this build still contains the canonical-host guard");
     process.exit(1);
   }
 }
@@ -108,7 +119,7 @@ const headFor404 = (html) => {
 
 let written = 0;
 for (const route of routes) {
-  const html = headFor(template, route);
+  const html = applyBase(headFor(template, route));
   if (route.path === "/") {
     writeFileSync(templatePath, html);
     writeFileSync(join(dist, "404.html"), headFor404(html));
