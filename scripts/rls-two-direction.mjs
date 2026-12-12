@@ -35,10 +35,12 @@ if (cleanupIndex !== -1) {
   }
   const { withTenant } = await import("../services/prismaClient.js");
   const raw = new PrismaClient();
-  const totals = { workspaces: 0, queries: 0, results: 0, files: 0, chunks: 0, bookmarks: 0, chat: 0, users: 0 };
+  const totals = { workspaces: 0, queries: 0, results: 0, files: 0, chunks: 0, bookmarks: 0, chat: 0, shared: 0, comments: 0, users: 0 };
   for (const user of manifest.users || []) {
     const removed = await withTenant({ id: user.id }, async (tx) => ({
       chat: (await tx.teamChatMessage.deleteMany({ where: { userId: user.id } })).count,
+      comments: (await tx.comment.deleteMany({})).count,
+      shared: (await tx.sharedWorkspace.deleteMany({})).count,
       chunks: (await tx.documentChunk.deleteMany({})).count,
       files: (await tx.uploadedFile.deleteMany({})).count,
       results: (await tx.agentResult.deleteMany({})).count,
@@ -76,20 +78,20 @@ const get = async (path, headers = {}) => {
   return { status: res.status, json, text };
 };
 
+const PASSWORD = "two-direction-test-1";
 const register = async (who) => {
-  const { status, json } = await post("/api/auth/register", {
-    email: `rls-${who}-${stamp}@example.invalid`,
-    password: "two-direction-test-1",
-  });
+  const email = `rls-${who}-${stamp}@example.invalid`;
+  const { status, json } = await post("/api/auth/register", { email, password: PASSWORD });
   if (status !== 201 || !json || !json.token) {
     console.error(`could not register ${who}: ${status} ${JSON.stringify(json)}`);
     process.exit(1);
   }
-  return { token: json.token, auth: { Authorization: `Bearer ${json.token}` } };
+  return { token: json.token, email, auth: { Authorization: `Bearer ${json.token}` } };
 };
 
 const ann = await register("ann");
 const ben = await register("ben");
+const carl = await register("carl");
 
 // Everything this run creates is recorded so --cleanup <stamp> can remove
 // exactly it later.
@@ -103,8 +105,11 @@ const recordUser = (user) => {
 const idFromToken = (token) => {
   try { return JSON.parse(Buffer.from(String(token).split(".")[1], "base64url").toString()).id; } catch { return null; }
 };
-recordUser({ id: idFromToken(ann.token), email: `rls-ann-${stamp}@example.invalid` });
-recordUser({ id: idFromToken(ben.token), email: `rls-ben-${stamp}@example.invalid` });
+const annId = idFromToken(ann.token);
+const benId = idFromToken(ben.token);
+recordUser({ id: annId, email: ann.email });
+recordUser({ id: benId, email: ben.email });
+recordUser({ id: idFromToken(carl.token), email: carl.email });
 
 // 1. ann writes a run and can read it back
 const saved = await post("/api/save-query", {
@@ -237,6 +242,81 @@ const chatRead = await get("/api/collaboration/chat", ann.auth);
 check("and read it back",
   chatRead.status === 200 && Array.isArray(chatRead.json) && chatRead.json.some((m) => m.content === `chat probe ${stamp}`),
   `status ${chatRead.status}`);
+
+// 8. Sign-in. The one route that has to read a user row before any tenant
+// exists, which is why User is deliberately outside the policies. It has to keep
+// working, and its token has to carry the same tenant the registration did.
+const signIn = await post("/api/auth/login", { email: ann.email, password: PASSWORD });
+check("a registered account can sign in",
+  signIn.status === 200 && Boolean(signIn.json?.token), `status ${signIn.status}`);
+const signInHistory = await get("/api/history", {
+  Authorization: `Bearer ${signIn.json?.token || ""}`,
+});
+check("the token from sign-in reads that account's own runs",
+  signInHistory.status === 200 && Array.isArray(signInHistory.json) && signInHistory.json.length === 1,
+  `status ${signInHistory.status}, count ${Array.isArray(signInHistory.json) ? signInHistory.json.length : "?"}`);
+const badSignIn = await post("/api/auth/login", { email: ann.email, password: "not-the-password" });
+check("a wrong password is refused", badSignIn.status === 401, `status ${badSignIn.status}`);
+
+// 9. Reports for signed-in accounts, the direction the site serves. Anonymous
+// reports are covered above; this is the same gate with a bearer token.
+const annReport = await fetch(`${BASE}/api/reports/excel?queryId=${queryId}`, { headers: ann.auth });
+check("ann can download her own report", annReport.status === 200, `status ${annReport.status}`);
+const benOnAnnReport = await fetch(`${BASE}/api/reports/excel?queryId=${queryId}`, { headers: ben.auth });
+check("ben cannot download ann's report",
+  benOnAnnReport.status === 403 || benOnAnnReport.status === 404, `status ${benOnAnnReport.status}`);
+
+// 10. Upload. The file, its chunks and the workspace all have to land in the
+// uploader's tenant, and in nobody else's. The route also calls an embedding
+// provider, so a 500 here can mean the provider is down; what the policies
+// control is where the rows go, and that is what is asserted.
+const probe = new PrismaClient();
+const form = new FormData();
+form.append("file", new Blob([`rls upload probe ${stamp}\n`], { type: "text/plain" }), `probe-${stamp}.txt`);
+const uploadRes = await fetch(`${BASE}/api/upload`, { method: "POST", headers: ann.auth, body: form });
+check("the upload route accepts a signed-in upload",
+  uploadRes.status !== 401 && uploadRes.status !== 403, `status ${uploadRes.status}`);
+const filesAnn = await withTenant({ id: annId }, (tx) => tx.uploadedFile.count());
+const filesBen = await withTenant({ id: benId }, (tx) => tx.uploadedFile.count());
+const filesRaw = await probe.uploadedFile.count();
+check("the uploaded file belongs to the uploader", filesAnn >= 1, `files ${filesAnn}`);
+check("another account sees no uploaded files", filesBen === 0, `files ${filesBen}`);
+check("no context sees no uploaded files", filesRaw === 0, `files ${filesRaw}`);
+await probe.$disconnect();
+
+// 11. Sharing, comments and chat through routes/collaboration.js. These are the
+// paths the panel calls, and the ones the deleted handlers used to duplicate.
+const share = await post("/api/collaboration/share", {
+  query: `two-direction probe ${stamp}`,
+  result: { ok: true },
+  permission: "Commenter",
+  sharedWith: [ben.email],
+}, ann.auth);
+check("ann shares her result with ben",
+  (share.status === 200 || share.status === 201) && Boolean(share.json?.id), `status ${share.status}`);
+const shareId = share.json?.id;
+const benComments = await get(`/api/collaboration/${shareId}/comments`, ben.auth);
+check("ben reads the comments on a result shared with him",
+  benComments.status === 200 && Array.isArray(benComments.json), `status ${benComments.status}`);
+const benComment = await post(`/api/collaboration/${shareId}/comments`, { content: `comment ${stamp}` }, ben.auth);
+check("ben comments with the permission he was given", benComment.status === 201, `status ${benComment.status}`);
+const annComments = await get(`/api/collaboration/${shareId}/comments`, ann.auth);
+check("the owner reads that comment back",
+  Array.isArray(annComments.json) && annComments.json.some((c) => c.content === `comment ${stamp}`),
+  `status ${annComments.status}`);
+const carlComments = await get(`/api/collaboration/${shareId}/comments`, carl.auth);
+check("someone it was not shared with is refused",
+  carlComments.status === 403 || carlComments.status === 404, `status ${carlComments.status}`);
+const annChatAfter = await get("/api/collaboration/chat", ann.auth);
+check("team chat still answers after the old handlers were removed",
+  annChatAfter.status === 200 && Array.isArray(annChatAfter.json), `status ${annChatAfter.status}`);
+
+// 12. The two endpoints deleted from server.js are gone, and the paths the panel
+// calls are the router's.
+const goneById = await get(`/api/collaboration/comments/${shareId}`, ann.auth);
+check("the old comments-by-id endpoint is gone", goneById.status === 404, `status ${goneById.status}`);
+const gonePost = await post("/api/collaboration/comments", { sharedQueryId: shareId, content: "x" }, ann.auth);
+check("the old comment-post endpoint is gone", gonePost.status === 404, `status ${gonePost.status}`);
 
 console.log(`\nrows this run created are recorded in ${manifestPath}; remove them with --cleanup ${stamp}`);
 console.log(failures === 0 ? "\nall checks passed" : `\n${failures} check(s) failed`);
