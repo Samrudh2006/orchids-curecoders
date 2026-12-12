@@ -92,8 +92,22 @@ git worktree add --detach -q "$TMP" "$LAST_GOOD"
 find "$TMP" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a dist/. "$TMP/"
 
-echo "== staged tree must match the build exactly"
-diff -r --exclude=.git dist "$TMP" >/dev/null || die "staged tree differs from dist; not pushing"
+# A push to gh-pages is a push to the repo, and Vercel builds every branch it
+# is not told to ignore: the last mirror push spent a production build slot and
+# failed. Vercel reads vercel.json from the branch being deployed, so the file
+# that has to carry the ignore rule is this one.
+cat > "$TMP/vercel.json" <<'JSON'
+{
+  "git": {
+    "deploymentEnabled": {
+      "gh-pages": false
+    }
+  }
+}
+JSON
+
+echo "== staged tree must match the build exactly, apart from that file"
+diff -r --exclude=.git --exclude=vercel.json dist "$TMP" >/dev/null || die "staged tree differs from dist; not pushing"
 
 echo "== changed against origin/gh-pages"
 git -C "$TMP" add -A
