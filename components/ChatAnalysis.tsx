@@ -37,7 +37,7 @@ const ChatAnalysis: React.FC<ChatAnalysisProps> = ({ history, isChatting, onSend
                     <div key={msg.id} className={`flex items-start gap-3 ${msg.sender === 'user' ? 'justify-end' : ''}`}>
                         {msg.sender === 'ai' && (
                             <div className="w-8 h-8 rounded-full overflow-hidden border border-teal-100 dark:border-teal-900 bg-white flex-shrink-0 shadow-sm shrink-0">
-                                <img src="/assistant-avatar.webp" alt="AI Assistant" className="w-full h-full object-cover" />
+                                <img src={`${import.meta.env.BASE_URL}assistant-avatar.webp`} alt="AI Assistant" className="w-full h-full object-cover" />
                             </div>
                         )}
                         <div className={`max-w-md p-3 rounded-xl ${msg.sender === 'ai' ? 'bg-white dark:bg-slate-700' : 'bg-primary text-white'}`}>
@@ -52,7 +52,7 @@ const ChatAnalysis: React.FC<ChatAnalysisProps> = ({ history, isChatting, onSend
                 {isChatting && (
                      <div className="flex items-start gap-3">
                         <div className="w-8 h-8 rounded-full overflow-hidden border border-teal-100 dark:border-teal-900 bg-white flex-shrink-0 shadow-sm shrink-0">
-                            <img src="/assistant-avatar.webp" alt="AI Assistant" className="w-full h-full object-cover" />
+                            <img src={`${import.meta.env.BASE_URL}assistant-avatar.webp`} alt="AI Assistant" className="w-full h-full object-cover" />
                         </div>
                         <div className="max-w-md p-3 rounded-xl bg-white dark:bg-slate-700">
                             <Spinner className="w-5 h-5 text-primary dark:text-primary-light" />

@@ -274,7 +274,7 @@ const AIChatbot: React.FC = () => {
         <div className="relative flex-shrink-0">
           <div className="w-8 h-8 rounded-full overflow-hidden border border-white/50 bg-white">
             <img
-              src="/assistant-avatar.webp"
+              src={`${import.meta.env.BASE_URL}assistant-avatar.webp`}
               alt="AI Assistant"
               className="w-full h-full object-cover"
             />
@@ -302,7 +302,7 @@ const AIChatbot: React.FC = () => {
                 <div className="relative">
                   <div className="flex items-center justify-center w-12 h-12 rounded-xl overflow-hidden border border-teal-500 bg-white shadow-lg">
                     <img
-                      src="/assistant-avatar.webp"
+                      src={`${import.meta.env.BASE_URL}assistant-avatar.webp`}
                       alt="AI Assistant"
                       className="w-full h-full object-cover"
                     />
@@ -367,7 +367,7 @@ const AIChatbot: React.FC = () => {
                       {message.sender === "bot" && (
                         <div className="w-8 h-8 rounded-full overflow-hidden border border-teal-100 dark:border-teal-900 bg-white flex-shrink-0 mt-0.5 shadow-sm">
                           <img
-                            src="/assistant-avatar.webp"
+                            src={`${import.meta.env.BASE_URL}assistant-avatar.webp`}
                             alt="AI Assistant"
                             className="w-full h-full object-cover"
                           />
@@ -404,7 +404,7 @@ const AIChatbot: React.FC = () => {
                     <div className="flex items-center space-x-3">
                       <div className="w-8 h-8 rounded-full overflow-hidden border border-teal-100 dark:border-teal-900 bg-white flex-shrink-0 shadow-sm">
                         <img
-                          src="/assistant-avatar.webp"
+                          src={`${import.meta.env.BASE_URL}assistant-avatar.webp`}
                           alt="AI Assistant"
                           className="w-full h-full object-cover"
                         />

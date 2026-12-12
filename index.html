@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="__BASE__/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="__BASE__/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CureCoders: AI-Powered Pharmaceutical Intelligence</title>
     <meta
@@ -14,14 +14,14 @@
     <link rel="canonical" href="https://curecoders-ai.vercel.app/" />
     <meta name="theme-color" content="#06b6d4" />
     <!-- Fonts are self-hosted and subset (see styles/fonts.css): no third-party round trip. -->
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-subset.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="__BASE__/fonts/inter-subset.woff2" crossorigin />
     <!-- The hero photograph is the largest paint; start it with the document. -->
     <link
       rel="preload"
       as="image"
       type="image/avif"
-      href="/images/bg/cc-hero-lab-light-1280.avif"
-      imagesrcset="/images/bg/cc-hero-lab-light-800.avif 800w, /images/bg/cc-hero-lab-light-1280.avif 1280w"
+      href="__BASE__/images/bg/cc-hero-lab-light-1280.avif"
+      imagesrcset="__BASE__/images/bg/cc-hero-lab-light-800.avif 800w, __BASE__/images/bg/cc-hero-lab-light-1280.avif 1280w"
       imagesizes="100vw"
       fetchpriority="high"
     />
@@ -114,8 +114,8 @@
         <div class="absolute inset-0 z-0" aria-hidden="true">
           <img
             id="shell-hero-img"
-            src="/images/bg/cc-hero-lab-light-800.webp"
-            srcset="/images/bg/cc-hero-lab-light-800.webp 800w, /images/bg/cc-hero-lab-light-1280.webp 1280w"
+            src="__BASE__/images/bg/cc-hero-lab-light-800.webp"
+            srcset="__BASE__/images/bg/cc-hero-lab-light-800.webp 800w, __BASE__/images/bg/cc-hero-lab-light-1280.webp 1280w"
             sizes="100vw"
             alt=""
             class="w-full h-full object-cover object-[78%_center]"
@@ -145,8 +145,8 @@
       (function () {
         var img = document.getElementById('shell-hero-img');
         if (img && document.documentElement.classList.contains('dark')) {
-          img.src = '/images/bg/cc-hero-lab-dark-800.webp';
-          img.srcset = '/images/bg/cc-hero-lab-dark-800.webp 800w, /images/bg/cc-hero-lab-dark-1280.webp 1280w';
+          img.src = '__BASE__/images/bg/cc-hero-lab-dark-800.webp';
+          img.srcset = '__BASE__/images/bg/cc-hero-lab-dark-800.webp 800w, __BASE__/images/bg/cc-hero-lab-dark-1280.webp 1280w';
         }
       })();
     </script>
