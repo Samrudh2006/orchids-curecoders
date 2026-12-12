@@ -17,7 +17,7 @@ import historyRouter from "./routes/history.js";
 import createChatRouter from "./routes/chat.js";
 import createVoiceRouter from "./routes/voice.js";
 import { textToSpeech } from "./services/sarvamTts.js";
-import { fetchPatents } from "./services/patentSearch.js";
+import { fetchPatents, probePatentSource } from "./services/patentSearch.js";
 import { sourceQueryTerms } from "./services/sourceQuery.js";
 import { splitReportAndVoice, degradedReason } from "./services/synthesisFallback.js";
 
@@ -633,6 +633,9 @@ app.get("/api/status", async (req, res) => {
     }
   };
   const hasGemini = !!(process.env.GEMINI_API_KEY || process.env.DEFAULT_AI_API_KEY);
+  // Google Patents has no status page to probe, so the probe is the query the
+  // search itself makes, reported instead of swallowed.
+  const patentSource = probePatentSource();
   const results = await Promise.all([
     probe("ClinicalTrials.gov", "https://clinicaltrials.gov/api/v2/version", true),
     probe("Gemini API", "https://generativelanguage.googleapis.com/", hasGemini),
@@ -642,7 +645,7 @@ app.get("/api/status", async (req, res) => {
     // work. A status tile for something that cannot be configured is not status.
     probe("Sarvam Speech", "https://api.sarvam.ai/", !!process.env.SARVAM_API_KEY),
   ]);
-  res.json({ checkedAt: new Date().toISOString(), services: results });
+  res.json({ checkedAt: new Date().toISOString(), services: results, patentSource: await patentSource });
 });
 
 // Generic endpoint to run a request through the shared AI service.

@@ -61,4 +61,49 @@ export async function fetchPatents(query, limit = 5) {
   }
 }
 
+/**
+ * The same request the search makes, reported rather than swallowed.
+ *
+ * fetchPatents answers [] on any failure, which is right for a run and useless
+ * for finding out why a deployment returns nothing: on 2026-12-12 the live host
+ * answered [] for "semaglutide" while the identical request answered 29,276
+ * results from a sandbox. This probe exists so the deployment can be asked what
+ * it actually receives: the upstream status and the first line of the body.
+ */
+export async function probePatentSource(term = "semaglutide") {
+  const started = Date.now();
+  const url = `${GOOGLE_PATENTS_QUERY}?url=${encodeURIComponent(`q=${encodeURIComponent(term)}`)}`;
+  try {
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+    const body = await response.text();
+    let total = null;
+    try {
+      total = JSON.parse(body)?.results?.total_num_results ?? null;
+    } catch {
+      total = null;
+    }
+    return {
+      ok: response.ok && total !== null,
+      status: response.status,
+      total,
+      latencyMs: Date.now() - started,
+      firstLine: body.split("\n")[0].slice(0, 200),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      status: null,
+      error: String((error && error.message) || error).slice(0, 200),
+      latencyMs: Date.now() - started,
+    };
+  }
+}
+
 export default fetchPatents;
