@@ -8,7 +8,7 @@ import { Sparkles, UploadCloud, X, History as HistoryIcon, ChevronDown, FileText
 import { useAppContext } from '../hooks/useAppContext';
 import { useVoiceFeatures } from '../hooks/useVoiceFeatures';
 import DragDropUpload from './DragDropUpload';
-import { loadPdfLibs, loadPptxLib } from "../services/lazyScripts";
+import { loadPdfLibs, loadExcelLib, loadPptxLib } from "../services/lazyScripts";
 import getApiUrl from '../services/apiConfig';
 
 // Results, the print view and the document library only exist after a query or
@@ -645,27 +645,41 @@ const Workspace = () => {
             return;
         }
 
+        try {
+            await loadExcelLib();
+        } catch (error) {
+            alert("Could not load the Excel library. Check your connection and try again.");
+            return;
+        }
+        const XLSX = window.XLSX;
+
+        if (!XLSX) {
+            alert("Excel library not loaded. Please refresh the page and try again.");
+            return;
+        }
+
         setIsExportingExcel(true);
         try {
-            type SheetSpec = { name: string; rows: Array<Array<string | number>>; widths?: number[] };
-            const sheets: SheetSpec[] = [];
+            const wb = XLSX.utils.book_new();
 
-            // Executive Summary sheet
+            // Create Executive Summary sheet with proper formatting
             const cleanSummary = summary.replace(/\*\*(.*?)\*\*/g, '$1').replace(/<br \/>/g, '\n');
-            sheets.push({
-                name: 'Executive Summary',
-                widths: [25, 80],
-                rows: [
-                    ['CureCoders AI Research Report', ''],
-                    ['', ''],
-                    ['Query', currentRunPrompt],
-                    ['Generated Date', new Date().toLocaleDateString()],
-                    ['', ''],
-                    ['Executive Summary', cleanSummary],
-                ],
-            });
+            const summaryData = [
+                { "": "CureCoders AI Research Report", "Value": "" },
+                { "": "", "Value": "" },
+                { "": "Query", "Value": currentRunPrompt },
+                { "": "Generated Date", "Value": new Date().toLocaleDateString() },
+                { "": "", "Value": "" },
+                { "": "Executive Summary", "Value": cleanSummary }
+            ];
+            const summaryWs = XLSX.utils.json_to_sheet(summaryData);
 
-            // Key Metrics sheet
+            // Style the summary sheet
+            summaryWs['!cols'] = [{ width: 25 }, { width: 80 }];
+            XLSX.utils.book_append_sheet(wb, summaryWs, "Executive Summary");
+
+            // Create Overview sheet with KPIs
+            const overviewData = [];
             const marketAgent = agents.find(a => a.name === AgentName.MARKET_DATA && a.status === AgentStatus.DONE);
             const patentAgent = agents.find(a => a.name === AgentName.PATENTS && a.status === AgentStatus.DONE);
             const clinicalAgent = agents.find(a => a.name === AgentName.CLINICAL && a.status === AgentStatus.DONE);
@@ -675,18 +689,15 @@ const Workspace = () => {
             const trialsFound = clinicalAgent?.result?.[AgentName.CLINICAL]?.trials;
             // Only report a figure when a real source returned one. A missing source
             // says so instead of showing a zero that reads like a measured result.
-            sheets.push({
-                name: 'Key Metrics',
-                widths: [25, 20, 15],
-                rows: [
-                    ['KPI', 'Value', 'Unit'],
-                    ['Market Size', marketResult?.marketSizeUSD ? `$${marketResult.marketSizeUSD}` : (marketResult?.note || 'No market data source connected'), 'USD'],
-                    ['CAGR', marketResult?.cagr || (marketResult?.note || 'No market data source connected'), '%'],
-                    ['Patents Returned', Array.isArray(patentsFound) ? patentsFound.length : (patentAgent?.result?.[AgentName.PATENTS]?.note || 'No patent source connected'), 'Count'],
-                    ['Clinical Trials Returned', Array.isArray(trialsFound) ? trialsFound.length : (clinicalAgent?.result?.[AgentName.CLINICAL]?.note || 'No trials source connected'), 'Count'],
-                    ['Agents Completed', agents.filter(a => a.status === AgentStatus.DONE).length, 'Count'],
-                ],
-            });
+            overviewData.push({ "KPI": "Market Size", "Value": marketResult?.marketSizeUSD ? `$${marketResult.marketSizeUSD}` : (marketResult?.note || "No market data source connected"), "Unit": "USD" });
+            overviewData.push({ "KPI": "CAGR", "Value": marketResult?.cagr || (marketResult?.note || "No market data source connected"), "Unit": "%" });
+            overviewData.push({ "KPI": "Patents Returned", "Value": Array.isArray(patentsFound) ? patentsFound.length : (patentAgent?.result?.[AgentName.PATENTS]?.note || "No patent source connected"), "Unit": "Count" });
+            overviewData.push({ "KPI": "Clinical Trials Returned", "Value": Array.isArray(trialsFound) ? trialsFound.length : (clinicalAgent?.result?.[AgentName.CLINICAL]?.note || "No trials source connected"), "Unit": "Count" });
+            overviewData.push({ "KPI": "Agents Completed", "Value": agents.filter(a => a.status === AgentStatus.DONE).length, "Unit": "Count" });
+
+            const overviewWs = XLSX.utils.json_to_sheet(overviewData);
+            overviewWs['!cols'] = [{ width: 25 }, { width: 20 }, { width: 15 }];
+            XLSX.utils.book_append_sheet(wb, overviewWs, "Key Metrics");
 
             agents.forEach(agent => {
                 if (agent.status === AgentStatus.DONE && agent.result) {
@@ -765,29 +776,18 @@ const Workspace = () => {
                     }
 
                     if (sheetData && sheetData.length > 0) {
-                        const keys = Object.keys(sheetData[0] || {});
-                        sheets.push({
-                            name: sheetName,
-                            widths: keys.map(() => 25),
-                            rows: [keys, ...sheetData.map((row: any) => keys.map((k) => row[k] ?? ''))],
-                        });
+                        const ws = XLSX.utils.json_to_sheet(sheetData);
+                        // Set column widths for better readability
+                        ws['!cols'] = Array(Object.keys(sheetData[0] || {}).length).fill({ width: 25 });
+                        XLSX.utils.book_append_sheet(wb, ws, sheetName);
                     }
                 }
             });
 
-            const { buildExcelReportBlob } = await import('../services/excelReport');
-            const blob = await buildExcelReportBlob({ title: 'CureCoders Report', sheets });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `CureCoders_Report_${new Date().toISOString().split('T')[0]}.xlsx`;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            URL.revokeObjectURL(url);
+            XLSX.writeFile(wb, `CureCoders_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+
         } catch (e) {
-            console.error('Error exporting to Excel:', e);
-            alert('Excel export failed. Please try again.');
+            console.error("Error exporting to Excel:", e);
         } finally {
             setIsExportingExcel(false);
         }
