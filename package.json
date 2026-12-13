@@ -65,7 +65,7 @@
     "@types/multer": "^2.1.0",
     "@types/node": "^22.14.0",
     "axe-core": "^4.14.1",
-    "concurrently": "^10.0.3",
+    "concurrently": "^10.1.0",
     "jsdom": "^29.1.1",
     "puppeteer-core": "^26.1.0",
     "typescript": "~5.8.2",
