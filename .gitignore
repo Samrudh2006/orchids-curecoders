@@ -33,3 +33,10 @@ dist-ssr
 # Uploaded files
 uploads/
 .lighthouseci/
+
+# Python (ml/ model service)
+__pycache__/
+*.py[cod]
+.venv/
+ml/models/*.pth
+ml/models/*.joblib
