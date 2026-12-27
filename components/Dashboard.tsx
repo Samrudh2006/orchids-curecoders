@@ -104,12 +104,20 @@ const Dashboard: React.FC<DashboardProps> = (props) => {
                 ? (marketData.cagr.includes('CAGR') ? marketData.cagr : `${marketData.cagr} CAGR`)
                 : undefined;
 
-            const highRiskCount = (patentData && Array.isArray(patentData.patents))
-                ? patentData.patents.filter(p => p.ftRisk === 'High').length
+            // No patent source returns an expiry date, so a "high risk" count could
+            // never be anything but 0. Count what the source actually gave us.
+            const patentsFound = (patentData && Array.isArray(patentData.patents))
+                ? patentData.patents.length
                 : 'N/A';
 
+            // ClinicalTrials.gov returns statuses in upper case ("RECRUITING",
+            // "ACTIVE_NOT_RECRUITING"). The old case-sensitive test never matched,
+            // so this card read 0 even when a recruiting trial was on screen. A
+            // trial that has not opened yet ("NOT_YET_RECRUITING") is not active,
+            // so the statuses are matched exactly rather than by substring.
+            const OPEN_TRIAL = /^(RECRUITING|ACTIVE_NOT_RECRUITING|ENROLLING_BY_INVITATION)$/;
             const activeTrialsCount = (clinicalData && Array.isArray(clinicalData.trials))
-                ? clinicalData.trials.filter(t => t.status && (t.status.includes('Recruiting') || t.status.includes('Active'))).length
+                ? clinicalData.trials.filter(t => typeof t.status === 'string' && OPEN_TRIAL.test(t.status.trim().toUpperCase())).length
                 : 'N/A';
 
             return (
@@ -121,7 +129,7 @@ const Dashboard: React.FC<DashboardProps> = (props) => {
 
                     <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <KpiCard title="Market Size" value={marketSizeVal} change={cagrVal} changeType="up" icon={<BarChart className="w-5 h-5"/>} />
-                        <KpiCard title="High-Risk Patents" value={`${highRiskCount}`} changeType="down" icon={<FileText className="w-5 h-5"/>} />
+                        <KpiCard title="Patents found" value={`${patentsFound}`} changeType="down" icon={<FileText className="w-5 h-5"/>} />
                         <KpiCard title="Active Trials" value={`${activeTrialsCount}`} icon={<Microscope className="w-5 h-5"/>} />
                         <KpiCard title="Agents Run" value={`${agents.filter(a => a.status === 'Done').length}`} icon={<Zap className="w-5 h-5"/>} />
                     </div>
